@@ -3,23 +3,28 @@
 -- Description : The two-agent partnership — the reviewing half, and the
 --               draining half that consumes what it writes.
 --
--- == The map: old Markdown -> new program
+-- == The map: Markdown -> program
 --
 -- +--------------------------------------+-----------------------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@            | here                                                      |
 -- +======================================+===========================================================+
--- | @commands\/partner-reviewer.md@      | @partner-reviewer@ — the observation contract, over        |
--- |                                      | @heavy-review@'s five passes, which is the review command  |
--- |                                      | that file names                                            |
+-- | @skills\/wiggum\/resources\/@        | @partner-reviewer@ — the observation entry contract, over  |
+-- | @partner-review.md@, Reviewer role   | @heavy-review@'s five passes, which is the review skill    |
+-- |                                      | that role names                                            |
 -- +--------------------------------------+-----------------------------------------------------------+
--- | @commands\/partner-cleanup.md@       | @partner-cleanup@ — the drain, two rounds, each behind a   |
+-- | the same file, Consumer role         | @partner-cleanup@ — the drain, two rounds, each behind a   |
 -- |                                      | free test over a @find@ receipt, then @call_ commitFn@     |
 -- +--------------------------------------+-----------------------------------------------------------+
 -- | @skills\/heavy-review\/SKILL.md@     | @'Workflows.Review.Heavy.heavyRoster'@ — the roster, not a |
--- |                                      | prose reference to a command                              |
+-- |                                      | prose reference to a skill                                |
 -- +--------------------------------------+-----------------------------------------------------------+
--- | @commands\/commit.md@                | @'Workflows.Git.Commit.commitFn'@, called                   |
+-- | @skills\/commit\/SKILL.md@           | @'Workflows.Git.Commit.commitFn'@, called                   |
 -- +--------------------------------------+-----------------------------------------------------------+
+--
+-- Both roles were @commands\/partner-reviewer.md@ and
+-- @commands\/partner-cleanup.md@ until nix @b08b81dd@ (2026-10-31) folded them
+-- into the Wiggum skill's @resources\/partner-review.md@; the corpus's
+-- @commands\/@ directory has been empty since @9d654160@.
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
 -- modified by this module, and no party in it points at that tree.
@@ -28,38 +33,55 @@
 -- roster, in receipts and in price, which is what @README@ house rule 7 says a
 -- row differs in.
 --
+-- == The one channel this program does not carry: @obr@
+--
+-- @partner-review.md@ publishes observations in @obr@ when the project uses
+-- it — one issue per finding, titled @Observation: …@ and labelled
+-- @partner-observation@ — and as files under @doc\/observations\/@ otherwise;
+-- the consumer drains whichever the project uses. __This program reads and
+-- writes observation files only.__ @obr@ is a tool outside this repository with
+-- no argv in "Workflows.Evidence", so in a project that tracks observations in
+-- @obr@ the @find@ receipts here see none of them: the reviewer still writes
+-- files, and the cleanup drains only files (which that file also says to
+-- process as files when they appear in an @obr@ project). Filing a deferred
+-- finding's follow-up issue and closing an observation issue are likewise not
+-- steps this program takes; the cleanup's report names each deferral for the
+-- operator to file. The help page says the same under Caveats.
+--
 -- == The leveling-up, item by item
 --
---   1. __\"Use @heavy-review@ if available, else review manually\" becomes a
---      roster.__ The reviewing file delegates to a review command by name and
---      then supplies a fallback for its absence. The command is
---      "Workflows.Review.Heavy" and its roster is a value, so 'partnerRoster'
---      /is/ @heavy-review@'s five passes at @partner-reviewer@. The fallback
---      disappears because the passes cannot be unavailable.
+--   1. __\"Use @heavy-review@; if it is not available, perform the same
+--      multi-pass review manually\" becomes a roster.__ The reviewer role
+--      delegates to a review skill by name and then supplies a fallback for its
+--      absence. The skill is "Workflows.Review.Heavy" and its roster is a
+--      value, so 'partnerRoster' /is/ @heavy-review@'s five passes at
+--      @partner-reviewer@. The fallback disappears because the passes cannot be
+--      unavailable.
 --
---   2. __The observation count is a receipt.__ The reviewing file ends by asking the
---      reviewer to report \"the number of actionable observations written\" and
---      \"the observation filenames written\" — a report by the writer about its
---      own writing. Here the directory is read back with
+--   2. __The observation count is a receipt.__ The reviewer role ends by
+--      reporting \"the number of actionable observations written\" and \"the
+--      observation filenames … written\" — a report by the writer about its own
+--      writing. Here the directory is read back with
 --      @'Workflows.Evidence.mdFilesIn'@ and
 --      'Workflows.Deciders.observationsPending' decides it for zero questions, so
 --      the arm that wrote nothing says so and cannot say otherwise.
 --
---   3. __The watch loop dissolves, and the unit is one commit.__ The reviewing
---      file is a polling loop: read the last-reviewed SHA from
+--   3. __The watch loop dissolves, and the unit is one commit.__ The reviewer
+--      role is a polling loop: read the last-reviewed SHA from
 --      @.git\/partner-reviewer\/@, sleep fifteen seconds, compare against @HEAD@.
 --      A program here is a /bounded, priced/ run — there is no sleep, no
 --      persistent watcher state, and nothing to poll — and §7.2 row 38 says the
 --      unit plainly: \"two panels over __one commit__\". So the commit is an
 --      input, the run reviews it, and the cadence is the operator's @wf run@ or a
 --      timer outside this repository. What the loop bought — never reviewing a
---      commit twice, never flooding on a rebase — is a fact about a file in
---      @.git@, and a program that priced it would be pricing somebody else's
---      bookkeeping.
+--      commit twice, never flooding on a rebase, the author's stagger before a
+--      history rewrite — is a fact about a file in @.git@, and a program that
+--      priced it would be pricing somebody else's bookkeeping.
 --
---   4. __The rescan-before-committing is a decider, not a discipline.__
---      @partner-cleanup.md@ says to rescan for newly arrived observations before
---      committing, twice, in two sections. Here each round is entered behind
+--   4. __The rescan-before-committing is a decider, not a discipline.__ The
+--      consumer role says to rescan for newly arrived observations before
+--      committing, twice — Cleanup loop step 4 and Main-agent review step 5.
+--      Here each round is entered behind
 --      'Workflows.Deciders.observationsPending' over a fresh @find@ receipt —
 --      zero questions per round — which is the honest reading of a design cell
 --      that sketched a @revisingOn@. See the note below.
@@ -97,18 +119,26 @@
 --
 -- __@partner-cleanup@ is not a @revisingOn@, and §7.2 row 37 sketches one.__ That
 -- cell reads \"the drain loop is @revisingOn@ settled by an @ls@ receipt read by
--- a decider\". It is not writable, for the reason "Workflows.Gates"' haddock
--- states as grammar: a bounded revision's review
--- clause is a __verdict__ question, so a @'Agentic.Workflow.decide'@ — which
--- yields a flag — cannot be one, and a revision's body is exactly one review and
--- one amendment, so a per-round pipeline (assign the batch, then review what came
--- back) cannot stand in one. The replacement is the one "Workflows.Gates" names:
--- K unrolled rounds, each a @call_@ behind a @decide@ on the previous round's
--- receipt. K is 2 here, which is @partner-cleanup.md@'s own two rescans, and the
--- design's \"zero questions per trip\" survives intact — it is the /decider/ that
--- is free, in either spelling.
+-- a decider\". It is still not writable, for one of the two reasons this note
+-- used to give. A bounded revision's review clause is a __verdict__ question, so
+-- a @'Agentic.Workflow.decide'@ — which yields a flag — cannot be one; that
+-- stands. The other reason — that a revision's amendment had to be a single
+-- question, so a per-round pipeline (assign the batch, then review what came
+-- back) could not stand in it — is __no longer true__: agent-cat's
+-- @'Agentic.Workflow.amendWith' (call cleanupRoundFn …)@ makes a called
+-- pipeline the amendment ("Workflows.Gates" says so in its grammar notes).
+-- What remains is the review and the branch: the drain's trips end in two
+-- different places — commit once the directory is empty, report and stop when it
+-- is not — and a revision's trips cannot branch. So the replacement is still the
+-- one "Workflows.Gates" names: K unrolled rounds, each a @call_@ behind a
+-- @decide@ on the previous round's receipt. K is 2 here, which is the consumer
+-- role's own two rescans, and the design's \"zero questions per trip\" survives
+-- intact — it is the /decider/ that is free, in either spelling. Converting
+-- would also need a verdict-valued review (a @running@ tool asked at
+-- @verdict@, as 'Workflows.Gates.gate' does), and nothing here was restructured
+-- when the grammar grew.
 --
--- __\"The sub-agent must not commit\" is half structural, and this says which
+-- __\"The sub-agent runs no git\" is half structural, and this says which
 -- half.__ §7.2 row 37 reads: \"\'the sub-agent must not commit\' becomes
 -- @CodeText@, which has no write authority\". The part that is exactly right is
 -- the __review__: the main agent's inspection of what came back is an
@@ -124,8 +154,16 @@
 -- @'Workflows.Git.Commit.commitFn'@, exactly once, after the drain has finished
 -- and only on the arm where the directory came back empty — so a run that ends
 -- committing has committed through the standing discipline, and the round's
--- instruction not to commit is a request whose /purpose/ the program no longer
+-- instruction to run no git is a request whose /purpose/ the program no longer
 -- depends on.
+--
+-- __When there is nothing to commit.__ @partner-review.md@'s Commit rules make
+-- no cleanup commit \"when every observation was deferred or proven
+-- inapplicable\". @commitFn@ has no empty-tree arm of its own — it asks a model
+-- for a commit plan and an act to create it — so that rule reaches it as this
+-- caller's @style@ ('cleanupCommitStyle': plan no commit and say so), and the
+-- drained ending ('drainedNote') does not claim a commit it holds no receipt
+-- for.
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -195,13 +233,13 @@ import Prelude
 -- The roles
 -- ---------------------------------------------------------------------------
 
--- | The two commands of the partnership, as one program's two settings.
+-- | The two roles of the partnership, as one program's two settings.
 data PartnerRole
-  = -- | @commands\/partner-reviewer.md@ — defects only, over
-    -- @heavy-review@'s passes.
+  = -- | @skills\/wiggum\/resources\/partner-review.md@, Reviewer role —
+    -- defects only, over @heavy-review@'s passes.
     Reviewer
-  | -- | @commands\/partner-cleanup.md@ — the other half: drain the directory
-    -- the reviewer fills, then commit once.
+  | -- | The same file, Consumer role — the other half: drain the directory
+    -- the reviewer fills, then commit once, or not at all when nothing changed.
     Cleanup
   deriving (Eq, Show)
 
@@ -213,9 +251,9 @@ partnerRoleName Cleanup = "partner-cleanup"
 -- | The one line @wf list@ prints beside a role.
 partnerDoc :: PartnerRole -> Text
 partnerDoc Reviewer =
-  "partner-reviewer.md: heavy-review's passes over one commit, published as observation files"
+  "wiggum/resources/partner-review.md reviewer: heavy-review's passes over one commit, published as observation files"
 partnerDoc Cleanup =
-  "partner-cleanup.md: two drain rounds behind a free `find` test, then one `commitFn` call"
+  "wiggum/resources/partner-review.md consumer: two drain rounds behind a free `find` test, then one `commitFn` call"
 
 -- | The page @wf help \<role\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -267,6 +305,10 @@ partnerHelp r =
   * One observation file per finding is the contract, and it is one contract
     for every row that publishes or drains observations, so a category added
     reaches all of them by being added.
+  * Files only. In a project that tracks partner observations in `obr`, the
+    skill publishes them as issues labelled `partner-observation`; this
+    program neither writes nor reads those issues, because `obr` has no argv
+    here. Its `find` receipts see only the observation directory's files.
   |]
   where
     row = partnerRoleName r
@@ -274,16 +316,21 @@ partnerHelp r =
     opening = case r of
       Reviewer ->
         [wft|
-        `commands/partner-reviewer.md` as a program: the observation contract
-        over `heavy-review`'s five passes — which is the review command that
-        file names — publishing one file per actionable finding, and priced
-        exactly because it neither loops nor branches.|]
+        The reviewer role of `skills/wiggum/resources/partner-review.md` as a
+        program, over one commit: the observation entry contract over
+        `heavy-review`'s five passes — which is the review skill that role
+        names — publishing one file per verified, actionable defect with its
+        rank carried into the entry's Severity, and priced exactly because it
+        neither loops nor branches.|]
       Cleanup ->
         [wft|
-        `commands/partner-cleanup.md` as a program: the other half of the
-        partnership. Two drain rounds, each behind a *free* test over a `find`
-        receipt — bytes the answering model did not write — and then one call of
-        the commit discipline.|]
+        The consumer role of `skills/wiggum/resources/partner-review.md` as a
+        program: the other half of the partnership. Two drain rounds, each
+        behind a *free* test over a `find` receipt — bytes the answering model
+        did not write. Each round's sub-agent fixes every Critical and High
+        observation and may defer a valid Medium or Low one; then the commit
+        discipline is called once, to make one cleanup commit, or none when
+        every observation was deferred or proven inapplicable.|]
 
     transport = case r of
       Cleanup ->
@@ -311,15 +358,31 @@ partnerHelp r =
         [wft|
         * It publishes; it does not fix. The files it writes are consumed by
           `partner-cleanup`, and running the reviewer without ever draining the
-          directory is how an observations directory becomes an archive.|]
+          directory is how an observations directory becomes an archive.
+        * One commit per run, from no watcher state. The skill's role watches
+          `HEAD` and resumes from `.git/partner-reviewer/last-reviewed`; this
+          program reviews the one commit it is given and keeps no state, so the
+          cadence, and the author's wait before a history rewrite, are the
+          operator's.
+        * It never stages or commits, and neither may the publishing act: the
+          files are coordination, not changes.|]
       Cleanup ->
         [wft|
         * The cheapest ending is the honest one and it costs almost nothing: a
           `find` over the observations directory comes back empty, so there is
           nothing to drain, nobody is consulted about the work, and the run says
           so.
-        * It commits. The decomposition is the commit discipline's, called as a
-          function, so what lands is what that row would have landed.|]
+        * It commits at most once. The decomposition is the commit discipline's,
+          called as a function, and is told to make no commit when the batch
+          changed no code, test or documentation because every observation was
+          deferred or proven inapplicable. The run holds no receipt of which
+          happened; its report says what the review implies, and `git log`
+          settles it.
+        * A deferred Medium or Low observation becomes a follow-up issue in the
+          skill, filed by the main agent. This program files nothing: the
+          report names each deferral, with its title and summary, for you to
+          file. A Critical or High observation reported as deferred is not
+          resolved, and the report says so first.|]
 
 -- ---------------------------------------------------------------------------
 -- The two places an absent input is given a meaning
@@ -327,13 +390,14 @@ partnerHelp r =
 
 -- | The observations directory.
 --
--- __Tier 1__: the fact is in the invocation. @partner-cleanup.md@'s @## Scope@
--- says \"interpret @$ARGUMENTS@ as the observations directory; if empty, use
--- @obr@ if it is being used, otherwise use @doc\/observations\/@\" — so unlike
--- every other absent input in this tree, this one has a documented default, and
--- it is taken. @obr@ is not: it is a tool outside this repository with no argv
--- here, and a program that named it would be pointing at something the printed
--- plan cannot show.
+-- __Tier 1__: the fact is in the invocation. @partner-review.md@'s consumer
+-- role, @**Scope.**@, says \"use @obr@ if it is being used, else
+-- @doc\/observations\/@\" — so unlike every other absent input in this tree,
+-- this one has a documented default, and it is taken. @obr@ is not: it is a
+-- tool outside this repository with no argv here, and a program that named it
+-- would be pointing at something the printed plan cannot show (see the module
+-- header). The skill no longer takes the directory as an argument; this
+-- program still does, so a run can be pointed at another one.
 observationsDir :: Text -> Text
 observationsDir d
   | T.null (T.strip d) = "doc/observations"
@@ -341,9 +405,10 @@ observationsDir d
 
 -- | The commit under review.
 --
--- __Tier 1__, and the default is @partner-reviewer.md@'s own: \"empty: start
--- from the current @HEAD@\". A run given no commit reviews @HEAD@, which is what
--- that file does when it starts.
+-- __Tier 1__, and the default is the reviewer role's own: \"Empty: resume from
+-- the recorded last-reviewed commit when watcher state exists; otherwise start
+-- from the current @HEAD@\". This program keeps no watcher state, so the second
+-- half is the one that applies: a run given no commit reviews @HEAD@.
 commitRev :: Text -> Text
 commitRev c
   | T.null (T.strip c) = "HEAD"
@@ -355,8 +420,8 @@ commitRev c
 
 -- | The @**Category**@ vocabulary of the observation file.
 --
--- /Source:/ @commands\/partner-reviewer.md@'s @## Observation File Contract@
--- (six categories).
+-- /Source:/ @skills\/wiggum\/resources\/partner-review.md@'s
+-- @**Observation entry contract.**@ (six categories).
 --
 -- __Deliberately not @'Workflows.Rubrics.Finding.categories'@__, and the reason
 -- is worth one line: that vocabulary is the /review report's/ — ten rows
@@ -377,11 +442,15 @@ observationCategories =
 
 -- | The observation file contract, once.
 --
--- /Source:/ @commands\/partner-reviewer.md@'s @## Observation File Contract@ and
--- @## Atomic Write Requirement@ sections, whose shape is carried exactly — the
--- header block, the five prose sections, the timestamp filename scheme, and the
--- temp-then-rename rule. The category line is derived from
--- 'observationCategories'.
+-- /Source:/ @skills\/wiggum\/resources\/partner-review.md@'s
+-- @**Observation entry contract.**@ and @**Atomic write requirement.**@, whose
+-- file shape is carried exactly — the header block, the five prose sections,
+-- the timestamp filename scheme, and the temp-then-rename rule — together with
+-- the reviewer role's Setup step 5, \"Never stage or commit observation files.
+-- The reviewer only produces coordination files.\" The category line is
+-- derived from 'observationCategories'. The file's @obr@ form (one issue per
+-- finding, labelled @partner-observation@) is not carried; see the module
+-- header.
 observationContract :: Text
 observationContract =
   [wft|
@@ -428,8 +497,8 @@ observationContract =
   observation is worse than a missing one, because the draining half will read
   it.
 
-  Do not stage and do not commit anything. This half of the partnership
-  produces coordination files and nothing else.|]
+  Never stage or commit observation files, and stage or commit nothing else
+  either: this half of the partnership only produces coordination files.|]
   where
     categoryLine = T.intercalate " | " observationCategories
 
@@ -439,7 +508,8 @@ observationContract =
 
 -- | The review each role runs, as the roster of the command that role names.
 --
--- /Source:/ @partner-reviewer.md@ — \"use the local @heavy-review@ command\".
+-- /Source:/ the reviewer role of @partner-review.md@ — \"Use the
+-- @heavy-review@ skill\".
 -- The draining role reviews nothing, so its roster is empty and no panel is
 -- built from it.
 partnerRoster :: PartnerRole -> Roster
@@ -452,9 +522,9 @@ partnerRoster Cleanup = []
 
 -- | What the commit receipt is introduced as.
 --
--- /Source:/ @partner-reviewer.md@'s @## Review Procedure@ step 3, which names this exact
--- command as what to read when the review tool will not take a @\<sha\>^!@
--- argument. Here it is the only reading, which is the point — see
+-- /Source:/ the reviewer role's @**Review procedure.**@ step 3, which names
+-- this exact command as what to read when the @heavy-review@ skill will not
+-- take a @\<sha\>^!@ argument. Here it is the only reading, which is the point — see
 -- @'Workflows.Evidence.gitShowCommit'@.
 commitBrief :: Text
 commitBrief =
@@ -466,9 +536,10 @@ commitBrief =
 -- | What every defect member is told about the shape of its block, and what it
 -- must leave alone.
 --
--- /Source:/ @partner-reviewer.md@'s @## Review Procedure@ items 4 to 6 — the actionable-
--- defect list, the exclusion of coordination-only changes, and the
--- prefer-silence rule, which is the best sentence in either file.
+-- /Source:/ the reviewer role's @**Review procedure.**@ steps 4 to 6 — the
+-- actionable-defect list, the exclusion of coordination-only changes (PLAN.org
+-- issue state, the observations directory, a learnings journal), and the
+-- prefer-silence rule, which is the best sentence in the file.
 defectClosing :: Text
 defectClosing =
   [wft|
@@ -480,8 +551,9 @@ defectClosing =
   migrations, serious performance issues, and documentation errors that could
   mislead a future change.
 
-  Exclude coordination-only changes -- anything under the observations
-  directory itself -- unless they affect executable behaviour or this workflow.
+  Exclude coordination-only changes -- PLAN.org issue state, anything under
+  the observations directory itself, and a learnings journal -- unless they
+  affect executable behaviour or this workflow.
 
   Drop vague preferences, style nits, low-confidence concerns and duplicates.
   Prefer ZERO observations over noisy observations: this review's output
@@ -489,11 +561,20 @@ defectClosing =
   worth acting on is worse here than elsewhere.|]
 
 -- | What the publishing act is told, above the contract.
+--
+-- /Source:/ the reviewer role of @partner-review.md@: \"From a @heavy-review@
+-- report, publish only verified defects, never its questions or non-actionable
+-- observations, and carry each defect's critical, high, medium, or low rank
+-- into the entry's Severity.\"
 publishBrief :: Text
 publishBrief =
   [wft|
   Publish the findings below as observation entries, in the observations
   directory named for you, one file per finding.
+
+  Publish only verified defects, never a pass's questions or non-actionable
+  observations, and carry each defect's critical, high, medium, or low rank
+  into the entry's Severity.
 
   Judge each finding against the contract before writing it: a block that
   reported nothing produces no file, and a finding that does not name a file
@@ -504,8 +585,9 @@ publishBrief =
 
 -- | What the closing directory receipt is introduced as.
 --
--- /Source:/ @partner-reviewer.md@'s @## Reporting@ section, which asks the writer how many
--- files it wrote. These bytes are the answer, and they are not the writer's.
+-- /Source:/ the reviewer role's @**Per-commit report.**@, which asks the
+-- writer how many observations it wrote and their filenames. These bytes are the
+-- answer, and they are not the writer's.
 publishedBrief :: Text
 publishedBrief =
   [wft|
@@ -513,28 +595,35 @@ publishedBrief =
   `find` reports them. This is the count and the filenames both reporting
   sections ask for, and it is a receipt rather than a claim.|]
 
--- | @commands\/partner-cleanup.md@'s @## Sub-Agent Assignment@ block, whole.
+-- | The consumer role's @**Sub-agent assignment.**@ block, whole.
 --
--- /Source:/ that fenced @text@ block, verbatim in substance, with its six
--- numbered steps and its handoff demand. The two clauses about /spawning/ a
--- sub-agent and about parallelising independent batches are not carried, and the
--- reason is narrower than \"independent by construction\" — which is what this
--- said before, and which is false under @--session@.
+-- /Source:/ @skills\/wiggum\/resources\/partner-review.md@, that fenced @text@
+-- block, verbatim in substance: its seven numbered steps and its handoff
+-- demand. Two departures, both forced by what this program is. The batch is a
+-- list of observation /files/, so step 5's @obr@ parenthesis (\"report the
+-- resolution instead; touch no obr state\") is not carried — this program has
+-- no @obr@ channel (module header). And step 7 names the coordinator's
+-- environment without the resource path the skill cites, because the answering
+-- party is handed this text and not that file.
 --
--- What holds by construction is that a question here is a __separate question__:
--- 'Agentic.Workflow.panel' puts each member once, in its own right, and no
--- member is told what another said. Whether it is put in a separate /context/ is
--- the engine's business and not the program's. Under @--engine acp@ it is —
--- @acpFreshPerQuestion@ opens a @session\/new@ before every question — and under
--- @--session \<pane\>@ it is not: every question of the run lands in one live
--- @agent-deck@ conversation, in program order, each seat having read the ones
--- above it. @run.engine@ ('Agentic.Workflow.runFacts') is the authority on which,
--- and 'Agentic.Workflow.sharesOneSession' is how a program that must not run
--- that way finds out (@wiggum@ does; this row reports rather than refuses).
+-- __No 'Workflows.Rubrics.Discipline.fixAllRule' splice, deliberately.__ This
+-- assignment used to close with that rule — then the deleted @fix-all@ skill's
+-- \"No exceptions, no excuses, no deferrals\" — which now contradicts the
+-- assignment itself: @resources\/reviews.md@ rung 2 says the cleanup sub-agent
+-- \"works to its own assignment …, which keeps the bans on weakening tests and
+-- hardcoding outputs but lets it defer a valid Medium or Low finding to an
+-- issue, and fix without adding a new test or stating a reason, while it must
+-- fix every Critical and High finding in the cleanup cycle\". Every one of
+-- those clauses is in step 3 below, in the file's own words.
 --
--- So the clauses are dropped because the /mechanism/ they ask for exists here and
--- is priced ("Workflows.Panels" says where @skills\/parallelize@ dissolves), not
--- because the context separation they wanted comes free.
+-- __Two clauses of the role are not carried, and for reasons.__ Spawning a
+-- sub-agent is what this function /is/ (one act per round). And \"run cleanup
+-- sub-agents one at a time, never in parallel\" is the program's shape: the
+-- rounds are sequential calls, so there is nothing to parallelise and nothing to
+-- forbid. Whether a round's question lands in a separate /context/ is the
+-- engine's business — @--engine acp@ opens a session per question, @--session@
+-- puts every question in one live pane — and @run.engine@
+-- ('Agentic.Workflow.runFacts') is the authority on which.
 assignmentBrief :: Text
 assignmentBrief =
   [wft|
@@ -543,24 +632,32 @@ assignmentBrief =
 
   For each observation:
 
-  1. Read it completely.
-  2. Verify that the finding is still applicable to the code as it now stands.
-  3. If it is valid, implement the smallest correct fix, and add or update a
-     focused test where the risk warrants one.
-  4. If it is obsolete or a false positive, record the evidence for that
-     instead of changing code.
-  5. Remove the observation file only after the item has been addressed or
-     proven inapplicable.
-  6. Do not commit. Leave every change in the working tree for review.
+  1. Read the observation completely.
+  2. Verify that the finding is still applicable.
+  3. If it is valid, implement the smallest correct fix at its upstream cause,
+     and add or update focused tests where you judge the risk warrants them;
+     you need not explain a fix that adds none. A valid Medium or Low finding
+     you may instead defer: leave its code alone and report it as deferred,
+     with a title and summary for the issue the main agent will file. Fix every
+     Critical or High finding in this cycle; never defer one. Never weaken,
+     skip, or delete existing tests, and never hardcode outputs to satisfy a
+     check.
+  4. If it is obsolete or false positive, document the evidence in your
+     handoff instead of changing code.
+  5. Remove the observation file only after the item has been fixed, deferred,
+     or proven inapplicable.
+  6. Do not run git at all. Leave all changes in the working tree, unstaged,
+     for the main agent to review.
+  7. Use the project's environment the way the coordinator does: its toolchain
+     entry point (`direnv exec .` unless the project prescribes another), no
+     installs, build products where the coordinator's location policy puts
+     them.
 
-  Then write a concise handoff: each observation file, its resolution, the
-  files you changed, and the verification you performed.
-
-  {discipline}
+  Return a concise handoff listing each observation file, the resolution
+  (fixed, deferred, or inapplicable), changed files, and verification
+  performed.
 
   When you are done, reply DONE.|]
-  where
-    discipline = fixAllRule
 
 -- | What the round's own review receipt is introduced as.
 reviewEvidenceBrief :: Text
@@ -570,14 +667,22 @@ reviewEvidenceBrief =
   finished. This is what the round actually changed, as against what it said it
   changed.|]
 
--- | @commands\/partner-cleanup.md@'s @## Main-Agent Review@ section, as the one
--- question in this program that reads without any authority to write.
+-- | The consumer role's @**Main-agent review.**@, as the one question in this
+-- program that reads without any authority to write.
 --
--- /Source:/ that section's five items, compressed to the three that are about
--- /judgment/. Its items 4 and 5 — \"ensure no captured observation files remain\"
--- and \"rescan for newly arrived observation files\" — are deliberately absent:
--- they are the program's, they are @find@ receipts read by a decider, and asking
--- a model to confirm them is what the corpus does instead of testing them.
+-- /Source:/ @skills\/wiggum\/resources\/partner-review.md@, that section's
+-- five items, compressed to the three that are about /judgment/, with item 1's
+-- resolutions — fixed, deferred, or inapplicable — and its two deferral rules:
+-- a Critical or High observation reported as deferred is not resolved, and a
+-- deferred Medium or Low one is filed as its own issue. This question cannot
+-- file anything (it is asked at @text@), so it names each deferral for the
+-- report to hand on. Items 4 and 5 — \"ensure no captured observation files
+-- remain\" and \"rescan for newly arrived observation files\" — are deliberately
+-- absent: they are the program's, they are @find@ receipts read by a decider,
+-- and asking a model to confirm them is what the corpus does instead of testing
+-- them. Item 3's \"run the verification commands named by the sub-agent\" is a
+-- thing a reading question cannot do, so it is asked as which commands are
+-- named and which the diff makes plausible.
 mainReviewBrief :: Text
 mainReviewBrief =
   [wft|
@@ -586,16 +691,25 @@ mainReviewBrief =
 
   Against the diff and the round's own handoff:
 
-  - Confirm that every observation file in the batch was either removed or
-    explicitly justified as inapplicable, and name any that were neither.
-  - Re-read any fix that looks uncertain and say what makes it uncertain. Do
-    not accept a superficial deletion: an observation file removed without a
-    corresponding change in the diff is the failure this review exists to
-    catch.
+  - Confirm that every observation file in the batch was removed and that the
+    handoff gives each one's resolution: fixed, deferred, or inapplicable with
+    its evidence. Name any file that was neither removed nor resolved.
+  - A Critical or High observation reported as deferred is NOT resolved: name
+    it first, as unresolved. List each deferred Medium or Low finding with its
+    severity, title and summary, as the issue that must be filed for it. Do
+    not accept a superficial deletion -- an observation file removed without a
+    corresponding change in the diff and without an explicit deferral or
+    evidence of inapplicability is the failure this review exists to catch;
+    an explicit deferral of a Medium or Low finding, with its title and
+    summary, is not one.
+  - Re-read any fix that looks uncertain and say what makes it uncertain.
   - Say which verification commands the handoff names, which of them the diff
     makes plausible, and which further check the risk warrants.
+  - Say whether the diff carries any code, test or documentation change at
+    all. When it carries none because every observation was deferred or
+    proven inapplicable, no cleanup commit is due.
 
-  Answer with those three findings and nothing else.|]
+  Answer with those findings and nothing else.|]
 
 -- | The brief the report act is given.
 partnerWriteBrief :: Text
@@ -667,8 +781,8 @@ onThisRun engine note =
 
 -- | The reviewing arm where nothing was written.
 --
--- /Source:/ @partner-reviewer.md@'s \"prefer zero observations over noisy observations\",
--- which is an instruction with no ending. This is the ending.
+-- /Source:/ the reviewer role's \"Prefer zero observations over noisy
+-- observations\", which is an instruction with no ending. This is the ending.
 nothingPublishedNote :: Text
 nothingPublishedNote =
   [wft|
@@ -689,43 +803,68 @@ nothingToDrainNote =
   that, and name the directory that was read.|]
 
 -- | The draining arm where the directory came back empty.
+--
+-- /Source:/ the consumer role's @**Commit rules.**@ and @**Completion
+-- report.**@ — \"the commit SHA, or why no commit was made\" — and its closing
+-- rule that the reviewing partner may react to the cleanup commit.
+--
+-- __It claims no commit.__ What this arm holds is the @find@ receipt that the
+-- directory is empty and the last round's review; the commit step after it
+-- ('cleanupCommitStyle') was told to make one commit, or none when the batch
+-- changed nothing, and there is no receipt of which it did. So the note says
+-- what was handed over and which way the review points, and names @git log@ as
+-- the check, rather than reporting a commit as made.
 drainedNote :: Text
 drainedNote =
   [wft|
-  Outcome: DRAINED. Every observation the directory held was addressed or proven
-  inapplicable, the directory was re-read from disk and `find` listed nothing --
-  a test over the filesystem's own bytes and not a claim by whoever did the work
-  -- and the cleanup was then committed as ONE commit through the standing
-  commit discipline. If the reviewing half has since reacted to that commit,
-  another cleanup cycle is available; say so, and do not start it.|]
+  Outcome: DRAINED. The directory was re-read from disk and `find` listed no
+  observation file -- a test over the filesystem's own bytes and not a claim by
+  whoever did the work -- and the batch was then handed to the standing commit
+  discipline with this workflow's rule: exactly ONE cleanup commit, or none at
+  all when every observation was deferred or proven inapplicable and nothing
+  changed. This run holds no receipt of which happened. From the review below,
+  say which it should have been, and say that `git log` is the check.
+
+  If the review names a Critical or High observation reported as deferred, it
+  is NOT resolved: say so before anything else, and do not describe the batch as
+  resolved. List every deferred Medium or Low finding with its title and
+  summary, as an issue still to be filed; this run files none. If the reviewing
+  half has since reacted to the cleanup, another cleanup cycle is available;
+  say so, and do not start it.|]
 
 -- | The draining arm where observations survived both rounds.
 --
--- /Source:/ the ending @partner-cleanup.md@ cannot have: its loop says \"repeat
--- until the observations directory has no regular, non-hidden @*.md@ files\", and
--- a prose loop has no arm for not getting there.
+-- /Source:/ the ending the consumer role cannot have: its cleanup loop says
+-- \"repeat until the observations directory has no regular, non-hidden @*.md@
+-- files\", and a prose loop has no arm for not getting there.
 notDrainedNote :: Text
 notDrainedNote =
   [wft|
   Outcome: OBSERVATIONS REMAIN. Both rounds this run was given have been spent
-  and `find` still lists observation files in the directory.
-  NOTHING WAS COMMITTED: this workflow's rule is exactly one commit for a completed batch,
-  and the batch is not complete. Name every file still standing, say what the
+  and `find` still lists observation files in the directory. NOTHING WAS
+  COMMITTED: this workflow's rule is at most one commit, for a completed
+  batch, and the batch is not complete. Name every file still standing, say what the
   last round said about each, and say what the next run would have to start
   with.|]
 
 -- | What this caller asks of the commit decomposition.
 --
--- /Source:/ @commands\/partner-cleanup.md@'s @## Commit Rules@, including its
--- message shape, which is carried because it is the one thing that section is
--- specific about.
+-- /Source:/ the consumer role's @**Commit rules.**@, including its no-commit
+-- clause and its message shape. The no-commit clause is here because
+-- @'Workflows.Git.Commit.commitFn'@ has no empty-tree arm of its own: it is told,
+-- through the one argument a caller has, that a batch with nothing to commit
+-- gets no commit. The file's @obr@ clause — the flushed PLAN.org rides in this
+-- commit — is not carried; this program has no @obr@ channel.
 cleanupCommitStyle :: Text
 cleanupCommitStyle =
   [wft|
-  This is a cleanup of partner review observations, and it is ONE commit for
-  the whole batch -- not one per observation. Commit only the cleanup changes
-  and the removal of any tracked observation files; do not add untracked
-  observation files to the repository.
+  This is a cleanup of partner review observations, and it is exactly ONE
+  commit for the whole completed batch -- not one per observation -- unless
+  there are no code, test, or documentation changes because every observation
+  was deferred or proven inapplicable. Then make NO commit, plan none, and say
+  that none was due. Commit only the cleanup changes and the removal of any
+  tracked observation files; do not add untracked observation files to the
+  repository.
 
   The message is of this shape:
 
@@ -741,8 +880,8 @@ cleanupCommitStyle =
 
 -- | One drain round: assign the batch, then review what came back.
 --
--- Three statements, and it is called twice — @partner-cleanup.md@'s loop and its
--- rescan. A function rather than two copies for "Workflows.Report"'s reason: the
+-- Three statements, and it is called twice — the consumer role's cleanup loop
+-- and its rescan. A function rather than two copies for "Workflows.Report"'s reason: the
 -- second call site is free and the two rounds cannot drift.
 --
 -- __The round answers @'Agentic.Raw.CodeText'@__, and that is the half of §7.2
@@ -876,7 +1015,7 @@ partnerProgram role =
 
                   if again
                     then W.do
-                      -- Round two: the rescan `partner-cleanup.md` asks for twice.
+                      -- Round two: the rescan the consumer role asks for twice.
                       second <- call cleanupRoundFn (arg after :> arg dir :> noArgs)
 
                       final <- ask (mdFilesIn dir) [wf|{finalBrief}|]
@@ -1055,11 +1194,13 @@ partnerScript role =
 
     reviewAnswer =
       [wft|
-      Both observation files in the batch were removed, and the diff carries a
-      change for each: the unbounded map is now bounded, and the second
-      observation's missing test is present.
+      Both observation files in the batch were removed, and the handoff
+      resolves each as fixed: the unbounded map is now bounded, and the second
+      observation's missing test is present. No observation was deferred, and
+      none was found inapplicable.
       Uncertain: the bound of 4096 is not justified anywhere in the diff or the
       handoff -- it is a number somebody chose.
       Verification: the handoff names `make test`; the diff makes that
       plausible. A test that the eviction actually evicts is the further check
-      the risk warrants, and it is not there.|]
+      the risk warrants, and it is not there.
+      The diff carries code and test changes, so one cleanup commit is due.|]

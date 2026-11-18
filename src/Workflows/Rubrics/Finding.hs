@@ -7,7 +7,19 @@
 -- byte-identical, and the differences in the rest are recorded below as
 -- /variants of one value/ rather than as eleven independent texts.
 --
--- The corpus has already drifted once here, and that is the whole argument for
+-- __Every source named in this module is retired, and the schema is kept on
+-- purpose.__ The eleven @agents\/*-reviewer.md@ files were deleted from the
+-- corpus in nix @983877a2@ (2026-11-13) and @commands\/deep-review.md@ in
+-- @b8979411@ (2026-10-29); none has a successor file. What this module holds is
+-- therefore a frozen copy, and it stays the house finding format because the
+-- current corpus still asks for the same thing: @skills\/heavy-review\/SKILL.md@
+-- has every pass return \"finding, file and line, evidence, severity, source
+-- pass\", ranked critical, high, medium or low, and
+-- @skills\/wiggum\/resources\/reviews.md@ (Triage) ranks every finding on that
+-- four-step scale. The haddocks below keep naming the retired files because
+-- they are where each line was read.
+--
+-- The corpus had already drifted once here, and that is the whole argument for
 -- this module: @commands\/deep-review.md@ consumes these findings and prints a
 -- category vocabulary of its own with __two entries no agent file carries__ —
 -- @Simplification@ and @Dead Code@ — so a reviewer emitting the agent

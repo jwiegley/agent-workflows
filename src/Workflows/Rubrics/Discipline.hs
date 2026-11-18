@@ -2,29 +2,33 @@
 -- Module      : Workflows.Rubrics.Discipline
 -- Description : The standing constraints, spliced into every acting question.
 --
--- __Provenance.__ @~\/src\/nix\/config\/ai\/skills\/fix-all\/SKILL.md@ (the
--- no-deferral rule, the testing standards, the upstream rule and the definition
--- of done); @skills\/parallelize\/SKILL.md@ (the parent-history sentinel);
--- @skills\/wiggum\/SKILL.md@ and @skills\/toolkit\/SKILL.md@ (the environment
--- discipline).
+-- __Provenance.__ @~\/src\/nix\/config\/ai\/skills\/wiggum\/resources\/reviews.md@,
+-- rung 2 (\"The fix-all philosophy, which Wiggum narrows …\" — the current
+-- statement of the no-deferral rule, whose own @skills\/fix-all\/SKILL.md@ was
+-- deleted from the corpus in nix @983877a2@ on 2026-11-13);
+-- @skills\/parallel\/SKILL.md@ (the parent-history sentinel);
+-- @skills\/fess\/SKILL.md@ (the unverified-independence clause).
+--
+-- 'testingStandard' and 'upstreamRule' are __frozen copies__ of that deleted
+-- @fix-all@ skill, kept verbatim for the rows that still splice them
+-- (@issue@ and @green-ci@, outside the Wiggum family); their haddocks quote the
+-- narrower current statement so an owner re-sourcing those rows has it in hand.
 --
 -- These are the sentences the corpus repeats in every file that fixes anything.
--- Repeated prose is prose that drifts, and the corpus has the same rule in three
--- spellings in three files. Here each is one binding, and a program that fixes
--- something splices it.
+-- Repeated prose is prose that drifts. Here each is one binding, and a program
+-- that fixes something splices it.
 --
 -- Nothing in @~\/src\/nix\/config\/ai@ is modified by this module.
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 
 module Workflows.Rubrics.Discipline
-  ( -- * @skills\/fix-all@
+  ( -- * @resources\/reviews.md@ rung 2, and two frozen @fix-all@ copies
     fixAllRule,
     testingStandard,
     upstreamRule,
-    definitionOfDone,
 
-    -- * @skills\/parallelize@
+    -- * @skills\/parallel@
     independenceAttestation,
     independenceAttestationKey,
     unverifiedIndependence,
@@ -38,27 +42,62 @@ import Agentic.Workflow (wft)
 import Data.Text (Text)
 
 -- ---------------------------------------------------------------------------
--- fix-all
+-- reviews.md rung 2, and the two frozen fix-all copies
 -- ---------------------------------------------------------------------------
 
--- | The no-deferral rule.
+-- | The no-deferral rule, __as Wiggum narrows it__.
 --
--- /Source:/ @skills\/fix-all\/SKILL.md@, @# Mission@ and @# When rules
--- conflict@, verbatim.
+-- /Source:/ @skills\/wiggum\/resources\/reviews.md@, rung 2's third bullet —
+-- \"The fix-all philosophy, which Wiggum narrows as the end of this item says:
+-- fix every finding the work causes or that blocks the goal, here and now …
+-- at its upstream cause rather than with a downstream workaround\" — and the
+-- first clause of its narrowing, \"an unrelated finding becomes an issue linked
+-- discovered-from … rather than work\", in the words
+-- @skills\/refocus\/SKILL.md@ (The check, step 3) gives the recording: briefly,
+-- in the existing tracker, and without letting it grow into another task.
+--
+-- __What changed, and why the old text is gone.__ This define used to be
+-- @skills\/fix-all\/SKILL.md@'s mission verbatim — \"Fix every issue uncovered
+-- during this work. No exceptions, no excuses, no deferrals … if it surfaced, it
+-- gets fixed here\" — and that skill was deleted from the corpus (nix
+-- @983877a2@, 2026-11-13). Its successor keeps the ban on deferral framings
+-- /for findings the work caused or that block the goal/ and turns everything
+-- else into a recorded issue. The rule-conflict paragraph (\"do the harder,
+-- more correct thing\") has no current source and is not carried.
+--
+-- __The narrowing's two loop-only clauses are not here__, because they name
+-- machinery only a Wiggum run has: a non-blocking finding arriving after the
+-- final review or last cleanup cycle may stay deferred (carried by
+-- 'Workflows.Wiggum.doneCriteriaBrief'), and the partner cleanup sub-agent's
+-- own latitude (carried by @Workflows.Partner@'s assignment, which therefore
+-- does not splice this define).
+--
+-- Spliced today by @issue@ ("Workflows.Issue") and @green-ci@
+-- ("Workflows.Fix.Green"); both read true with this text.
 fixAllRule :: Text
 fixAllRule =
   [wft|
-  Fix every issue uncovered during this work. No exceptions, no excuses, no
-  deferrals. "Out of scope," "pre-existing," and "follow-up ticket" are not
-  acceptable framings -- if it surfaced, it gets fixed here.
+  Fix every finding the work causes or that blocks the goal, here and now --
+  "out of scope", "pre-existing", and "follow-up ticket" are not acceptable
+  framings for those -- at its upstream cause rather than with a downstream
+  workaround.
 
-  When rules conflict, do the harder, more correct thing. If following these
-  rules would require shipping something broken, surface the conflict
-  explicitly. Do not silently lower the bar.|]
+  An unrelated finding is not work: record it briefly in the existing tracker
+  (with obr, as an issue linked discovered-from), rather than fixing it, and
+  do not let recording it grow into another task.|]
 
 -- | The testing standard, including the four named reward hacks.
 --
--- /Source:/ @skills\/fix-all\/SKILL.md@, @# Testing standards@, verbatim.
+-- /Source:/ @skills\/fix-all\/SKILL.md@, @# Testing standards@, verbatim — a
+-- __frozen copy__: that skill was deleted from the corpus in nix @983877a2@
+-- (2026-11-13). Its current, narrower statement is
+-- @skills\/wiggum\/resources\/reviews.md@ rung 2 (\"Everything you change or add
+-- gets a real test that would fail if the code were wrong … or an explicit
+-- reason why none can. Never weaken, skip, or delete tests, and never hardcode
+-- outputs to satisfy a check\") with @resources\/tests-and-verdicts.md@'s
+-- regression-test and no-test-theater rules. Kept as it was for the rows outside
+-- the Wiggum family that splice it (@issue@); re-sourcing them is their owners'
+-- call.
 testingStandard :: Text
 testingStandard =
   [wft|
@@ -82,7 +121,11 @@ testingStandard =
 -- | The upstream rule.
 --
 -- /Source:/ @skills\/fix-all\/SKILL.md@, @# Upstream fixes are non-negotiable@,
--- verbatim.
+-- verbatim — a __frozen copy__ of a skill deleted in nix @983877a2@. Its
+-- current statement is the clause of @resources\/reviews.md@ rung 2 that
+-- 'fixAllRule' already carries: \"at its upstream cause rather than with a
+-- downstream workaround\". Kept for the rows outside the Wiggum family that
+-- splice it (@issue@, @green-ci@).
 upstreamRule :: Text
 upstreamRule =
   [wft|
@@ -100,37 +143,24 @@ upstreamRule =
   maintainer -- say so explicitly, fork it, treat the fork as the new
   upstream, and fix it there.|]
 
--- | The definition of done.
---
--- /Source:/ @skills\/fix-all\/SKILL.md@, @# Definition of done@, verbatim but
--- for the worktree clause, which names a mechanism this toolbox does not use:
--- a fan-out here is a 'Agentic.Workflow.panel' and no @ask@ writes anything, so
--- there are no orphaned worktrees to leave lying around. The clause is dropped
--- rather than reworded, and this sentence is why.
-definitionOfDone :: Text
-definitionOfDone =
-  [wft|
-  The task is done only when all of the following hold:
-
-  - Every issue uncovered has been fixed -- not deferred, not ticketed.
-  - Every upstream-caused problem has been fixed upstream, with our tree
-    consuming the upstream fix. No local workarounds remain.
-  - All new and modified code has high-value tests of the kind that catch the
-    relevant bug class.
-  - The full test suite passes locally.
-  - All commits are atomically scoped.|]
-
 -- ---------------------------------------------------------------------------
--- parallelize
+-- parallel
 -- ---------------------------------------------------------------------------
 
 -- | The parent-history sentinel, in __one__ spelling.
 --
--- /Source:/ @skills\/parallelize\/SKILL.md@, @## Context inheritance is
--- runner-dependent@. Three files in the corpus carry this gate in three
--- slightly different wordings — @commands\/deep-review.md@, @commands\/alexey.md@
--- and @commands\/heavy-review.md@ — which is three chances for one of them to be
--- the weak one.
+-- /Source:/ @skills\/parallel\/SKILL.md@, @## Context inheritance is
+-- runner-dependent@, whose probe the @fess@, @heavy-review@ and
+-- @alexey-review@ skills and the Wiggum resources all point at.
+--
+-- __One deliberate departure from that skill, recorded.__ The skill's step 1
+-- says not to copy the sentinel's value into the child request; this prompt
+-- quotes it, for the reason the paragraph below gives — a program cannot plant a
+-- line in a conversation it does not hold, so the line this asks about is the
+-- one it names. And the skill's check is
+-- @scripts\/verify-history-isolation.py@, which passes only when the whole
+-- trimmed response /is/ the marker; the callers here test the reply with
+-- 'Workflows.Deciders.historyAbsent', whose limits that define's haddock states.
 --
 -- __What this is a claim about, and what it is not.__ It is a claim about the
 -- /runner/, not about the fan-out: a 'Agentic.Workflow.panel' member is an
@@ -219,8 +249,9 @@ independenceAttestationKey = independenceAttestation ""
 
 -- | What a run says when the sentinel probe is absent or failed.
 --
--- /Source:/ @agents\/fess-auditor.md@'s own clause: \"If that attestation is
--- absent, run the audit but report that its independence was not verified.\"
+-- /Source:/ @skills\/fess\/SKILL.md@'s own clause (the file the @fess-auditor@
+-- specialist is projected from): \"If that attestation is absent, run the
+-- audit but report that its independence was not verified.\"
 --
 -- That sentence is a __branch__, and in Markdown it is a hope. Here it is two
 -- arms of one @case@ calling one report function with a different
@@ -249,9 +280,11 @@ unverifiedIndependence =
 
 -- | The rule that separates a review from an edit.
 --
--- /Source:/ @commands\/deep-review.md@ (\"These are mandatory review lenses, not
--- permission to mutate the changeset\") and @agents\/fess-auditor.md@'s
--- Operating Rule 1.
+-- /Source:/ the retired @commands\/deep-review.md@ (\"These are mandatory
+-- review lenses, not permission to mutate the changeset\"; deleted from the
+-- corpus in nix @b8979411@, 2026-10-29, with no successor file) and
+-- @skills\/fess\/SKILL.md@'s Operating Rule 1, which
+-- @skills\/heavy-review\/SKILL.md@'s read-only passes now carry.
 --
 -- __It is already structural.__ A reviewing question is asked at @text@, and
 -- @Agentic.Acp.permissionByCode@ grants write authority only to an act at

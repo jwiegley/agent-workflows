@@ -8,18 +8,29 @@
 -- +----------------------------------------+-------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@                | here                                      |
 -- +========================================+===========================================+
--- | @agents\/fess-auditor.md@ (253 lines)   | this program: eleven stances, one         |
--- |                                        | dossier, one branch, one report function  |
+-- | @skills\/fess\/SKILL.md@ (256 lines;   | this program: eleven stances, one         |
+-- | @agents\/fess-auditor.md@ until nix    | dossier, one branch, one report function  |
+-- | @9d654160@)                            |                                           |
 -- +----------------------------------------+-------------------------------------------+
--- | the @fess@ command (same file, aliased) | the same row; one shape, one name         |
+-- | the @fess-auditor@ specialist (the     | the same row; one shape, one name         |
+-- | same file, projected by @catalog.nix@) |                                           |
 -- +----------------------------------------+-------------------------------------------+
--- | @skills\/fix-all@, @skills\/wiggum@,     | @call_ fessReportFn@ / @wf run fess@,     |
--- | @commands\/{fix,bugbot}.md@              | which ask for this audit by name today    |
+-- | @skills\/wiggum\/SKILL.md@ and its     | @call_ fessReportFn@ / @wf run fess@,     |
+-- | @resources\/fess-audit.md@,            | which ask for this audit by name today    |
+-- | @reviews.md@; @skills\/halt@,          |                                           |
+-- | @skills\/parallel@                     |                                           |
 -- +----------------------------------------+-------------------------------------------+
+--
+-- Below the header the rubric is byte-for-byte the file it was transplanted
+-- from; the move to a skill changed the front matter, the invocation list and
+-- @## What To Inspect@'s first item, which now says the status and diff are
+-- \"taken from the caller's snapshot when you are a delegated subagent that must
+-- not run @git status@ itself\" — what this program already does, since its
+-- receipts are authored by the world.
 --
 -- == The leveling-up, item by item
 --
---   1. __Eleven categories become eleven questions.__ @fess-auditor.md@ is one
+--   1. __Eleven categories become eleven questions.__ @fess\/SKILL.md@ is one
 --      agent told to audit itself against eleven rubric headings in a single
 --      turn, and its own most important heading — /verification gap/ — is the
 --      tenth of them. One turn covering eleven categories has every incentive
@@ -41,7 +52,7 @@
 --      half of the file's rule.
 --
 --   3. __The independence clause becomes a branch, and it is a downgrade rather
---      than an abort.__ @fess-auditor.md@ says: \"For a delegated independence
+--      than an abort.__ @fess\/SKILL.md@ says: \"For a delegated independence
 --      claim, the parent must name the explicit no-history mode it used and
 --      provide a passing parent-history sentinel probe. If that attestation is
 --      absent, run the audit but report that its independence was not
@@ -79,7 +90,7 @@
 --
 -- __Provenance.__ The eleven rubrics, the standing stance, the uncertainty rule
 -- and the report shape are "Workflows.Rubrics.Fess", transplanted there from
--- @agents\/fess-auditor.md@; the independence text is
+-- @skills\/fess\/SKILL.md@; the independence text is
 -- 'Workflows.Rubrics.Discipline.independenceAttestation'. Nothing in
 -- @~\/src\/nix\/config\/ai@ is modified by this module, and no party in it points
 -- at that tree.
@@ -124,7 +135,7 @@ import Prelude
 
 -- | What the working-tree receipt is introduced as.
 --
--- /Source:/ @agents\/fess-auditor.md@ @## What To Inspect@, item 1.
+-- /Source:/ @skills\/fess\/SKILL.md@ @## What To Inspect@, item 1.
 worktreeBrief :: Text
 worktreeBrief =
   [wft|
@@ -133,7 +144,7 @@ worktreeBrief =
 
 -- | What the change receipt is introduced as.
 --
--- /Source:/ @agents\/fess-auditor.md@ @## What To Inspect@, items 1 and 2.
+-- /Source:/ @skills\/fess\/SKILL.md@ @## What To Inspect@, items 1 and 2.
 changesBrief :: Text
 changesBrief =
   [wft|
@@ -156,7 +167,7 @@ historyBrief =
 -- report accounts for and the questions that produce them must not be two lists
 -- that can disagree.
 --
--- __What is deliberately not among them.__ The test suite. @fess-auditor.md@'s
+-- __What is deliberately not among them.__ The test suite. @fess\/SKILL.md@'s
 -- @## What To Inspect@ names \"tests, lint, type checks, or other verification
 -- commands the main agent claims to have run\", and the obvious move is to run
 -- them. It is the wrong move for this program: "Agentic.Shell" abandons a
@@ -172,7 +183,7 @@ historyBrief =
 --
 -- An absent input becomes @HEAD@, which makes @git diff HEAD@ and
 -- @git log HEAD..HEAD@ the uncommitted-work audit — the case
--- @fess-auditor.md@ is written for, since it is invoked at the end of a turn.
+-- @fess\/SKILL.md@ is written for, since it is invoked at the end of a turn.
 auditBase :: Text -> Text
 auditBase b
   | T.null (T.strip b) = "HEAD"
@@ -207,7 +218,7 @@ fessClosing =
 -- @wf plan fess --raw@ can print the eleven prompts that will be sent.
 --
 -- The request is given to __all eleven__ and not only to /spec drift/, because
--- every category in @fess-auditor.md@ is stated relative to what was asked for:
+-- every category in @fess\/SKILL.md@ is stated relative to what was asked for:
 -- /scope creep/ is the same test read backwards, and /verification gap/ is about
 -- the claims the request was answered with.
 requesting :: Text -> Roster -> Roster
@@ -377,7 +388,7 @@ fessAudit =
             findings <- panelText (zip (lensNames roster) (withEvidence roster fessClosing changes evidence))
 
             -- The downgrade, not the abort: two arms, one callee, one argument
-            -- apart. This is `agents/fess-auditor.md`'s own sentence, made
+            -- apart. This is `skills/fess/SKILL.md`'s own sentence, made
             -- structural.
             if attested
               then W.do
@@ -394,7 +405,7 @@ fessAudit =
 -- | The one line @wf list@ prints beside this row.
 fessDoc :: Text
 fessDoc =
-  "fess-auditor.md: eleven sin categories as eleven independent stances over three receipts"
+  "skills/fess/SKILL.md: eleven sin categories as eleven independent stances over three receipts"
 
 -- | The page @wf help fess@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -413,7 +424,7 @@ fessDoc =
 fessHelp :: Text
 fessHelp =
   [wft|
-  `agents/fess-auditor.md` as a program: eleven sin categories as eleven
+  `skills/fess/SKILL.md` as a program: eleven sin categories as eleven
   independent stances over three receipts — the diff, the worktree and the
   history — folded into one report that must account for every category it was
   promised.

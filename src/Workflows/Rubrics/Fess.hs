@@ -2,8 +2,10 @@
 -- Module      : Workflows.Rubrics.Fess
 -- Description : The eleven sins, as eleven stances.
 --
--- __Provenance.__ @~\/src\/nix\/config\/ai\/agents\/fess-auditor.md@, the
--- @## Audit Rubric@ section, whose eleven bold headings are the eleven rows
+-- __Provenance.__ @~\/src\/nix\/config\/ai\/skills\/fess\/SKILL.md@ (the
+-- file the @fess-auditor@ specialist is projected from, and
+-- @agents\/fess-auditor.md@ until nix @9d654160@ moved it — the rubric below its
+-- header unchanged), the @## Audit Rubric@ section, whose eleven bold headings are the eleven rows
 -- below. Each row carries the file's own /harm/ sentence, its /rule/ where it
 -- states one, and — this is the level-up — the __interrogative it ends with__,
 -- which in the Markdown is a paragraph the auditor is told to answer and here is
@@ -11,7 +13,7 @@
 --
 -- == What changes by making these eleven questions instead of one
 --
--- @fess-auditor.md@ is a single agent told to audit itself against eleven
+-- @fess\/SKILL.md@ is a single agent told to audit itself against eleven
 -- categories in one turn, and its own most important category is the
 -- __verification gap__: \"did you actually run something that proves it, or are
 -- you inferring from the diff?\" A single turn covering eleven categories has
@@ -58,7 +60,7 @@ import Workflows.Parties (broad, lateral, reasoning)
 
 -- | The opening of @## Audit Rubric@, which every stance shares.
 --
--- /Source:/ @agents\/fess-auditor.md@, verbatim but for the second-person
+-- /Source:/ @skills\/fess\/SKILL.md@, verbatim but for the second-person
 -- singular, which now addresses one stance rather than an eleven-category turn.
 fessStance :: Text
 fessStance =
@@ -76,7 +78,7 @@ fessStance =
 
 -- | The rule that keeps a stance from resolving doubt in either direction.
 --
--- /Source:/ @agents\/fess-auditor.md@, verbatim. It is the single most
+-- /Source:/ @skills\/fess\/SKILL.md@, verbatim. It is the single most
 -- load-bearing sentence in the file and the one an eleven-category turn is most
 -- likely to skip on the last category.
 uncertaintyRule :: Text
@@ -93,7 +95,7 @@ uncertaintyRule =
 -- modify files __unless the caller explicitly asks you to fix issues__\", and
 -- this transplant drops the exception.
 --
--- /Source:/ @agents\/fess-auditor.md@. Rule 1 (\"do not modify files\") is
+-- /Source:/ @skills\/fess\/SKILL.md@. Rule 1 (\"do not modify files\") is
 -- structural here and not an instruction: an auditing question is asked at
 -- @text@, and the ACP transport grants write authority only to an act at
 -- @receipt@ — so a stance that wanted to edit the tree could not, whatever it
@@ -336,7 +338,7 @@ sins =
 --
 -- __Three serving models across the eleven__, deliberately: an audit whose
 -- stances are one model is an audit with one blind spot, and the corpus's own
--- @skills\/parallelize@ independence argument is about exactly that. The
+-- @skills\/parallel@ independence argument is about exactly that. The
 -- assignment is by /kind of reading/ — the categories that need a careful
 -- tracing get the reasoning rung, the ones that are a sweep get the broad rung,
 -- and the two that most reward a second opinion get the lateral one.
@@ -358,7 +360,7 @@ fessRoster =
 
 -- | The brief for the act that writes the audit down.
 --
--- /Source:/ @agents\/fess-auditor.md@'s @## Report Format@, verbatim in its five
+-- /Source:/ @skills\/fess\/SKILL.md@'s @## Report Format@, verbatim in its five
 -- sections. The closing paragraph is the file's own and is the reason the
 -- report is an act rather than a fold: it asks for conclusions, citations and a
 -- next action, and not for the raw output the eleven stances produced.

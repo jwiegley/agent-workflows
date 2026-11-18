@@ -3,11 +3,19 @@
 -- Description : The free tests — every classification the corpus pays a model for.
 --
 -- __Provenance.__ @~\/src\/nix\/config\/ai\/commands\/deep-review.md@ Step 2 (the
--- extension table); @skills\/parallelize\/SKILL.md@ (@PARENT_HISTORY_ABSENT@);
+-- extension table); @skills\/parallel\/SKILL.md@ (@PARENT_HISTORY_ABSENT@);
 -- @skills\/wiggum\/SKILL.md@ (the done sentinel); @commands\/fix-ci.md@ (the
 -- check status); @agents\/elisp-reviewer.md@ (@lexical-binding@ on the first line);
 -- @agents\/coq-reviewer.md@ (@Admitted@); @agents\/rust-reviewer.md@
 -- (@// SAFETY:@).
+--
+-- __Most of those paths are retired, and stay as the place each needle was
+-- read.__ @commands\/deep-review.md@ was deleted from the corpus in nix
+-- @b8979411@ (2026-10-29) with no successor; @commands\/fix-ci.md@ is
+-- @skills\/fix-ci\/SKILL.md@ since @9d654160@ (2026-11-01); the eleven
+-- @agents\/*-reviewer.md@ files were deleted in @983877a2@ (2026-11-13) with no
+-- successor; @skills\/parallel@ was @skills\/parallelize@. The per-define
+-- haddocks below name the same files, and the same reading applies to them.
 --
 -- Each of those is a __pure test on text already in hand__, and in the corpus
 -- each costs a model call — or worse, is a thing a model is asked to report
@@ -243,12 +251,29 @@ saysDone = (LastNonEmptyLineIs, ["DONE"])
 saysComplete :: (Decider, [Text])
 saysComplete = (LastNonEmptyLineIs, ["WORK COMPLETE"])
 
--- | @PARENT_HISTORY_ABSENT@, in the one spelling the corpus's three copies
--- should have had.
+-- | @PARENT_HISTORY_ABSENT@ as the reply's last non-empty line.
 --
--- /Source:/ @skills\/parallelize\/SKILL.md@ step 2. In the corpus this is
--- checked by a Python script the runner is told to invoke; here it is a test on
--- the probe's own answer, and the script has nothing left to do.
+-- /Source:/ @skills\/parallel\/SKILL.md@, @## Context inheritance is
+-- runner-dependent@, steps 2 and 3. In the corpus the reply is checked by that
+-- skill's @scripts\/verify-history-isolation.py@, which \"exits 0 … only when
+-- the response — plain text or one PAL ToolOutput — is exactly that marker\":
+-- it trims surrounding whitespace and then requires the __whole__ response to
+-- equal @PARENT_HISTORY_ABSENT@, byte for byte.
+--
+-- __This test is laxer than that script, and it cannot be made exact here.__
+-- @'Agentic.Workflow.Decider'@ has four algorithms and none of them is
+-- whole-answer equality: 'LastNonEmptyLineIs' (this one) reads only the last
+-- non-empty line, so a reply with any preamble above a final marker line
+-- passes; and every decider compares lines that agent-cat has ASCII-lowercased
+-- and stripped of surrounding backticks, asterisks, underscores, spaces and
+-- dots (@Agentic.Text.dlines@), so @`parent_history_absent`.@ passes too. The
+-- other three algorithms are /any-line/ tests and laxer still, and two
+-- deciders in sequence would add a path to every caller without reaching
+-- equality either (no decider can say \"no other line\"). The faithful fix is a
+-- fifth algorithm in agent-cat — whole-answer equality after trimming — after
+-- which this pair changes and no caller's path count moves. Until then the
+-- callers ('Workflows.Wiggum', 'Workflows.WiggumDuet', 'Workflows.Fess',
+-- 'Workflows.Review.Heavy') state the probe they run, not the script's.
 historyAbsent :: (Decider, [Text])
 historyAbsent = (LastNonEmptyLineIs, ["PARENT_HISTORY_ABSENT"])
 
@@ -378,8 +403,10 @@ openPullRequest = (AnyLineStartsWith, ["https:"])
 
 -- | An observation file is still waiting in the directory the run was given.
 --
--- /Source:/ @commands\/partner-cleanup.md@'s @## Cleanup Loop@ — \"repeat until
--- the observations directory has no regular, non-hidden @*.md@ files\".
+-- /Source:/ @skills\/wiggum\/resources\/partner-review.md@, the consumer
+-- role's @**Cleanup loop.**@ (successor of @commands\/partner-cleanup.md@'s) —
+-- \"Repeat until the observations directory has no regular, non-hidden @*.md@
+-- files\".
 --
 -- The needle is the directory, which is a program /input/: this is
 -- 'headMatches'\' company and 'Workflows.Git.Commit.treeNeedle'\'s rule — a

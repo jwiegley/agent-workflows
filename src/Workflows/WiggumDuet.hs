@@ -29,7 +29,7 @@
 --
 -- Two further reasons, and the second is decisive.
 --
---   * __The churn is asymmetric.__ @wiggum@'s 34 paths and its ceiling of 48 are
+--   * __The churn is asymmetric.__ @wiggum@'s path count and its ceiling are
 --     pinned by equality and by ceiling in @ci\/workflows.sh@, its numbers are
 --     quoted in three files, and its blanket refusal is documented in the README,
 --     in @doc\/design.md@ and in the guide. A new row moves one number in each of
@@ -79,7 +79,7 @@
 -- | 'duetRoster' — the same five    | every rubric in it                           |
 -- | lenses, re-pinned               | ("Workflows.Review.Heavy")                   |
 -- +---------------------------------+----------------------------------------------+
--- | 'sameSessionNote' and           | the other six endings, and every brief the   |
+-- | 'sameSessionNote' and           | the other seven endings, and every brief the |
 -- | 'duetProvenance' — the two      | term holes ("Workflows.Wiggum")              |
 -- | sentences that name /two/ panes |                                              |
 -- +---------------------------------+----------------------------------------------+
@@ -207,12 +207,14 @@ import Workflows.Wiggum
     conflictNote,
     continuationBrief,
     currencyBrief,
+    currentBrief,
     doneCriteriaBrief,
     doneNote,
     loopCheckpointFn,
     loopReportFn,
     loopRoundFn,
     markersBrief,
+    notCurrentNote,
     notIndependentNote,
     orchestration,
     parityClause,
@@ -357,10 +359,10 @@ sameSessionState engine routes =
   where
     table = orNoTable routes
 
--- | The run's own transport, appended to whichever of the seven endings was
+-- | The run's own transport, appended to whichever of the eight endings was
 -- reached.
 --
--- __Seven endings, seven lines, one statement about the run__ —
+-- __Eight endings, eight lines, one statement about the run__ —
 -- 'Workflows.Wiggum.wiggumProgram''s arrangement, with the route table added,
 -- because for this row the table /is/ the claim. @wiggum@ owes its reader the
 -- engine; a duet owes its reader __both panes, named__, since \"the judge is
@@ -483,7 +485,7 @@ duetRoundFn = loopRoundFn "duet.round" onWorker
 duetCheckpointFn :: Text -> Text -> Roster -> Text -> Text -> Fn '[ 'CodeText] 'CodeText
 duetCheckpointFn = loopCheckpointFn "duet.checkpoint" onPartner
 
--- | The report every one of the seven endings calls.
+-- | The report every one of the eight endings calls.
 --
 -- @'Workflows.Wiggum.wiggumReportFn'@'s body under this row's name. The reporter
 -- is a tool, so the artefact is written in the pane the work was done in, which
@@ -529,13 +531,13 @@ duetRefusalTable = [SomeFn duetReportFn]
 
 -- | The duet: one free gate over two run facts, a probe, a baseline, two rounds
 -- with a five-seat review between them, one currency step, one checkpoint, one
--- bounded verdict, seven endings.
+-- bounded verdict, eight endings.
 --
 -- Four inputs the operator gives, and four the runner gives (@run.backends@,
 -- @run.engine@, @run.routes@, @run.sentinel@). @goal@ is the frozen plan and its
 -- done-criteria — read-only by construction, since it is an input; @base@ is what
--- the branch is measured against and brought up to date with (@main@ when
--- absent); @observations@ is the directory the partner publishes into and the
+-- the branch is measured against and brought up to date with (@origin\/main@,
+-- the remote-tracking ref, when absent — 'Workflows.Wiggum.trunkOf'); @observations@ is the directory the partner publishes into and the
 -- checkpoint drains (@doc\/observations@ when absent); @parity@ is the reference
 -- target, and an absent one is a different last conjunct rather than a missing
 -- one.
@@ -563,8 +565,10 @@ duetRefusalTable = [SomeFn duetReportFn]
 -- __Where the price comes from, top to bottom.__ One probe and one baseline flag;
 -- then one or two rounds, each an act, a called commit discipline, a receipt and
 -- an account; the five-seat review, its publish act and its listing, on the
--- two-round arm only; then a currency act, a called resolution doctrine and a
--- free exit code; then the checkpoint's drain, commit, gate, three receipts,
+-- two-round arm only; then a currency act, a called resolution doctrine and
+-- two exit codes (@git diff --check@, then @git merge-base --is-ancestor@ — the
+-- second is what catches a rebase the currency step aborted); then the
+-- checkpoint's drain, commit, gate, three receipts,
 -- eleven stances and report; then a bounded three-way verdict over the handoff;
 -- then one report. The one-round arm prices exactly as @wiggum@'s does, because
 -- a review whose findings nothing could consume is spend with no consumer.
@@ -591,6 +595,7 @@ duetProgram =
           dir = observationsDir obs
           roster = requesting goal fessRoster
           criteria = doneCriteriaBrief goal (parityClause parity)
+          currency = currencyBrief trunk
           doctrine = rungSpecialists Restack ""
           attestation = independenceAttestation sentinel
           onThisRun = duetProvenance backends engine routes
@@ -651,7 +656,7 @@ duetProgram =
                           -- whose findings nothing could consume is spend with no
                           -- consumer.
                           act restacker [wf|
-                              {currencyBrief}
+                              {currency}
 
                               {first}|]
 
@@ -660,26 +665,33 @@ duetProgram =
 
                           if clean
                             then W.do
-                              handoff <- call (duetCheckpointFn trunk dir roster provenance goal) (arg first :> noArgs)
+                              current <- passes (gitBaseIsAncestor trunk) [wf|{currentBrief}|]
 
-                              judged <-
-                                escalating
-                                  (onPartner (model "done-criteria"))
-                                  criteria
-                                  (onWorker (model "continuation"))
-                                  continuationBrief
-                                  handoff
-                                  verdictTrips
+                              if current
+                                then W.do
+                                  handoff <- call (duetCheckpointFn trunk dir roster provenance goal) (arg first :> noArgs)
 
-                              case judged of
-                                SettledOn final -> W.do
-                                  call_ duetReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
-                                  stop
-                                UnsettledOn final -> W.do
-                                  call_ duetReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
-                                  stop
-                                AbandonedOn final -> W.do
-                                  call_ duetReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                  judged <-
+                                    escalating
+                                      (onPartner (model "done-criteria"))
+                                      criteria
+                                      (onWorker (model "continuation"))
+                                      continuationBrief
+                                      handoff
+                                      verdictTrips
+
+                                  case judged of
+                                    SettledOn final -> W.do
+                                      call_ duetReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
+                                      stop
+                                    UnsettledOn final -> W.do
+                                      call_ duetReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
+                                      stop
+                                    AbandonedOn final -> W.do
+                                      call_ duetReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                      stop
+                                else W.do
+                                  call_ duetReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
                                   stop
                             else W.do
                               call_ duetReportFn (arg (onThisRun conflictNote) :> arg resolved :> noArgs)
@@ -704,7 +716,7 @@ duetProgram =
                             )
 
                           act restacker [wf|
-                              {currencyBrief}
+                              {currency}
 
                               {second}|]
 
@@ -713,26 +725,33 @@ duetProgram =
 
                           if clean
                             then W.do
-                              handoff <- call (duetCheckpointFn trunk dir roster provenance goal) (arg second :> noArgs)
+                              current <- passes (gitBaseIsAncestor trunk) [wf|{currentBrief}|]
 
-                              judged <-
-                                escalating
-                                  (onPartner (model "done-criteria"))
-                                  criteria
-                                  (onWorker (model "continuation"))
-                                  continuationBrief
-                                  handoff
-                                  verdictTrips
+                              if current
+                                then W.do
+                                  handoff <- call (duetCheckpointFn trunk dir roster provenance goal) (arg second :> noArgs)
 
-                              case judged of
-                                SettledOn final -> W.do
-                                  call_ duetReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
-                                  stop
-                                UnsettledOn final -> W.do
-                                  call_ duetReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
-                                  stop
-                                AbandonedOn final -> W.do
-                                  call_ duetReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                  judged <-
+                                    escalating
+                                      (onPartner (model "done-criteria"))
+                                      criteria
+                                      (onWorker (model "continuation"))
+                                      continuationBrief
+                                      handoff
+                                      verdictTrips
+
+                                  case judged of
+                                    SettledOn final -> W.do
+                                      call_ duetReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
+                                      stop
+                                    UnsettledOn final -> W.do
+                                      call_ duetReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
+                                      stop
+                                    AbandonedOn final -> W.do
+                                      call_ duetReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                      stop
+                                else W.do
+                                  call_ duetReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
                                   stop
                             else W.do
                               call_ duetReportFn (arg (onThisRun conflictNote) :> arg resolved :> noArgs)
@@ -795,7 +814,8 @@ duetHelp =
     same two places `plan` reaches — the audit's request fold and the judge's
     frozen criteria — and the judge is held to it verbatim.
   * `base` — what the branch is measured against and brought up to date with,
-    as an argv. Empty is `main`.
+    as an argv. Give the fetched remote-tracking ref (or a stack parent), never
+    a local branch that may be stale. Empty is `origin/main`.
   * `observations` — the directory the partner publishes into and the checkpoint
     drains. Empty is `doc/observations`.
   * `parity` — the reference target the last done-criterion is about. An absent
@@ -815,7 +835,7 @@ duetHelp =
   wf run wiggum-duet --session "$PANE_W" --route "partner=deck:$PANE_R" \
      --poll 250 --require-pinned \
      --input-arg goal='Bring the token-refresh path under test.' \
-     --input-arg base=main --input-arg observations= --input-arg parity=
+     --input-arg base=origin/main --input-arg observations= --input-arg parity=
   ```
 
   **Rehearsal.** Every input named empty. A rehearsal takes the *loop* and never
@@ -844,6 +864,13 @@ duetHelp =
     is a round trip through somebody's terminal.
   * Two rounds is a design decision and not a setting, exactly as in `wiggum`,
     and the gate pins the path count that says so.
+  * Everything `wf help wiggum` says about the shared loop holds here too: the
+    worker's testing rules and five verdicts, the triage that lets only medium
+    and low findings be deferred, the currency step's two exit codes (an
+    aborted rebase ends the run blocked), the range-diff left as an unverified
+    report, the `halt` hand-off that closes every report, no push argv
+    anywhere, and what a program cannot carry — state between runs, a PAL
+    round, `obr`-tracked observations, a second probe.
   |]
 
 -- | The canned replies a @--scripted@ run answers from, keyed by prefix.
@@ -867,7 +894,8 @@ duetHelp =
 -- on, because @wiggum@'s canned round account ends @WORK REMAINS@ on its own last
 -- line and @'Workflows.Deciders.saysComplete'@ reads it. Everything after that
 -- rides on the scripted defaults: a flag is @yes@, so the baseline is green and
--- @git diff --check@ is clean; a verdict is @APPROVE@, so the green gate passes
+-- @git diff --check@ is clean and the branch is current; a verdict is
+-- @APPROVE@, so the green gate passes
 -- and the done-criteria judge settles on its first reading, which is the
 -- @SettledOn@ arm — this program's WORK COMPLETE.
 --

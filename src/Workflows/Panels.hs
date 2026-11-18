@@ -3,11 +3,16 @@
 -- Description : The roster, and the one fan-out.
 --
 -- __Provenance.__ The corpus fans out constantly and never the same way twice:
--- eleven reviewers in @commands\/deep-review.md@, eleven sin stances in
--- @agents\/fess-auditor.md@, twelve roles in @commands\/teams.md@, ten sections
--- in @commands\/meeting-notes.md@, eight in @commands\/sitrep.md@, seven passes
--- in @commands\/heavy-review.md@, three advocates in
--- @skills\/eliminate-dead-code@. All of it is one type and three constructors.
+-- eleven reviewers in the retired @commands\/deep-review.md@ (deleted in nix
+-- @b8979411@, no successor), eleven sin stances in @skills\/fess\/SKILL.md@
+-- (then @agents\/fess-auditor.md@), the roles of @skills\/teams\/SKILL.md@
+-- (twelve in the @commands\/teams.md@ it was),
+-- ten sections in the retired @commands\/meeting-notes.md@, eight in
+-- @skills\/sitrep\/SKILL.md@, the passes of @skills\/heavy-review\/SKILL.md@
+-- (seven when this was written, five since nix @983877a2@), three advocates in
+-- @skills\/eliminate-dead-code@. The commands named here became skills or were
+-- deleted by @9d654160@ (2026-11-01). All of it is one type and three
+-- constructors.
 --
 -- == The derived roster, which is the point
 --
@@ -18,10 +23,10 @@
 -- referent rather than a hope. Fourteen files in the corpus tell a reviewer not
 -- to duplicate a sibling and none of them can say which siblings there are.
 --
--- == Where @skills\/parallelize@ dissolves
+-- == Where @skills\/parallel@ dissolves
 --
--- @skills\/parallelize\/SKILL.md@ has more inbound references than any other
--- skill in the corpus, and what every caller wants from it is \"run these N
+-- @skills\/parallel\/SKILL.md@ (formerly @skills\/parallelize@) has more
+-- inbound references than any other skill in the corpus, and what every caller wants from it is \"run these N
 -- things independently\". A 'Agentic.Workflow.panel' /is/ independent by
 -- construction — each member is one question, no member sees another's answer,
 -- and no @ask@ writes anything — so the skill's ten-bullet list of shared state
@@ -212,8 +217,8 @@ documentPanel r subject =
 -- | The roster over an artefact __and__ a dossier of receipts the world
 -- authored.
 --
--- This is @commands\/heavy-review.md@'s \"every pass examines identical code\"
--- made structural: the snapshot is a handle, bound once, spliced into every
+-- This is @skills\/heavy-review\/SKILL.md@'s \"Freeze one scope snapshot before
+-- reviewing so every pass examines the same code\" made structural: the snapshot is a handle, bound once, spliced into every
 -- member — so the members cannot be looking at different trees, and no member
 -- has to be trusted to have run anything.
 withEvidence ::

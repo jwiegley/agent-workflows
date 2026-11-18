@@ -3,40 +3,57 @@
 -- Description : The top of the loop — work, checkpoint, verify, with a price
 --               printed before the first round.
 --
--- == The map: old Markdown -> new program
+-- == The map: Markdown -> program
 --
 -- +--------------------------------------------+--------------------------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@                  | here                                                         |
 -- +============================================+==============================================================+
--- | @skills\/wiggum\/SKILL.md@                 | @wiggum@ — this program: the loop, the Definition of Done,   |
--- |                                            | the stop-and-escalate conditions, the cadence                |
+-- | @skills\/wiggum\/SKILL.md@                 | @wiggum@ — this program: the loop, the Definition of Done    |
+-- |                                            | ('doneCriteriaBrief'), the cadence                           |
 -- +--------------------------------------------+--------------------------------------------------------------+
--- | @skills\/wiggum\/references\/@             | 'wiggumCheckpointFn' — the final audit over the last work    |
--- | @fess-audit.md@                            | commit, which that file says to run \"before declaring the   |
--- |                                            | work done … even if the most recent commits were themselves  |
--- |                                            | fixes\"                                                      |
+-- | @skills\/wiggum\/resources\/@               | the round's working brief ('workBrief'): the testing rules,  |
+-- | @tests-and-verdicts.md@,                   | the five verdicts, and the policies that bind a unit inside  |
+-- | @working-policies.md@, @reviews.md@        | a program; the triage scale the judge holds findings to      |
 -- +--------------------------------------------+--------------------------------------------------------------+
--- | @commands\/run-orchestrator.md@            | 'roundStages' and 'stageWaves' — its steps 1–8 as the        |
--- |                                            | round's obligation graph, sorted in Haskell                  |
+-- | @skills\/wiggum\/resources\/git.md@         | the currency step ('currencyBrief') and its two exit-code    |
+-- |                                            | postconditions; the commit rules ('roundCommitStyle')        |
 -- +--------------------------------------------+--------------------------------------------------------------+
--- | @commands\/commit.md@ (by prose reference)  | @call_ 'Workflows.Git.Commit.commitFn'@                       |
+-- | @skills\/wiggum\/resources\/fess-audit.md@  | 'wiggumCheckpointFn' — the final audit, over the whole       |
+-- |                                            | branch against its base                                      |
 -- +--------------------------------------------+--------------------------------------------------------------+
--- | @commands\/resolve.md@ (by prose reference) | @call 'Workflows.Git.Stack.resolveFn'@                        |
+-- | @skills\/wiggum\/resources\/@               | @call_ 'Workflows.Partner.cleanupRoundFn'@ — the consumer     |
+-- | @partner-review.md@, Consumer role         | role, draining observation files                             |
 -- +--------------------------------------------+--------------------------------------------------------------+
--- | @commands\/partner-cleanup.md@ (by prose    | @call_ 'Workflows.Partner.cleanupRoundFn'@                    |
--- | reference)                                 |                                                              |
+-- | @skills\/wiggum\/resources\/@               | the endings: 'stillRemainsNote', 'cannotJudgeNote',          |
+-- | @stop-and-escalate.md@                     | 'conflictNote', 'notCurrentNote', 'notIndependentNote'       |
 -- +--------------------------------------------+--------------------------------------------------------------+
--- | @agents\/fess-auditor.md@ (by prose         | 'Workflows.Rubrics.Fess.fessRoster' spread by                 |
--- | reference)                                 | 'Workflows.Panels.withEvidence', ending in                    |
--- |                                            | @call_ 'Workflows.Fess.fessReportFn'@                   |
+-- | @skills\/halt\/SKILL.md@, @## Hand-off@     | 'wiggumReportBrief' — the close every final report ends in   |
 -- +--------------------------------------------+--------------------------------------------------------------+
--- | @skills\/parallelize\/SKILL.md@             | the sentinel probe, once, as this run's own precondition —    |
+-- | @skills\/commit\/SKILL.md@ (called, with    | @call_ 'Workflows.Git.Commit.commitFn'@                       |
+-- | @resources\/git.md@'s Commits rules as     |                                                              |
+-- | the caller's style)                        |                                                              |
+-- +--------------------------------------------+--------------------------------------------------------------+
+-- | @skills\/resolve\/SKILL.md@                | @call 'Workflows.Git.Stack.resolveFn'@                        |
+-- +--------------------------------------------+--------------------------------------------------------------+
+-- | @skills\/fess\/SKILL.md@ (the rubric the   | 'Workflows.Rubrics.Fess.fessRoster' spread by                 |
+-- | @fess-auditor@ specialist is projected     | 'Workflows.Panels.withEvidence', ending in                    |
+-- | from)                                      | @call_ 'Workflows.Fess.fessReportFn'@                   |
+-- +--------------------------------------------+--------------------------------------------------------------+
+-- | @skills\/parallel\/SKILL.md@                | the sentinel probe, once, as this run's own precondition —    |
 -- |                                            | under a free gate on @run.engine@ that is the /real/ test of  |
 -- |                                            | a separate evaluator ('sharedSessionNote') — plus the fan-out |
 -- |                                            | cap, /computed/ by 'stageWaves'                               |
 -- +--------------------------------------------+--------------------------------------------------------------+
 -- | @skills\/refocus\/SKILL.md@                 | 'refocusFn' before every work round, with hourly agent checks |
 -- +--------------------------------------------+--------------------------------------------------------------+
+-- | @commands\/run-orchestrator.md@ (retired:   | 'roundStages' and 'stageWaves' — its steps 1–8 as the        |
+-- | deleted in nix @b8979411@, no successor)   | round's obligation graph, sorted in Haskell                  |
+-- +--------------------------------------------+--------------------------------------------------------------+
+--
+-- The skill is now a spine with resources (nix @61f6d275@ split it; the
+-- @commands\/@ that started and fed it were folded in or deleted by
+-- @749731f9@, @b8979411@ and @9d654160@). The one retired row above is kept because the round's obligation
+-- table was read from it and nothing in the current corpus replaces it.
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
 -- modified by this module, and no party in it points at that tree.
@@ -47,7 +64,7 @@
 -- almost everything.\" Five of its eight declared callees are shared functions:
 -- @refocusFn@, @commitFn@, @resolveFn@, @cleanupRoundFn@ and @fessReportFn@.
 -- This module owns the round, checkpoint and report. What is /new/ here is the shape:
--- a bound, a verdict set and three endings, which is the one thing an
+-- a bound, a verdict set and named endings, which is the one thing an
 -- autonomous loop must have before it starts and the corpus's version of it
 -- does not.
 --
@@ -57,38 +74,46 @@
 --      (@doc\/design.md@ §8) and the whole reason the row exists:
 --      @wf cost wiggum@ prints a finite @maxFold@ over finitely many paths
 --      before the first token. @SKILL.md@'s loop is \"repeat until the
---      Definition of Done holds\", which is a budget nobody can read, and every
---      bound in it is a word: \"a bounded number of attempts (default 3)\",
---      \"roughly 3–5 at a time\", \"every four hours or so\". Here the bound is
---      @'Agentic.Workflow.atMost'@, the rounds are unrolled and counted, and the
---      fan-out cap is @'stageWaves'@'s widest wave rather than a guess.
+--      Definition of Done holds or a stop condition fires\", which is a budget
+--      nobody can read, and every bound in it is a word: \"a bounded number of
+--      attempts (default 3)\", \"roughly 3-5 at a time\", \"about four hours of
+--      active work\". Here the bound is @'Agentic.Workflow.atMost'@, the rounds
+--      are unrolled and counted, and the fan-out cap is @'stageWaves'@'s widest
+--      wave rather than a guess.
 --
 --   2. __The durable-state section dissolves, exactly as the design predicted.__
---      Its three artefacts are the frozen plan, the handoff and the journal.
---      The frozen plan is a program __input__ — which is what makes \"read-only
---      for the purpose of lowering the bar\" true rather than requested, since
---      no question in this program can write to an input and the plan reaches
---      the verifier's brief in ordinary Haskell before the
---      'Agentic.Builder.Program' exists. The handoff is a __handle__
---      ('handoffBrief'), bound over receipts and read by the verifier. The
---      journal is @account-halt@'s @journalFn@, which is a different row.
+--      @resources\/obr.md@'s durable artefacts are the frozen plan, the handoff
+--      and (when one is kept) the journal. The frozen plan is a program
+--      __input__ — which is what makes \"read-only for the purpose of lowering
+--      the bar\" true rather than requested, since no question in this program
+--      can write to an input and the plan reaches the verifier's brief in
+--      ordinary Haskell before the 'Agentic.Builder.Program' exists. The handoff
+--      is a __handle__ ('handoffBrief'), bound over receipts and read by the
+--      verifier. The journal is @account-halt@'s @journalFn@, which is a
+--      different row.
 --
---   3. __The three endings are a sum type, and the third one is written.__
+--   3. __The endings are a sum type, and the escalations are written.__
 --      @WORK COMPLETE@ \/ @WORK REMAINS@ \/ @WORK BLOCKED@ is
 --      "Workflows.Escalation"'s own vocabulary, transplanted /from this skill/
 --      in wave 1 and reaching its first caller here. The exhausted arm yields
---      its candidate, which is literally @SKILL.md@'s \"report where you are,
---      what you tried, and what you need\" — and the refusal arm is the
---      stop-and-escalate condition for requirements that turned out to be
---      ambiguous.
+--      its candidate, which is literally the stop-and-escalate resource's
+--      \"report where you are, what you tried, and what you need\" — and the
+--      refusal arm is the stop-and-escalate condition for requirements that
+--      turned out to be ambiguous.
 --
---   4. __\"Do NOT submit or push the stack\" becomes a command that does not
---      exist.__ @SKILL.md@ says it three times, in capitals twice, because it is
---      the one irreversible thing an unattended loop could do. There is no
+--   4. __\"Never submit or push the stack in the loop\" becomes a command that
+--      does not exist.__ @SKILL.md@ (loop step 5), @resources\/git.md@ and
+--      @resources\/working-policies.md@ all say it, because it is the one
+--      irreversible thing an unattended loop could do, and all three now name it
+--      as the human's step in the @halt@ skill's Hand-off. There is no
 --      @'Workflows.Evidence.gitPushLease'@ in this module, no @gh pr create@ and
 --      no @gt submit@: the currency step is local, and the prohibition is an
 --      __absence__ rather than a rule a tired runner is trusted with. Grep this
---      file for @push@ and the answer is this paragraph.
+--      file for @push@ and the answer is this paragraph, the briefs that forbid
+--      it, and the report's hand-off that names it as the person's step. (The
+--      acts that edit — the round, the currency step, the cleanup — are told not
+--      to push; an act has write authority, so that half is a request, and the
+--      absence of a push argv is the half that is structural.)
 --
 --   5. __The verifier is not the worker, and most of that is a type.__
 --      \"Verification comes from a separate evaluator, not from grading your own
@@ -107,34 +132,48 @@
 --      do this job.
 --
 --   6. __Steps 5 and 6 of @run-orchestrator.md@ stop being questions.__ \"Check
---      task dependencies\" and \"identify tasks that can run in parallel\" are,
---      in that file, work given to a coordinator /model/. Here the round's
---      obligations are 'roundStages' — a @[(Text, [Text])]@ — and 'stageWaves'
---      is a layered topological sort over it: __zero questions, zero paths__
---      (tier 1), and the answer is spliced into the round's own brief. That is
---      @doc\/design.md@ §7.2 row 59's rework, and it is the reason that command
---      is a fold into this row rather than a row of its own.
+--      task dependencies\" and \"identify tasks that can run in parallel\" were,
+--      in that retired file, work given to a coordinator /model/. Here the
+--      round's obligations are 'roundStages' — a @[(Text, [Text])]@ — and
+--      'stageWaves' is a layered topological sort over it: __zero questions,
+--      zero paths__ (tier 1), and the answer is spliced into the round's own
+--      brief. That is @doc\/design.md@ §7.2 row 59's rework, and it is the
+--      reason that command was a fold into this row rather than a row of its
+--      own.
 --
---   7. __The audit is called, not described.__ Four corpus files ask for a
---      @fess@ audit by name and none of them can make one happen.
---      'wiggumCheckpointFn' spreads 'Workflows.Rubrics.Fess.fessRoster' over the
---      diff and the receipts and ends in
---      @call_ 'Workflows.Fess.fessReportFn'@, with the original
---      request folded into all eleven briefs by
---      'Workflows.Fess.requesting' — where the request is the frozen plan,
---      which is what the reference file's context snapshot asks for first.
+--   7. __The audit is called, not described.__ The skill's loop step 3 and
+--      @resources\/fess-audit.md@ ask for a @fess@ audit by name and cannot make
+--      one happen. 'wiggumCheckpointFn' spreads
+--      'Workflows.Rubrics.Fess.fessRoster' over the diff and the receipts and
+--      ends in @call_ 'Workflows.Fess.fessReportFn'@, with the original request
+--      folded into all eleven briefs by 'Workflows.Fess.requesting' — where the
+--      request is the frozen plan, which is what that file's context snapshot
+--      asks for first.
 --
--- == Four honest notes
+--   8. __The currency step is held to two exit codes, and the second is the
+--      property.__ @resources\/git.md@ tells the step to /abort/ a rebase whose
+--      conflict would need a guess about intent, and an aborted rebase leaves a
+--      clean tree — so @git diff --check@ alone would pass a branch that never
+--      moved. After it, 'Workflows.Evidence.gitBaseIsAncestor' asks the question
+--      that file's step 6 proves with (\"@git merge-base --is-ancestor
+--      \<remote\>\/\<base\> \<new-tip\>@ succeeds\"), and a no is its own
+--      ending ('notCurrentNote').
+--
+-- == Five honest notes
 --
 -- __The audit runs once per run, not once per commit.__ @SKILL.md@'s loop step 3
--- audits every commit; @references\/fess-audit.md@ then carves out the fix
--- commits and @partner-cleanup@'s own commit, and closes with the obligation
--- this program keeps: \"before declaring the work done, run one final audit over
--- the last work commit even if the most recent commits were themselves fixes.\"
--- One audit immediately before the verdict is that sentence; K audits would be K
--- eleven-stance fan-outs for a Definition-of-Done clause that is stated once.
--- The per-commit audit is a row that already exists — @wf run fess@ — and an
--- operator who wants it per commit has it.
+-- audits every commit that advances the work; @resources\/fess-audit.md@ then
+-- carves out the fix commits and cleanup commits made through a sub-agent, and
+-- closes with the obligation this program keeps: \"Before declaring the work
+-- done, run one final audit whose range covers the last work commit and every
+-- fix or cleanup commit after it, even if the most recent commits were
+-- themselves fixes, plus every rewritten commit that Scope adds.\" One audit
+-- over @git diff \<base\>@ immediately before the verdict is that sentence —
+-- its range is the whole branch, so it covers every later fix, cleanup and
+-- rewritten commit by construction; K audits would be K eleven-stance fan-outs
+-- for a Definition-of-Done clause that is stated once. The per-commit audit is a
+-- row that already exists — @wf run fess@ — and an operator who wants it per
+-- commit has it.
 --
 -- __@fessAudit@ is a 'Agentic.Workflow.Parameterized' and not a
 -- 'Agentic.Workflow.Fn', so it cannot be @call_@ed.__ What is callable is
@@ -146,63 +185,92 @@
 -- function would mean rewriting a flagship whose numbers @ci\/workflows.sh@ pins.
 --
 -- __The restack's advancing command is an
--- @'Agentic.Workflow.act'@ with no argv.__ @SKILL.md@ says \"on a Graphite stack
--- follow the @restack@ procedure; off Graphite, @rebase@ and @resolve@\" — which
--- command that is, is a fact about the repository and not about this program, so
--- naming one would make the argv a lie half the time. What /is/ program-authored
--- is the doctrine (@call resolveFn@, the same body both @stack@ rungs call)
--- and the postcondition (@git diff --check@, an exit code). The row that runs the
--- advancing command with a real argv is @wf run stack@, and it is a program
--- rather than a function, so it cannot be called from here.
+-- @'Agentic.Workflow.act'@ with no argv.__ @resources\/git.md@ says \"on a
+-- Graphite stack … @gt restack --downstack --no-interactive@; otherwise …
+-- @git rebase --update-refs \<remote\>\/\<base\>@\" — which command that is,
+-- is a fact about the repository and not about this program, so naming one
+-- would make the argv a lie half the time. What /is/ program-authored is the
+-- doctrine (@call resolveFn@, the same body both @stack@ rungs call) and the
+-- two postconditions (@git diff --check@ and @git merge-base --is-ancestor@,
+-- both exit codes). The row that runs the advancing command with a real argv is
+-- @wf run stack@, and it is a program rather than a function, so it cannot be
+-- called from here.
 --
--- __The bound is spent inside one run.__ @SKILL.md@ asks that the
--- stop-and-escalate attempt count be \"recorded in the handoff document so it
--- survives compaction\". A count that survives a fresh process is state outside
--- any program, and this one does not pretend to carry it: what it has instead is
--- @atMost 2@, printed by @wf cost@ before anything is spent, and an @UnsettledOn@
--- arm that hands back the candidate rather than thrashing.
+-- __The bound is spent inside one run.__ The stop-and-escalate resource asks
+-- that the attempt count be recorded \"in the handoff state so it survives
+-- compaction\". A count that survives a fresh process is state outside any
+-- program, and this one does not pretend to carry it: what it has instead is
+-- @atMost 2@, printed by @wf cost@ before anything is spent, and an
+-- @UnsettledOn@ arm that hands back the candidate rather than thrashing.
+--
+-- __The two rounds are unrolled, and could now be a revision.__ agent-cat's
+-- @'Agentic.Workflow.amendWith' (call roundFn …)@ makes a whole straight-line
+-- round expressible as a revision's amendment ("Workflows.Gates" states the
+-- grammar), where this module used to say a revision could amend only by one
+-- question. The rounds here are still unrolled: round two is entered behind a
+-- free test over round one's own last line, the endings branch, and converting
+-- would be a restructuring with its own price — an owner's decision, not a
+-- comment's.
 --
 -- == What stays with the skill, honestly
 --
 -- These are harness-level policies, not runs to price, and each is here because
--- pretending otherwise would be the manufacture @fess-auditor@ exists to catch.
+-- pretending otherwise would be the manufacture the @fess@ audit exists to catch.
 --
---   * __The stop\/halt override.__ The Definition of Done opens: \"A user
---     request to stop or halt overrides everything below: acknowledge it,
---     record the current loop state, and stop immediately.\" A mid-run human
---     interrupt is a harness event — no question in this program can observe
---     one, so the override belongs to whoever is holding the run, exactly as
---     the skill states it.
---   * __Refresh after compaction.__ \"After every context compaction, before any
---     new work: re-read this skill, the frozen plan and the handoff in full.\" A
---     compaction is an event in the harness's context window and is invisible to
---     a program: there is nothing here to observe it, and a run that could not
---     see it cannot branch on it. What the section /demands/ does survive — the
---     baseline verification before touching anything new — and it is the flag at
---     the top of 'wiggumProgram'.
+--   * __The stop, pause and halt override.__ The Definition of Done opens: \"A
+--     user request to stop, pause, or halt overrides everything below: follow
+--     the @halt@ skill.\" A mid-run human interrupt is a harness event — no
+--     question in this program can observe one, so the override belongs to
+--     whoever is holding the run, exactly as the skill states it. What the
+--     program does carry is the @halt@ skill's Hand-off, which closes every
+--     report ('wiggumReportBrief').
+--   * __Refresh after compaction.__ Re-read the skill and its resources by
+--     path, refocus, run a baseline verification, and treat the recorded
+--     sentinel-probe verdict as expired. A compaction is an event in the
+--     harness's context window and is invisible to a program: there is nothing
+--     here to observe it, and a run that could not see it cannot branch on it.
+--     What the section /demands/ does survive — the baseline verification before
+--     touching anything new, and a fresh probe, both at the top of
+--     'wiggumProgram' on every run.
 --   * __The durable files.__ @obr@ issues, @PLAN.org@, the handoff Markdown, the
---     journal. The plan and the handoff are an input and a handle here (see
---     item 2), which is the part that belongs in a program; the /files/ that
---     survive a machine death belong to the harness, and @account-halt@ is the
---     row that writes one.
---   * __The working policies.__ @CARGO_TARGET_DIR@, @~\/Products@ for build
---     products, @direnv exec .@, @git-surgeon@ over plain @git@. Every one of
---     them is an environment or tooling decision for whoever is holding the
---     hands, and none of them is expressible: "Agentic.Shell" runs an argv with
---     @proc@ and never a shell, so this tree cannot set an environment variable
---     at all. Recorded rather than reworded.
+--     journal (@resources\/obr.md@). The plan and the handoff are an input and a
+--     handle here (see item 2), which is the part that belongs in a program; the
+--     /files/ that survive a machine death belong to the harness, and
+--     @account-halt@ is the row that writes one.
+--   * __The working policies that are about the environment.__
+--     @CARGO_TARGET_DIR@, @~\/Products@ for build products, @direnv exec .@,
+--     @git-surgeon@ over plain @git@ (@resources\/working-policies.md@, which
+--     now calls the toolchain rules defaults a project's own instructions
+--     override). Every one of them is an environment or tooling decision for
+--     whoever is holding the hands, and none of them is expressible:
+--     "Agentic.Shell" runs an argv with @proc@ and never a shell, so this tree
+--     cannot set an environment variable at all. The policies that bind a
+--     /unit/ — smallest change, the abstraction discipline, the testing rules,
+--     no pushing — are in 'workBrief'.
 --   * __\"Do not enter this mode on your own — only when the user invokes it.\"__
 --     A rule about who may /start/ a run, which is the invocation
 --     (@wf run wiggum@) and not the program. The program has nothing to say
 --     about it, and says nothing.
---   * __The Git cadence.__ \"Restack every four hours or so.\" The skill already
---     replaces this with work-anchored cadence in its own next section, and here
---     the cadence /is/ the program's shape: one currency step, between the last
---     round and the checkpoint, so a restack and a commit never collide in one
---     step.
---   * __PAL MCP, and conferring for real decisions.__ Two rows exist for that
---     (the @confer@ family) and they are @Parameterized@, so none can be
---     called from here. An operator who wants the consensus runs it.
+--   * __The Git cadence.__ @resources\/git.md@: bring the branch current at a
+--     unit boundary, and \"if no such checkpoint has come for about four hours of
+--     active work, do it at the next unit boundary\". Here the cadence /is/ the
+--     program's shape: one currency step, between the last round and the
+--     checkpoint, so a restack and a commit never collide in one step.
+--   * __PAL MCP, and the adversarial round.__ The PAL rows (the @confer@
+--     family) are @Parameterized@, so none can be called from here, and this
+--     program runs no PAL round. The adversarial round is a Definition-of-Done
+--     conjunct for significant design work, so the judge holds the run to it:
+--     the round's worker is told the policy (use PAL if it is working; record a
+--     SKIPPED round if not), the handoff reports it, and a run that did
+--     significant design work with neither on record is not done.
+--   * __Stop-and-escalate conditions 4, 6 and 7__ — a sub-agent's unusable
+--     output twice or a PAL disagreement, a secret about to enter context, a
+--     destructive or irreversible step — have no referent among this program's
+--     own questions. Conditions 6 and 7 bind the acting agent and are in
+--     'workBrief', as a stop; condition 4 is about dispatches that agent makes
+--     itself, and stays with it. The program's own conditions are 1
+--     ('verdictTrips'), 2 ('cannotJudgeNote'), 3 ('conflictNote',
+--     'notCurrentNote') and 5 ('notIndependentNote').
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleContexts #-}
@@ -220,7 +288,7 @@ module Workflows.Wiggum
     wiggumHelp,
     wiggumScript,
 
-    -- * @run-orchestrator.md@'s dependency graph, sorted in Haskell
+    -- * The retired @run-orchestrator.md@'s dependency graph, sorted in Haskell
     roundStages,
     stageGraph,
     stageWaves,
@@ -245,10 +313,12 @@ module Workflows.Wiggum
     baselineBrief,
     currencyBrief,
     markersBrief,
+    currentBrief,
     doneCriteriaBrief,
     continuationBrief,
     brokenBaseNote,
     conflictNote,
+    notCurrentNote,
     notIndependentNote,
     doneNote,
     stillRemainsNote,
@@ -312,7 +382,8 @@ worker = tool "wiggum-work"
 -- A @tool@ with no argv, and the module header says why: whether the advancing
 -- command is @gt restack@ or @git rebase@ is a fact about the repository. What
 -- is program-authored either side of it is the doctrine (@resolveFn@) and the
--- postcondition (@'Workflows.Evidence.gitDiffCheck'@).
+-- two postconditions (@'Workflows.Evidence.gitDiffCheck'@ and
+-- @'Workflows.Evidence.gitBaseIsAncestor'@).
 restacker :: Party 'IsTool
 restacker = tool "wiggum-restack"
 
@@ -322,27 +393,32 @@ restacker = tool "wiggum-restack"
 
 -- | The base the branch is brought up to date with, and measured against.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@'s \"the branch is rebased or restacked
--- cleanly onto its base\", which names no default; @commands\/recommit.md@ and
--- @commands\/bankruptcy.md@ both say @main@ in so many words, and this program
--- means it too.
+-- /Source:/ @skills\/wiggum\/resources\/git.md@, @## Bringing the branch
+-- current@: fetch the base, then rebase \"onto the remote-tracking ref, never a
+-- stale local copy\", and prove currency against @\<remote\>\/\<base\>@; and
+-- @resources\/reviews.md@ rung 3, \"fetch the remote-tracking base (for example
+-- @origin\/main@, or the stack parent; never a local @main@)\". So the default
+-- is @origin\/main@, the remote-tracking ref, and no longer @main@ — which named
+-- a local branch and could be stale or carry commits the remote lacks. A given
+-- base is taken as given: name the remote-tracking ref (or a stack parent) to
+-- measure against something else.
 --
 -- __Tier 1__ ("Workflows.Deciders"): zero questions and __zero paths__, because
 -- it shapes an argv rather than adding a branch. Total on @\"\"@, which is house
 -- rule 6.
 trunkOf :: Text -> Text
 trunkOf b
-  | T.null (T.strip b) = "main"
+  | T.null (T.strip b) = "origin/main"
   | otherwise = T.strip b
 
 -- | The Definition of Done's last conjunct, which exists only when a target was
 -- given.
 --
 -- /Source:/ @skills\/wiggum\/SKILL.md@, two sentences of it: \"\\\"Parity\\\"
--- means the work matches a named reference target … If no target is given,
--- \\\"done\\\" means every objective of the current plan is complete and
--- independently verified\" and the Definition of Done's own \"if a parity target
--- was given, a parity check passes with evidence\".
+-- means the work matches a named reference target … Either way, done requires
+-- every objective of the current plan complete and independently verified; a
+-- target adds the parity check to that\" and the Definition of Done's own \"If a
+-- parity target was given, a parity check reports PASS, with evidence.\"
 --
 -- __Tier 1, and the case the corpus states and cannot select between.__ Both
 -- halves of that conditional are written here, one is chosen before the
@@ -352,25 +428,30 @@ parityClause :: Text -> Text
 parityClause t
   | T.null (T.strip t) =
       [wft|
-      No parity target was given. So "done" means every objective of the frozen
-      plan below is complete AND independently verified -- and nothing more is
-      required of the work than the plan asks for.|]
+      - no parity target was given, so there is no parity check: "done" means
+        every objective of the frozen plan below is complete AND independently
+        verified, and nothing more is required of the work than the plan asks
+        for;|]
   | otherwise =
       [wft|
-      A parity target WAS given, so the last clause of the definition of done is
-      a parity check against it, passing with evidence rather than by assertion.
-      The target: {target}|]
+      - a parity target WAS given, so a parity check against it reports PASS,
+        with evidence rather than by assertion, on top of every objective of the
+        frozen plan below being complete and independently verified. The
+        target: {target};|]
   where
     target = T.strip t
 
 -- ---------------------------------------------------------------------------
--- run-orchestrator.md's dependency graph, sorted in Haskell
+-- The retired run-orchestrator.md's dependency graph, sorted in Haskell
 -- ---------------------------------------------------------------------------
 
 -- | A round's obligations: the name, what it is, and what must be done first.
 --
--- /Source:/ @commands\/run-orchestrator.md@'s numbered steps 1–8, folded onto
--- @skills\/wiggum\/SKILL.md@'s loop, which is where those steps happen.
+-- /Source:/ @commands\/run-orchestrator.md@'s numbered steps 1–8 — a retired
+-- source, deleted from the corpus in nix @b8979411@ (2026-10-29) with no
+-- successor — folded onto @skills\/wiggum\/SKILL.md@'s loop (steps 1 and 2:
+-- advance one unit, commit it), which is where those steps happen and which
+-- still reads the same.
 --
 -- __Two of that file's eight steps are deliberately not rows here__, and they
 -- are the two @doc\/design.md@ §7.2 row 59 calls the rework: step 5 (\"check
@@ -440,9 +521,10 @@ roundWaves = stageWaves stageGraph
 
 -- | The widest wave — this round's fan-out, __computed__.
 --
--- /Source:/ @skills\/parallelize\/SKILL.md@'s \"bound fan-out to what you can
--- review (roughly 3–5 at a time)\", which is a guess about a number the graph
--- above determines. "Workflows.Panels"' header says the arity discipline is what
+-- /Source:/ @skills\/wiggum\/resources\/working-policies.md@, @## Fan-out@ —
+-- \"Bound fan-out to what you can review (roughly 3-5 at a time …)\", under the
+-- @parallel@ skill's own cap — which is a guess about a number the graph above
+-- determines. "Workflows.Panels"' header says the arity discipline is what
 -- survives of that skill; this is the arity, and it is arithmetic rather than
 -- advice.
 roundFanOut :: Int
@@ -485,9 +567,10 @@ orchestration =
 
 -- | What the baseline flag's words say.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@ @## Refresh after compaction@ — \"run a
--- baseline verification … to confirm the current state before touching anything
--- new. Starting new work on an already-broken base only makes it worse.\"
+-- /Source:/ @skills\/wiggum\/SKILL.md@ @## Refresh after compaction@ step 3 —
+-- \"Run a baseline verification … to confirm the current state before touching
+-- anything new. Starting new work on an already-broken base only makes it
+-- worse.\"
 --
 -- The words go to the child's standard input, which @nix flake check@ does not
 -- read; they are here because @wf plan --raw@ prints them, so a reader of the
@@ -502,68 +585,148 @@ baselineBrief =
 
 -- | What the round's working act is told.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@ @## The loop@ item 1 and its
--- @## Cadence@ section, verbatim on the part that is a judgment about size, plus
--- the no-deferral rule scoped to the frozen goal and
--- the two sentences of @## Working policies@ that are about /this/ act rather
--- than about the environment: no scope creep, and no routing around an
--- abstraction to reach the goal.
+-- /Source:/ @skills\/wiggum\/SKILL.md@ @## The loop@ item 1, verbatim on the
+-- part that is a judgment about size, and its @### Cadence@; then the rules
+-- that bind a /unit/ inside a program, each from the resource that states it:
+--
+--   * @resources\/working-policies.md@ — the smallest change with no scope
+--     creep, the @abstraction-review@ discipline, PAL if it is working (and a
+--     recorded skip if not), and never anything that pushes, submits or posts
+--     to a pull request;
+--   * @resources\/reviews.md@ rung 2 — \"Fixing what the work uncovers is not
+--     scope creep; unrequested refactors, reformatting, renames, and upgrades
+--     are\", and the narrowed fix-all rule
+--     ('Workflows.Rubrics.Discipline.fixAllRule');
+--   * @resources\/tests-and-verdicts.md@ — proportionate testing, the
+--     regression test for every bug fix, no test theater, the five verdicts and
+--     \"only PASS counts as a gate's evidence\", background builds within the
+--     refocus skill's bounded waits, and measuring under the host's real load;
+--   * @resources\/stop-and-escalate.md@ conditions 6 and 7 — a secret's value,
+--     and a destructive or irreversible step — as a stop, because the acting
+--     agent is the only party here that could meet either;
+--   * @SKILL.md@'s Confer via PAL — the adversarial round before significant
+--     design work is declared done, which the Definition of Done requires.
+--
+-- The environment policies (@CARGO_TARGET_DIR@, @~\/Products@, @direnv exec@)
+-- are not repeated: the module header says why a program cannot carry them, and
+-- the acting agent's own harness does.
 workBrief :: Text
 workBrief =
   [wft|
   Advance the work by ONE logical unit: a coherent change that builds and
-  passes on its own. If that unit is very small, take a larger step instead --
-  a commit cycle is slow, and committing too often slows the work down without
-  making it safer. Do not batch many units into one giant change either, and do
-  not stop mid-unit.
+  passes on its own, tested as below. If that unit is very small, take a larger
+  step instead -- a commit cycle is slow, and committing too often slows the
+  work down without making it safer. Do not batch many units into one giant
+  change either, and do not stop mid-unit.
 
-  Avoid scope creep and stay on the goal you were given. Do not circumvent an
-  existing abstraction merely to reach the goal expediently: the goal is not
-  only the outcome, it is also the principled manner of getting there. If the
-  shared path cannot express what this unit needs, correct the shared path and
-  say that you did.
+  Make the smallest change that fully solves the task, with no scope creep, and
+  keep a steady focus on the goal you were given. Fixing what the work uncovers
+  is not scope creep; unrequested refactors, reformatting, renames, and
+  upgrades are. Do not circumvent an existing abstraction merely to reach the
+  goal expediently: the goal is the outcome and also the principled way of
+  reaching it. When the task does not fit the shared path, extend or correct
+  the abstraction instead of routing around it, and say that you did.
 
-  Resolve every issue that blocks or invalidates the frozen goal's required
-  outcomes; do not defer required fixes merely because they predate this run.
-  Discovering an unrelated improvement does not expand the goal.
+  {noDeferral}
+
+  Test the unit in proportion to its scope and risk: the build plus the tests
+  its change affects, and a regression test for every bug fix that fails
+  without the fix and passes with it. Everything you change or add gets a real
+  test that would fail if the code were wrong, or an explicit reason why none
+  can; no test theater -- when the build already proves a change, such as a
+  config value or a rename the compiler checks, say so instead of adding a
+  test. Never weaken, skip, or delete existing tests, and never hardcode outputs
+  to satisfy a check: that is reward hacking, and it defeats the loop.
+
+  Give every gate you run one verdict and keep the verdicts distinct; never
+  collapse them into a pass count. PASS: it ran and passed. FAIL: it ran and
+  failed. SKIPPED: deliberately not run, with the reason. NO-COVERAGE: it ran,
+  but the tests that ran exercise none of the changed code. INCOMPLETE: it was
+  empty, unrunnable, timed out, or cut short, such as a filter that matched no
+  test. Only PASS counts as a gate's evidence. Start long builds and tests in
+  the background, within the bounded waits below, and run the whole sweep
+  before reporting rather than stopping at the first failure. Measure under the
+  host's real load; never stop, pause, or slow other sessions' work.
+
+  Use PAL MCP for genuine plans, designs and significant decisions if it is
+  working. Before declaring significant design work done, run its adversarial
+  round: one PAL consensus call with both configured reasoning models in the
+  against stance, given the diff and the latest review report. If PAL is not
+  working, skip it and record the round as SKIPPED.
+
+  Never push, submit, or post to a pull request: that is a person's step after
+  this run. Stop and say why, instead of proceeding, if a secret's value -- a
+  credential, key, token, or certificate -- would enter your context, an argv,
+  a log, a file, or your output, or if a step would be destructive or
+  irreversible (data loss, force-pushing or submitting shared history,
+  deleting work or data): write such a step as a script for a person to review
+  and run, and name its path.
 
   {refocusCadence}
 
   When the unit is finished and the tree builds and passes, reply DONE. The
   round below says what this unit is.|]
+  where
+    noDeferral = fixAllRule
 
 -- | What this caller asks of the commit decomposition.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@ @## The loop@ item 2 and @## Cadence --
--- by work, not by clock@. It is the @style@ argument of
--- @'Workflows.Git.Commit.commitFn'@, which is the only thing a caller of that
--- function gets to say — and the sentence the skill spends a paragraph on is
--- exactly a statement about /this/ round's series.
+-- /Source:/ @skills\/wiggum\/SKILL.md@ @## The loop@ item 2 and @### Cadence@,
+-- and @resources\/git.md@ @## Commits@, the part of it a commit /plan/ can
+-- carry: one coherent change per commit, foundations first, the message shape,
+-- staging only this unit's changes by explicit path, and no hook bypassed. It is
+-- the @style@ argument of @'Workflows.Git.Commit.commitFn'@, which is the only
+-- thing a caller of that function gets to say, and it reaches only the planning
+-- question — the act that creates the commits reads the plan — so the staging
+-- rules are asked for /in/ the plan.
+--
+-- __One conflict this caller cannot settle.__ @resources\/git.md@ forbids
+-- @git add -p@ and every interactive mode; "Workflows.Git.Commit"'s staging
+-- brief, which the committing act reads, recommends @git add -p@ for hunks.
+-- That brief is another row's; the plan asked for here names explicit paths.
 roundCommitStyle :: Text
 roundCommitStyle =
   [wft|
   This is one round of an autonomous work loop, and what is being committed is
-  ONE completed logical unit of work. Commit at the unit, not inside it: a
-  series that splits this unit into commits that do not each build is two
-  commits written as one, and a series that folds several units together is a
-  commit nobody can revert.
+  ONE completed logical unit of work. Commit at the unit, not inside it: make
+  each commit one coherent change that reverts cleanly on its own, foundations
+  before what depends on them, and when changes are too entangled to split
+  safely, prefer one slightly larger commit to a broken one.
+
+  Stage only this unit's changes, by explicit path: untracked partner
+  observation files, other sessions' PLAN.org hunks and a sub-agent's
+  unreviewed edits stay out, and so does anything `git status` shows that this
+  unit did not make. Never use `git add -p`, `git add -i` or another
+  interactive mode, and never blanket staging. Say so in the plan, because the
+  act that creates the commits reads only the plan. Read `git diff --cached`
+  before each commit. Never bypass hooks (`--no-verify`) or the signing the
+  project requires.
+
+  Write an imperative summary under about 50 characters, with no period, and a
+  body wrapped at 72 that says why, not what.
 
   Nothing is being published. The branch is not pushed and no pull request is
-  opened by this run, so no message here is a message a reviewer reads first --
-  write each one for whoever bisects this history later.|]
+  opened by this run.|]
 
 -- | What the cleanup cycle asks of the commit decomposition.
 --
--- /Source:/ @commands\/partner-cleanup.md@'s @## Commit Rules@ — one commit for
--- the whole batch — reached from @skills\/wiggum\/SKILL.md@'s loop item 4, which
--- is where that workflow is invoked and where its commit belongs.
+-- /Source:/ @skills\/wiggum\/resources\/partner-review.md@'s consumer role,
+-- @**Commit rules.**@ — one commit for the whole batch, and none when every
+-- observation was deferred or proven inapplicable — reached from
+-- @skills\/wiggum\/SKILL.md@'s loop item 4 (\"let it make its cleanup commit
+-- (there is none when every observation was deferred or proved
+-- inapplicable)\"), which is where that role runs and where its commit belongs.
+-- @commitFn@ has no empty-tree arm, so the no-commit rule reaches it here.
 drainCommitStyle :: Text
 drainCommitStyle =
   [wft|
-  This is the cleanup of a batch of partner review observations, and it is ONE
-  commit for the whole batch -- not one per observation, and not folded into
-  the work commits that came before it. Commit only the cleanup changes and the
-  removal of any tracked observation files.
+  This is the cleanup of a batch of partner review observations, and it is
+  exactly ONE commit for the whole batch -- not one per observation, and not
+  folded into the work commits that came before it -- unless there are no
+  code, test, or documentation changes because every observation was deferred
+  or proven inapplicable. Then make NO commit, plan none, and say that none was
+  due. Commit only the cleanup changes and the removal of any tracked
+  observation files; do not add untracked observation files.
 
   The message is of this shape:
 
@@ -587,8 +750,13 @@ roundSeriesBrief =
 -- | What the round's closing question asks for.
 --
 -- /Source:/ @skills\/wiggum\/SKILL.md@'s loop (\"repeat until the Definition of
--- Done holds or a stop condition fires\") and its @## Durable state@ item 2,
--- which is a list of exactly four things a handoff must carry.
+-- Done holds or a stop condition fires\") and @resources\/obr.md@'s @## Handoff
+-- state in comments@, whose list of what each checkpoint records is long and
+-- mostly about state outside a program (issue ids, a mailbox, a journal path).
+-- The fields a round /can/ fill from what it holds are here: what is done and
+-- what remains, how to resume, the attempt counts, the gates with their
+-- verdicts (@resources\/tests-and-verdicts.md@), the PAL skip, and the refocus
+-- checkpoint.
 --
 -- __The last line is the sentinel__, and it is
 -- @'Workflows.Deciders.saysComplete'@'s needle spelled out where the answerer
@@ -602,18 +770,25 @@ roundAccountBrief =
   only thing the next round is given about this one, so write it for somebody
   who was not watching.
 
-  Five things, in this order:
+  Six things, in this order:
 
   1. What is now done, and what in the receipts below shows it.
   2. What remains, as concretely as the plan allows.
   3. How a fresh run would resume -- the first command, the first file.
-  4. Any gate or failing signature that has now objected more than once, and
-     how many times. A count nobody wrote down is a count that resets itself.
-  5. The latest refocus checkpoint evidenced by the supplied inputs: its clock evidence, goal, scope correction,
-     next required step, and next deadline. Preserve it for the next round or
-     resumed run. A DONE acknowledgement is not evidence of later in-turn
-     checks; say when those are unverified, and require an immediate check on
-     resume rather than inventing a newer checkpoint.
+  4. Each gate this round ran, with its one verdict: PASS, FAIL, SKIPPED (with
+     the reason), NO-COVERAGE or INCOMPLETE. Never a pass count, and only PASS
+     counts as evidence. Then any gate or failing signature that has now
+     objected more than once, and how many times. A count nobody wrote down is
+     a count that resets itself.
+  5. Whether this round was significant design work and, if it was, its
+     adversarial PAL round: what it found, or SKIPPED because PAL was not
+     working.
+  6. The latest refocus checkpoint evidenced by the supplied inputs: its clock
+     evidence, goal, scope correction, next required step, and next deadline,
+     and any lateness it noted. Preserve it for the next round or resumed run.
+     A DONE acknowledgement is not evidence of later in-turn checks; say when
+     those are unverified, and require an immediate check on resume rather
+     than inventing a newer checkpoint.
 
   Then end your answer with exactly one of these two lines, on its own last
   line and with nothing after it:
@@ -629,42 +804,90 @@ roundAccountBrief =
 
 -- | What the currency act is told.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@ @## Keep the branch current@ and loop
--- item 5, including both capitalised prohibitions — which are carried as words
--- here and as an /absence/ in the program; see the module header, item 4.
-currencyBrief :: Text
-currencyBrief =
+-- /Source:/ @skills\/wiggum\/resources\/git.md@, @## Bringing the branch
+-- current@ steps 1–6 closely transcribed, with @## History rewrites@' partner
+-- stagger and @## Keep the branch current@'s force-push clause; and
+-- @SKILL.md@'s loop item 5, \"Never submit or push the stack in the loop: that
+-- is the human's step\" — carried as words here and as an /absence/ in the
+-- program; see the module header, item 4.
+--
+-- __Abort, not markers.__ The file now says that \"if a resolution would need a
+-- guess about intent, abort (@gt abort@ or @git rebase --abort@) and stop\", and
+-- this brief says so. The old brief said to leave such a conflict marked and
+-- unresolved, and the program's only postcondition was @git diff --check@; an
+-- aborted rebase passes that check. So the program now reads the ancestry
+-- check after it ('currentBrief', 'notCurrentNote'), and an aborted rebase ends
+-- in an escalation rather than in the checkpoint.
+--
+-- A function of the base, which is tier 1: the run's base is spliced into the
+-- words before the 'Agentic.Builder.Program' exists, so the act is told which
+-- ref it is bringing the branch current with.
+currencyBrief :: Text -> Text
+currencyBrief trunk =
   [wft|
   {refocusCadence}
 
-  Bring the branch current, LOCALLY. On a Graphite stack, follow the restack
-  procedure: rebase from the base of the stack up to this branch, and not above
-  it. Off Graphite, rebase onto the base and resolve.
+  Bring the branch current with its base, `{trunk}`, yourself and only
+  locally. Run every `gt` command, and every `git rebase --continue`, with
+  GIT_EDITOR=true, so no editor blocks this unattended loop.
+
+  1. If a partner reviewer is watching this branch, wait until its
+     last-reviewed commit -- `$(git rev-parse --git-dir)/partner-reviewer/last-reviewed`
+     in the checkout where it runs -- equals HEAD. Then record each branch you
+     will move: its tip (`git rev-parse <branch>`; on Graphite also `gt ls`)
+     and the base it sits on.
+  2. Fetch the base (`git fetch <remote>`); a rebase onto a stale base proves
+     nothing. Keep rerere on for the whole operation unless the repository
+     already enables it: `git -c rerere.enabled=true`, or for `gt`
+     GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=rerere.enabled
+     GIT_CONFIG_VALUE_0=true.
+  3. Rebase onto the fetched base. If a local branch of the base's name exists
+     and has commits the remote base lacks (`git merge-base --is-ancestor
+     <base> <remote>/<base>` exits 1), never move or discard them: stop, and
+     say so. On a Graphite stack, fast-forward local trunk to the remote base
+     only when it can be fast-forwarded and is checked out in no other
+     worktree, then run `GIT_EDITOR=true gt restack --downstack
+     --no-interactive`. Otherwise run `git rebase --update-refs
+     <remote>/<base>` -- onto the remote-tracking ref, never a stale local
+     copy.
+  4. Resolve each conflict before continuing: identify which commit is being
+     applied onto what, and read the three-way diff; keep the incoming
+     change's semantics while preserving the intent of the work already
+     rebased, and where each side added something orthogonal, keep both;
+     verify that no conflict markers remain, the affected code builds and its
+     tests pass; then `git add` the resolved paths and continue -- `gt
+     continue` on Graphite, `git rebase --continue` otherwise -- never
+     committing by hand mid-rebase. If a resolution would need a guess about
+     intent, ABORT (`gt abort` or `git rebase --abort`) and stop: a guess
+     committed is worse than a conflict reported.
+  5. If the base moved again meanwhile, repeat from step 2.
+  6. Prove the result: `git merge-base --is-ancestor <remote>/<base>
+     <new-tip>` succeeds, and `git range-diff <old-base>..<old-tip>
+     <new-base>..<new-tip>` shows only the expected adjustments. Say what both
+     showed and which commits' patches changed beyond a base shift.
 
   This is a currency operation and nothing else. Do NOT submit the stack, do
   NOT push, and do NOT open or update a pull request: publishing rewritten or
-  shared history is a terminal action that a person takes, and it is not part
-  of this loop. Nothing in this run can do it for you.
-
-  Leave every conflict you cannot resolve without guessing intent exactly as it
-  is, marked and unresolved, and say so. A guess committed is worse than a
-  conflict reported.
+  shared history is a person's step after this run, and nothing in this run can
+  do it for you. If a branch you restacked had already been pushed, say so:
+  its force-push is that person's to make.
 
   When the branch is current, or when it is not and you have said why, reply
   DONE. What the last round left is below.|]
 
 -- | What the conflict-marker flag's words say.
 --
--- /Source:/ @commands\/resolve.md@ and @commands\/rebase-and-fix.md@, whose
--- postcondition is exactly this, together with @skills\/wiggum\/SKILL.md@'s
--- stop-and-escalate condition \"a rebase or restack conflict cannot be resolved
--- without guessing intent\".
+-- /Source:/ @skills\/resolve\/SKILL.md@ (\"leave the resolved files in the
+-- working tree\", markers gone) and @resources\/git.md@ step 4's \"verify the
+-- resolution: no conflict markers remain\", together with the stop-and-escalate
+-- condition \"a rebase or restack conflict cannot be resolved without guessing
+-- intent\".
 --
 -- __Asked as a flag, and that is the level-up.__ In the corpus the condition is
 -- a judgment a tired runner makes about its own rebase. @git diff --check@
 -- exits nonzero when a conflict marker or a whitespace error survives, so the
 -- answer is an exit code that no model authored — and the arm it selects is a
--- terminal.
+-- terminal. It is the first of two postconditions; 'currentBrief' is the second.
 markersBrief :: Text
 markersBrief =
   [wft|
@@ -672,13 +895,36 @@ markersBrief =
   marker or a whitespace error survived, which is the stop-and-escalate
   condition for a conflict that cannot be resolved without guessing intent.|]
 
+-- | What the ancestry flag's words say.
+--
+-- /Source:/ @skills\/wiggum\/resources\/git.md@ step 6, \"@git merge-base
+-- --is-ancestor \<remote\>\/\<base\> \<new-tip\>@ succeeds (the branch is
+-- current)\", read by 'Workflows.Evidence.gitBaseIsAncestor' as an exit code.
+--
+-- __Why it is a second flag and not a replacement.__ The two postconditions see
+-- different failures. An aborted rebase — what step 4 now demands when a
+-- resolution would need a guess — leaves a clean tree that @git diff --check@
+-- passes and a branch this check fails; a rebase stopped mid-way with markers
+-- in the tree has @HEAD@ already on the new base, which this check passes and
+-- @git diff --check@ fails. Dropping either would let one of them through.
+currentBrief :: Text
+currentBrief =
+  [wft|
+  Is the branch now current with its base? `git merge-base --is-ancestor`
+  exits 0 only when the base is an ancestor of HEAD. A nonzero exit means the
+  branch was not brought current -- a rebase that was aborted because a
+  conflict would have needed a guess about intent, a local base carrying
+  commits the remote lacks, or a base that could not be resolved -- which is a
+  stop-and-escalate condition, not a step to retry.|]
+
 -- | What the observations receipt is introduced as.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@ loop item 4 — \"check
--- @doc\/observations\/@; if non-hidden Markdown is present, run
--- @partner-cleanup@\" — read through
--- @'Workflows.Evidence.mdFilesIn'@, whose four filters are
--- @partner-cleanup.md@'s own scope clause.
+-- /Source:/ @skills\/wiggum\/SKILL.md@ loop item 4 — \"Check for partner
+-- observations on this run's branch: open @obr@ issues labelled
+-- @partner-observation@, or non-hidden Markdown files directly under
+-- @doc\/observations\/@\" — read through @'Workflows.Evidence.mdFilesIn'@,
+-- whose four filters are the consumer role's own scope clause. The @obr@ half
+-- is not read: this program has no @obr@ argv ("Workflows.Partner"'s header).
 observationsBrief :: Text
 observationsBrief =
   [wft|
@@ -690,25 +936,31 @@ observationsBrief =
 -- | What the suite's verdict receipt is introduced as.
 --
 -- /Source:/ @skills\/wiggum\/SKILL.md@'s Definition of Done, second conjunct:
--- \"the build and the full test suite pass, and you have shown the passing
--- output.\"
+-- \"The build and the full test suite each report PASS
+-- (@resources\/tests-and-verdicts.md@), and you have shown the output.\"
 --
 -- __Asked at @verdict@ rather than at @text@__, and that is what makes the
 -- conjunct checkable: "Agentic.Shell" approves on exit @0@ and objects __with
 -- the command's own first failing line__ on nonzero, so a red suite is an answer
 -- the done-criteria judge reads rather than a run that ended. A @text@ ask would
--- have abandoned the run on the one tree this clause exists to describe.
+-- have abandoned the run on the one tree this clause exists to describe. In
+-- that file's vocabulary an approval is PASS and an objection is FAIL; a command
+-- that did not run at all is INCOMPLETE, and is a transport gap rather than an
+-- answer ("Workflows.Gates").
 suiteBrief :: Text
 suiteBrief =
   [wft|
   The repository's own green gate, run over the tree as the rounds left it.
-  Whatever it says is the passing output the definition of done asks for; if it
-  failed, its own first failing line is the answer.|]
+  Whatever it says is the output the definition of done asks to be shown: an
+  approval is its PASS, and if it failed, its own first failing line is the
+  answer and its verdict is FAIL.|]
 
 -- | What the checkpoint's diff receipt is introduced as.
 --
--- /Source:/ @agents\/fess-auditor.md@ @## What To Inspect@, items 1 and 2,
--- reached from @skills\/wiggum\/references\/fess-audit.md@'s context snapshot.
+-- /Source:/ @skills\/fess\/SKILL.md@ @## What To Inspect@, items 1 and 2 —
+-- \"the working-tree status and the diff under audit — taken from the caller's
+-- snapshot when you are a delegated subagent\" — reached from
+-- @skills\/wiggum\/resources\/fess-audit.md@'s context snapshot.
 checkpointChangesBrief :: Text
 checkpointChangesBrief =
   [wft|
@@ -729,16 +981,17 @@ checkpointHistoryBrief :: Text
 checkpointHistoryBrief =
   [wft|
   The commits this loop produced, oldest first, as `git log` reports them
-  against the base. The last of them is the work commit the final audit is
-  about.|]
+  against the base. The final audit's range is all of them: the last work
+  commit and every fix or cleanup commit after it.|]
 
 -- | What the handoff question asks for.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@ @## Durable state@ item 2, which is the
--- section @doc\/design.md@ §7.4 row 1 says __dissolves__. This is where it
--- dissolves /to/: the handoff is a handle in a priced program rather than a file
--- somebody has to remember to append to, and it is assembled from the receipts
--- above rather than from anybody's memory of them.
+-- /Source:/ @skills\/wiggum\/resources\/obr.md@, @## Handoff state in
+-- comments@ — the subset of its fields a run can fill from its own receipts —
+-- which is the section @doc\/design.md@ §7.4 row 1 says __dissolves__. This is
+-- where it dissolves /to/: the handoff is a handle in a priced program rather
+-- than a file somebody has to remember to append to, and it is assembled from
+-- the receipts above rather than from anybody's memory of them.
 --
 -- It is the candidate the bounded verdict loop revises, which is why it is asked
 -- at all: 'Workflows.Escalation.escalating' needs one artefact, and the artefact
@@ -750,20 +1003,34 @@ handoffBrief =
   is applied to, and it is read by somebody who was not watching -- including,
   possibly, a fresh process on another day.
 
-  Write it from the receipts and the rounds below and from nothing else. Seven
+  Write it from the receipts and the rounds below and from nothing else. Ten
   parts, in this order:
 
   1. What was done, one line per unit, each naming the commit that carries it.
   2. What remains.
   3. How to resume: the first command a fresh run would type.
-  4. What the green gate said, quoted, including its failing line if it has
-     one.
+  4. Every gate, each with one verdict -- PASS, FAIL, SKIPPED (with the
+     reason), NO-COVERAGE or INCOMPLETE -- and never a pass count. Quote what
+     the green gate said, including its failing line if it has one. Only PASS
+     counts as evidence.
   5. What the audit found, by category, with `none` kept as `none`.
-  6. Every gate or failing signature that has objected more than once, with its
+  6. The partner cleanup: each observation's resolution (fixed, deferred, or
+     inapplicable), any Critical or High observation not resolved, and each
+     deferred Medium or Low finding with the issue still to be filed for it.
+  7. The currency step: its ancestry check as stated below, and that its
+     range-diff is the currency step's own proof and is not among these
+     receipts -- say so rather than describing one. Say whether the rounds show
+     the branch was already pushed, so that a force-push would be a person's
+     step, and say so when they do not show it.
+  8. Whether the run included significant design work and, if it did, its
+     adversarial PAL round: run with its findings, or SKIPPED because PAL was
+     not working.
+  9. Every gate or failing signature that has objected more than once, with its
      count.
-  7. The latest refocus checkpoint evidenced by the supplied inputs and its next
-     deadline, with an immediate check before resumed work. Mark any later
-     in-turn checks as unverified unless the supplied evidence records them.
+  10. The latest refocus checkpoint evidenced by the supplied inputs and its
+      next deadline, with an immediate check before resumed work. Mark any
+      later in-turn checks as unverified unless the supplied evidence records
+      them.
 
   Do not describe work the receipts do not show, and do not soften what the
   gate said. A handoff that reads better than the tree is the failure this
@@ -771,19 +1038,27 @@ handoffBrief =
 
 -- | The Definition of Done, as the judge's brief.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@ @## Definition of Done@, its six
--- conjuncts verbatim but for the two that are structural here, plus its
--- never-lower-the-bar paragraph and its reward-hacking prohibition. The parity
--- conjunct is 'parityClause', chosen in Haskell.
+-- /Source:/ @skills\/wiggum\/SKILL.md@ @## Definition of Done@, its seven
+-- conjuncts in order, closely transcribed; the five verdicts of
+-- @resources\/tests-and-verdicts.md@; the scale and blocking rule of
+-- @resources\/reviews.md@ @## Triage@; the narrowing at the end of that file's
+-- rung 2; and the never-lower-the-bar paragraph with its reward-hacking
+-- prohibition. The parity conjunct is 'parityClause', chosen in Haskell.
 --
--- __What is deliberately absent.__ The conjunct \"the last work commit has
--- passed a final @fess@ audit\" is not a question put to this judge: the audit
--- ran, its findings are in the handoff, and the judge is asked to read them. And
--- the frozen plan arrives here as an input, spliced before the
--- 'Agentic.Builder.Program' exists — so \"never edit the plan or the
--- done-criteria to lower the bar\" is not a rule the judge is trusted with,
--- because the plan it is judging against is not something any question in this
--- program can reach.
+-- __Two conjuncts the program partly carries itself, and says so.__ The final
+-- audit's range is the whole branch against its base, so \"whose range also
+-- covers every later fix or cleanup commit, and every commit a rewrite changed
+-- beyond a base shift\" holds by construction; the judge reads the findings.
+-- And the ancestry half of currency is an exit code the program read before
+-- this question could be reached ('currentBrief'), so the checkpoint states it
+-- as a fact; the range-diff half is the currency act's own report, which the
+-- handoff carries and the judge weighs.
+--
+-- __What the judge is not trusted with.__ The frozen plan arrives here as an
+-- input, spliced before the 'Agentic.Builder.Program' exists — so \"never edit
+-- the plan or the done-criteria to lower the bar\" is not a rule the judge is
+-- trusted with, because the plan it is judging against is not something any
+-- question in this program can reach.
 doneCriteriaBrief :: Text -> Text -> Text
 doneCriteriaBrief plan parity =
   [wft|
@@ -795,21 +1070,48 @@ doneCriteriaBrief plan parity =
   rather than self-assertion:
 
   - every planned task or done-criterion is complete;
-  - the build and the full test suite pass, and the passing output is shown;
-  - the last work commit has passed a final audit -- the audit's findings are
-    in the handoff, and `none` in a category means somebody checked it;
-  - no actionable partner observation is outstanding as of the last cleanup
-    cycle (partner review does not necessarily drain to empty; a note that
-    further, non-blocking observations are deferred is an acceptable ending);
-  - the branch is rebased or restacked cleanly onto its base, locally.
-
+  - the build and the full test suite each report PASS, and the output is
+    shown. Only PASS counts: FAIL, SKIPPED, NO-COVERAGE and INCOMPLETE are not
+    evidence of a gate, and a pass count is not a verdict;
+  - the last work commit has passed a final audit whose range also covers every
+    later fix or cleanup commit, and every commit a rewrite changed beyond a
+    base shift. Here the audit ran over the whole branch against its base, so
+    its range covers all of them; its findings are in the handoff, `none` in a
+    category means somebody checked it, and every audit finding about the
+    audited work blocks until it is fixed or refuted, whatever its rank;
+  - no blocking finding -- critical or high -- is outstanding from any review
+    that ran, partner observations for this run's branch included as of the
+    last cleanup cycle. Critical: an `alexey-review` block on a demonstrable
+    correctness bug or an unsynchronized race, or a partner's Severity
+    Critical. High: any other `alexey-review` block, or Severity High. Medium:
+    Severity Medium. Low: an `alexey-review` nit, or Severity Low. A question,
+    or a finding nobody verified, has no rank until it is verified.
+    Critical and high block done while unfixed and unrefuted, and deferring one
+    to an issue does not unblock it. Only medium and low findings may be
+    deferred, so review need not drain to empty: a note that further,
+    non-blocking findings are deferred is an acceptable ending;
+  - the branch is current with its base, locally, with range-diff and ancestry
+    evidence -- or, where the project's own instructions gate that restack, the
+    ancestry check is recorded and the restack is named as a person's step.
+    This run holds the ancestry half as an exit code it read before this
+    checkpoint, and you would not be reading this had it failed. The range-diff
+    is the currency step's own proof, which no receipt here carries and no later
+    round of this run could produce: do not object for its absence alone, but
+    do not treat it as shown either -- it stays a named verification gap;
   {parityConjunct}
+  - if the run included significant design work, its adversarial PAL round has
+    run with no blocking finding outstanding, or PAL was not working and the
+    SKIPPED round is recorded.
 
-  Never lower the bar. Do not restate a criterion more weakly, do not treat a
-  weakened assertion, a skipped test or a hardcoded output as a criterion met,
-  and do not accept "out of scope", "pre-existing" or "follow-up ticket" as an
-  account of an incomplete item. If following the plan would require shipping
-  something broken, say so plainly instead of approving it.
+  Never lower the bar. Do not restate a criterion more weakly, and do not treat
+  a weakened assertion, a skipped, deleted or weakened test, or a hardcoded
+  output as a criterion met. For an item the plan requires, or a finding the
+  work caused or that blocks the goal, do not accept "out of scope",
+  "pre-existing" or "follow-up ticket" as an account of it. That rule is
+  narrowed and no further: an unrelated finding recorded as an issue linked
+  discovered-from is not an incomplete item, and a medium or low finding
+  deferred with a note does not block. If following the plan would require
+  shipping something broken, say so plainly instead of approving it.
 
   The frozen plan, verbatim. It is the whole of what "done" means here:
 
@@ -836,13 +1138,14 @@ frozenOr p
 
 -- | What the continuation is told when the judge objects.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@'s loop, read at the granularity a
--- revision's amendment actually has. What the amendment produces is the next
--- /handoff/ and not the next commit — a revision's body is exactly one review
--- and one amendment ("Workflows.Gates"), and an
--- @'Agentic.Workflow.ask'@ has no write authority under
--- @Agentic.Acp.permissionByCode@ — and the module header says so rather than
--- implying that a trip here advances the tree.
+-- /Source:/ @skills\/wiggum\/SKILL.md@'s loop, read at the granularity this
+-- program's amendment has. What the amendment produces is the next /handoff/
+-- and not the next commit: "Workflows.Escalation" amends with one
+-- @'Agentic.Workflow.ask'@, and an ask has no write authority under
+-- @Agentic.Acp.permissionByCode@ — so a trip here does not advance the tree,
+-- and this brief says so rather than implying it does. (agent-cat's
+-- @'Agentic.Workflow.amendWith'@ could now make the amendment a call whose body
+-- acts; this program does not, and the module header says why.)
 continuationBrief :: Text
 continuationBrief =
   [wft|
@@ -855,8 +1158,10 @@ continuationBrief =
   last version missed, and where the objection names work that genuinely has
   not been done, say so in part 2 rather than dressing it up. A handoff amended
   into an approval it has not earned is the one outcome worse than an
-  unfinished run. Preserve the latest evidenced refocus checkpoint and deadline;
-  never infer later checks from a DONE acknowledgement or invent clock evidence.|]
+  unfinished run. Keep every gate's verdict as it was; a FAIL, SKIPPED,
+  NO-COVERAGE or INCOMPLETE does not become PASS by being restated. Preserve
+  the latest evidenced refocus checkpoint and deadline; never infer later
+  checks from a DONE acknowledgement or invent clock evidence.|]
 
 -- ---------------------------------------------------------------------------
 -- The provenance lines the endings differ in
@@ -943,16 +1248,26 @@ sharedSessionState engine =
 
 -- | The arm where the sentinel probe did not pass.
 --
--- /Source:/ @skills\/parallelize\/SKILL.md@'s \"a separate context window alone
--- is not evidence of independence\" and
+-- /Source:/ @skills\/parallel\/SKILL.md@'s \"a separate context window alone
+-- is not evidence of independence\" (as @SKILL.md@'s loop step 3 quotes it),
+-- @resources\/stop-and-escalate.md@'s fifth condition, and
 -- 'Workflows.Rubrics.Discipline.unverifiedIndependence'.
 --
 -- __Why this is a terminal here and a downgrade in @fess@.__ The audit can
 -- honestly run without a passing probe and report that it did — that is
--- @agents\/fess-auditor.md@'s own sentence, and 'Workflows.Fess' keeps it.
+-- @skills\/fess\/SKILL.md@'s own sentence, and 'Workflows.Fess' keeps it.
 -- An autonomous loop cannot: every clause of its Definition of Done is a claim
 -- checked by somebody who must not be the runner, so a loop that cannot show its
 -- evaluator is separate has no way to finish and should not start spending.
+--
+-- __Where this departs from the skill, recorded.__ The skill corrects the
+-- dispatch and probes once more, and only when the probe fails twice does it
+-- stop — after running \"a pending @fess@ audit anyway\" with its independence
+-- reported as unverified. This program probes once, before any work, so there
+-- is no pending audit to run, and it has no second dispatch to correct: the
+-- runner's engine is the dispatch, and the next run is the retry. The probe is
+-- also read by 'Workflows.Deciders.historyAbsent', which is laxer than the
+-- skill's script (that define's haddock says how).
 --
 -- __What it claims is now what it tested.__ It used to say the runner \"could not
 -- be shown to dispatch without inheriting the parent transcript\", which is more
@@ -975,9 +1290,9 @@ notIndependentNote =
 
 -- | The run's own transport, appended to whichever ending was reached.
 --
--- __Seven endings, seven lines, one statement about the run.__ The endings differ
+-- __Eight endings, eight lines, one statement about the run.__ The endings differ
 -- in /what happened/; they do not differ in /what this run was/, so the two facts
--- go on once, here, rather than seven times in seven notes that would then have
+-- go on once, here, rather than eight times in eight notes that would then have
 -- to be kept in step.
 --
 -- __Why an autonomous loop owes the reader this.__ Every clause of this loop's
@@ -1006,9 +1321,9 @@ runProvenance backends engine note =
 
 -- | The arm where the baseline was already red.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@ @## Refresh after compaction@, last
--- sentence, which states the consequence and gives it nowhere to go: \"starting
--- new work on an already-broken base only makes it worse.\"
+-- /Source:/ @skills\/wiggum\/SKILL.md@ @## Refresh after compaction@ step 3,
+-- whose last sentence states the consequence and gives it nowhere to go:
+-- \"Starting new work on an already-broken base only makes it worse.\"
 brokenBaseNote :: Text
 brokenBaseNote =
   [wft|
@@ -1021,41 +1336,72 @@ brokenBaseNote =
 
 -- | The arm where the currency step left the tree marked up.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@'s stop-and-escalate condition three, and
--- its \"resolving conflicts with the @resolve@ workflow\" — whose postcondition
--- @commands\/resolve.md@ states and never tests.
+-- /Source:/ @skills\/wiggum\/resources\/stop-and-escalate.md@'s third
+-- condition, \"a rebase or restack conflict cannot be resolved without guessing
+-- intent\", and @skills\/resolve\/SKILL.md@'s postcondition, which that skill
+-- states and never tests. Under @resources\/git.md@ the currency step should
+-- have aborted rather than leave a marker, so reaching this arm also means the
+-- step stopped mid-rebase or ignored that rule; either way it is a person's.
 conflictNote :: Text
 conflictNote =
   [wft|
   Outcome: WORK BLOCKED, ON A CONFLICT. The rounds' work is committed, the
   currency step ran, and `git diff --check` then exited nonzero -- a conflict
-  marker or a whitespace error survived it. This is the stop-and-escalate
-  condition for a conflict that cannot be resolved without guessing intent, and
-  it is a human's to settle. NOTHING WAS PUBLISHED and nothing in this loop can
-  publish. Report the doctrine below, name every path still marked, and say what
-  the resolution turns on.|]
+  marker or a whitespace error survived it, where the step should have aborted
+  rather than leave one. This is the stop-and-escalate condition for a conflict
+  that cannot be resolved without guessing intent, and it is a human's to
+  settle. NOTHING WAS PUBLISHED and nothing in this loop can publish. Report the
+  doctrine below, name every path still marked, say whether a rebase may still
+  be in progress, and say what the resolution turns on.|]
+
+-- | The arm where the branch did not come out current with its base.
+--
+-- /Source:/ @skills\/wiggum\/resources\/git.md@, @## Bringing the branch
+-- current@ — step 3's \"stop and escalate\" for a local base carrying commits
+-- the remote lacks, step 4's \"if a resolution would need a guess about intent,
+-- abort … and stop as @resources\/stop-and-escalate.md@ says\", and step 6's
+-- proof — read through 'currentBrief''s exit code. This is the arm an aborted
+-- rebase reaches: before it existed, an abort left a clean tree, @git diff
+-- --check@ passed it, and the run went on to judge a branch that had not moved.
+notCurrentNote :: Text
+notCurrentNote =
+  [wft|
+  Outcome: WORK BLOCKED, NOT CURRENT WITH THE BASE. The rounds' work is
+  committed and the currency step ran, and `git merge-base --is-ancestor` then
+  exited nonzero: the base is not an ancestor of HEAD, so the branch was not
+  brought current. The likeliest cause is the one the currency step is told to
+  take when a conflict would need a guess about intent -- it aborted the rebase
+  and stopped -- or a local base carrying commits the remote lacks. This is a
+  stop-and-escalate condition, and it is a human's to settle. NOTHING WAS
+  PUBLISHED and nothing in this loop can publish. Report the doctrine below,
+  say what the currency step reported, and name the conflict or the commits
+  the decision turns on.|]
 
 -- | The @SettledOn@ arm.
 --
 -- /Source:/ 'Workflows.Escalation.completeNote', which was transplanted from
 -- this skill's Definition of Done in wave 1, plus the clause that makes it this
--- program's: the evidence is named.
+-- program's: the evidence is named, and the hand-off of the @halt@ skill closes
+-- the report (\"Loaded by the Wiggum skill at a done exit, only the Hand-off
+-- section applies\").
 doneNote :: Text
 doneNote =
   [wft|
   {completeNote} This is `wiggum`'s WORK COMPLETE: the evaluator was a party
-  that answered none of the work's own questions, the audit ran over the last
-  work commit, and the green gate's own output is in the handoff below. Say
-  which clause of the definition of done each item satisfies, and end with what
-  was deliberately left for a person -- publishing, above all, which this loop
-  cannot do.|]
+  that answered none of the work's own questions, the final audit ran over the
+  whole branch against its base, the branch was found current with that base
+  by its own exit code, and the green gate's own output is in the handoff
+  below. Say which clause of the definition of done each item satisfies, and
+  close with the hand-off of what is left for a person -- publishing, above all,
+  which this loop cannot do.|]
 
 -- | The @UnsettledOn@ arm.
 --
 -- /Source:/ 'Workflows.Escalation.remainsNote' — whose load-bearing sentence
 -- about the un-answered last objection is kept — closed with
--- @skills\/wiggum\/SKILL.md@'s own escalation line, verbatim: \"report where you
--- are, what you tried, and what you need.\"
+-- @resources\/stop-and-escalate.md@'s first condition (\"do a root-cause pass,
+-- then escalate instead of thrashing\") and its report line, verbatim: \"Report
+-- where you are, what you tried, and what you need\".
 stillRemainsNote :: Text
 stillRemainsNote =
   [wft|
@@ -1067,28 +1413,43 @@ stillRemainsNote =
 
 -- | The @AbandonedOn@ arm.
 --
--- /Source:/ 'Workflows.Escalation.blockedNote', closed with the two
--- stop-and-escalate conditions an empty verdict actually means here.
+-- /Source:/ 'Workflows.Escalation.blockedNote', closed with the
+-- stop-and-escalate condition an empty verdict actually means here:
+-- @resources\/stop-and-escalate.md@'s second, \"requirements are ambiguous, or
+-- appear to have changed other than by a revision the user stated\".
 cannotJudgeNote :: Text
 cannotJudgeNote =
   [wft|
   {blockedNote} For this loop that reading is specific: the evaluator could not
   judge the work against the plan it was given, which is the skill's
-  "requirements are ambiguous or appear to have changed" condition. The work in
-  the tree is committed and is not lost. Report what the plan does not settle,
-  and what a person would have to decide before another round could help.|]
+  "requirements are ambiguous, or appear to have changed" condition. The work
+  in the tree is committed and is not lost. Report what the plan does not
+  settle, and what a person would have to decide before another round could
+  help.|]
 
 -- | The brief the report act is given.
 --
--- /Source:/ the skill has no report section: it ends at \"report where you are,
--- what you tried, and what you need\", which is one sentence in the escalation
--- paragraph. The shape is "Workflows.Report"'s — one act, a @{provenance}@
--- parameter the arms differ in, and the run's own artefact.
+-- /Source:/ @skills\/halt\/SKILL.md@, @## Hand-off@ — \"Whether the loop ends
+-- done, stopped, or halted, close the final report with the hand-off\" — which
+-- the Wiggum skill loads at a done exit and which
+-- @resources\/stop-and-escalate.md@ names for every escalation report (\"written
+-- as the @halt@ skill's Hand-off says for every final report\"). Its reader
+-- rule (\"for a reader who did not watch the run … plain words and full
+-- sentences rather than labels coined during the work\") and its list of
+-- human-owned steps are transcribed as far as a program can state them: the
+-- report act names the steps and the evidence it was given, and takes none of
+-- them — the program has no push, submit or rewrite argv to take one with. The
+-- shape is "Workflows.Report"'s — one act, a @{provenance}@ parameter the arms
+-- differ in, and the run's own artefact.
 wiggumReportBrief :: Text
 wiggumReportBrief =
   [wft|
   Write the report for an autonomous work loop. It is read by the person who
-  started it and walked away, and it is the only account they get.
+  started it and walked away, and it is the only account they get: write it
+  for a reader who did not watch the run. Lead with where things stand, use
+  plain words and full sentences rather than labels coined during the work, and
+  give the specifics that reader needs -- branch, commit SHAs, paths, commands,
+  and what was not done or not verified.
 
   Open with the provenance line you were given, verbatim, on its own line. It
   is the run's own statement of how it ended and it is not yours to soften, to
@@ -1100,12 +1461,27 @@ wiggumReportBrief =
 
   - what is done, and which commit carries each item;
   - what remains, and what the next run starts with;
-  - what every gate said, quoted, including its failing lines;
+  - every gate, each with its one verdict -- PASS, FAIL, SKIPPED, NO-COVERAGE
+    or INCOMPLETE -- quoted, including its failing lines; never a pass count,
+    and only PASS as evidence;
   - what the audit found, category by category, with `none` left as `none`;
-  - what was deliberately not done because it is a person's to do.
+  - what was not done or not verified, including any medium or low finding
+    left deferred and any issue still to be filed.
 
   Do not add work the material does not show. Do not report a count you were
-  not given. Then reply DONE.|]
+  not given.
+
+  Close with the hand-off: each step this loop may not take that the person
+  now owns, with its exact command and the evidence it rests on. That is
+  pushing the branch or submitting the stack (`git push`, or `gt submit
+  --stack`); the force-push that publishes a local restack of a branch already
+  pushed; a squash or fold compaction, or any other history rewrite the
+  project gates; `bugbot` for bot comments on the pull request; and any script
+  left for the person to run. Name these steps without running them. Name only
+  the ones the material supports, and where it does not show something the
+  step depends on -- whether the branch was already pushed, say -- say so
+  rather than guess. Where nothing was started, the hand-off is the fix the
+  provenance line names. Then reply DONE.|]
 
 -- ---------------------------------------------------------------------------
 -- The functions
@@ -1124,11 +1500,13 @@ wiggumReportBrief =
 -- callee's node rather than adding one, so the second call site is free and the
 -- two rounds cannot drift.
 --
--- __The commit is a call and not a copy.__ @skills\/wiggum\/SKILL.md@ says
--- \"@commit@, @restack@ and @rebase@ are user-triggered commands, so follow their
--- procedure rather than invoking them as slash commands\" — which is a request to
--- reproduce another file's procedure faithfully, from memory, every round.
--- @call_ commitFn@ is where that sentence ends.
+-- __The commit is a call and not a copy.__ @skills\/wiggum\/SKILL.md@ loop
+-- item 2 says \"Commit it in a clean, logical sequence, as @resources\/git.md@
+-- (Commits) says\", and that file says to commit yourself rather than through
+-- the @commit@ skill, whose \"commit all work\" and @git add -p@ do not fit a
+-- shared tree — which is a request to reproduce a procedure faithfully, from
+-- memory, every round. @call_ commitFn@ is where that sentence ends here, with
+-- the file's own rules handed over as the caller's style ('roundCommitStyle').
 --
 -- __Built from the trunk__ because @git log@'s range is an argv and an argv is
 -- part of the printed program: it cannot arrive through a parameter handle. A
@@ -1184,8 +1562,8 @@ loopRoundFn name rung trunk =
 
           {focus}|]
 
-      -- The commit discipline, called. Three corpus files say "use the commit
-      -- workflow" and this is one of the two places that sentence ends.
+      -- The commit discipline, called, with `resources/git.md`'s Commits rules
+      -- as this caller's style.
       call_ commitFn (arg standing :> arg roundCommitStyle :> noArgs)
 
       -- What the world now holds. The account below is written over these bytes.
@@ -1212,7 +1590,7 @@ loopRoundFn name rung trunk =
       answer account
 
 -- | The checkpoint: drain the observations, commit them, gate the tree, audit
--- the last work commit, and assemble the handoff.
+-- the whole branch, and assemble the handoff.
 --
 -- One parameter, @standing@: the last round's account, which is the thing the
 -- handoff is built around.
@@ -1220,8 +1598,9 @@ loopRoundFn name rung trunk =
 -- Five obligations, and every one of them is a Definition-of-Done conjunct:
 --
 --   1. the partner cycle — @call_ cleanupRoundFn@ and then @call_ commitFn@,
---      because @partner-cleanup.md@'s rule is one commit for a completed batch
---      and the cleanup is not part of the work commits;
+--      because the consumer role of @resources\/partner-review.md@ makes one
+--      commit for a completed batch (none when every observation was deferred
+--      or proven inapplicable) and the cleanup is not part of the work commits;
 --   2. the green gate, at __verdict__, so its failing line survives into the
 --      handoff instead of ending the run;
 --   3. the change and the receipts, as bytes;
@@ -1275,17 +1654,20 @@ loopCheckpointFn name rung trunk dir roster provenance plan =
     name
     (takes @"standing" Text $ noParams)
     \standing -> W.do
-      -- Loop item 4: the observations directory, as bytes, and the cycle the
-      -- skill asks for by name.
+      -- Loop item 4: the observations directory, as bytes, and the consumer
+      -- role of `resources/partner-review.md`, called.
       listing <- ask (mdFilesIn dir) [wf|{observationsBrief}|]
       drained <- call cleanupRoundFn
         ( arg [wf|
-            Wiggum scope governs this batch and the generic no-deferral rule:
-            fix every issue required by the frozen goal, preserving necessary
-            dependencies and verification. Do not expand into unrelated work.
-            Record out-of-goal observations for the owner without deleting them
-            or claiming they were fixed. Resolve an actual scope conflict before
-            proceeding; do not lower a required completion criterion.
+            This batch is drained under the consumer role of the partner
+            review, inside a Wiggum run. Fix every Critical or High observation
+            in this cycle and never defer one: a blocking observation left
+            unfixed blocks the run's definition of done. A valid Medium or Low
+            observation may be deferred instead, with a title and summary for
+            the issue to be filed for it, and an obsolete or false-positive one
+            is resolved with its evidence. Keep required dependencies and
+            verification; do not expand into unrelated work, and do not lower
+            a required completion criterion.
 
             Frozen goal:
             {plan}
@@ -1312,9 +1694,10 @@ loopCheckpointFn name rung trunk dir roster provenance plan =
             ("history", ask (gitLogSeries trunk) [wf|{checkpointHistoryBrief}|])
           ]
 
-      -- The final audit over the last work commit, which is
-      -- `references/fess-audit.md`'s standing obligation. Eleven stances, three
-      -- serving rungs, one fenced document.
+      -- The final audit, over the whole branch against its base, which is
+      -- `resources/fess-audit.md`'s standing obligation: its range covers the
+      -- last work commit and every fix, cleanup or rewritten commit after it.
+      -- Eleven stances, three serving rungs, one fenced document.
       findings <- panelText (zip (lensNames roster) (withEvidence roster fessClosing changes evidence))
       call_ fessReportFn (arg findings :> arg evidence :> arg provenance :> noArgs)
 
@@ -1333,6 +1716,11 @@ loopCheckpointFn name rung trunk dir roster provenance plan =
 
           {suite}
 
+          The currency step's ancestry check: `git merge-base --is-ancestor
+          {trunk} HEAD` exited 0 before this checkpoint ran -- this checkpoint
+          is reached on no other arm. The currency step's range-diff is its own
+          report and is not among these receipts.
+
           The receipts:
 
           {evidence}
@@ -1345,8 +1733,8 @@ loopCheckpointFn name rung trunk dir roster provenance plan =
 -- | The report every ending calls.
 --
 -- Two parameters, provenance first, for 'Workflows.Report.reportFn''s reason: it
--- is the thing a report must not omit, and it is the one argument the seven arms
--- differ in. Seven endings, seven provenance lines, __one__ report — so no ending
+-- is the thing a report must not omit, and it is the one argument the eight arms
+-- differ in. Eight endings, eight provenance lines, __one__ report — so no ending
 -- can quietly describe itself as another, and in particular a blocked run cannot
 -- come out reading like a finished one.
 --
@@ -1414,12 +1802,12 @@ wiggumTable trunk dir roster provenance plan =
 -- 'sharedSessionNote''s arm is a different program and not a different path — it
 -- is chosen in Haskell, before there is anything to fold — and the only function
 -- it can reach is the report. Declaring the other seven would print seven function
--- bodies, and therefore seven prompts, into a program that cannot call one of
+-- bodies, and therefore their prompts, into a program that cannot call one of
 -- them: @wf plan@ would show them, Lean would check them, and @wf cost@ would
 -- price a loop this program has already refused to start. A refusal should be
 -- the size of a refusal.
 --
--- The three terminals /inside/ the loop keep 'wiggumTable', because they are
+-- The terminals /inside/ the loop keep 'wiggumTable', because they are
 -- arms of that program and reached over the very functions it declares.
 wiggumRefusalTable :: [SomeFn]
 wiggumRefusalTable = [SomeFn wiggumReportFn]
@@ -1430,9 +1818,10 @@ wiggumRefusalTable = [SomeFn wiggumReportFn]
 
 -- | How many rounds of judgment the verdict loop is given.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@'s first stop-and-escalate condition —
--- \"the same failing signature or gate persists after a bounded number of
--- attempts (default 3) without intervening progress\" — at the granularity this
+-- /Source:/ @skills\/wiggum\/resources\/stop-and-escalate.md@'s first
+-- condition — \"the same failing signature or gate persists after a bounded
+-- number of attempts (default 3) without intervening progress\" — at the
+-- granularity this
 -- loop actually has. Two amendments of the handoff plus the first judgment is
 -- three readings of the criteria, which is that default; and
 -- @'Agentic.Plan.costSummary'@ prices it before the run, where the Markdown
@@ -1440,14 +1829,15 @@ wiggumRefusalTable = [SomeFn wiggumReportFn]
 verdictTrips :: Bound
 verdictTrips = atMost 2
 
--- | The loop: one free gate, a probe, a baseline, two rounds, one currency step,
--- one checkpoint, one bounded verdict, seven endings.
+-- | The loop: one free gate, a probe, a baseline, two rounds, one currency step
+-- with two postconditions, one checkpoint, one bounded verdict, eight endings.
 --
 -- Four inputs the operator gives, and four the runner gives
 -- (@run.backends@, @run.engine@, @run.routes@, @run.sentinel@).
 -- @plan@ is the frozen plan and its done-criteria — read-only by
 -- construction, since it is an input; @base@ is what the branch is measured
--- against and brought up to date with (@main@ when absent); @observations@ is
+-- against and brought up to date with (@origin\/main@, the remote-tracking
+-- ref, when absent — 'trunkOf'); @observations@ is
 -- the partner directory (@doc\/observations@ when absent); @parity@ is the
 -- reference target, and an absent one is a different last conjunct rather than a
 -- missing one ('parityClause').
@@ -1466,10 +1856,11 @@ verdictTrips = atMost 2
 -- __Where the price comes from, top to bottom.__ One probe and one baseline
 -- flag; then one or two rounds, each an act, a called commit discipline, a
 -- receipt and an account; then a currency act, a called resolution doctrine and
--- a free exit code; then the checkpoint's drain, commit, gate, three receipts,
--- eleven stances and report; then a bounded three-way verdict over the handoff;
--- then one report. Four of the seven endings ask for nothing beyond the point
--- they are reached at, the shared-session one asks for nothing at all, and the
+-- two exit codes (@git diff --check@, then @git merge-base --is-ancestor@);
+-- then the checkpoint's drain, commit, gate, three receipts, eleven stances and
+-- report; then a bounded three-way verdict over the handoff; then one report.
+-- Five of the eight endings ask for nothing beyond the point they are reached
+-- at, the shared-session one asks for nothing at all, and the
 -- two cheapest of the rest — an inherited sentinel and a red baseline — spend two
 -- consultations between them and change nothing.
 --
@@ -1505,6 +1896,7 @@ wiggumProgram =
           dir = observationsDir obs
           roster = requesting plan fessRoster
           criteria = doneCriteriaBrief plan (parityClause parity)
+          currency = currencyBrief trunk
           doctrine = rungSpecialists Restack ""
           attestation = independenceAttestation sentinel
           onThisRun = runProvenance backends engine
@@ -1530,7 +1922,8 @@ wiggumProgram =
           -- work-side pin, it is in the list below, `judge` is one of `works`
           -- under every route table there is, and the predicate reduces to
           -- `not (sharesOneSession engine)`. `ci/workflows.sh` pins the
-          -- consequence: 34 paths; the two refocus calls raise the ceiling to 48.
+          -- consequence: 36 paths and a ceiling of 49 since the currency step
+          -- gained its ancestry postcondition.
           --
           -- `ladderPins` and not `[opus]`, though the two compute the same answer
           -- here: it is the four names `wf list --json` reports under `pins` for
@@ -1581,10 +1974,10 @@ wiggumProgram =
                       if complete
                         then W.do
                           -- One round was enough. The cadence step still runs:
-                          -- "the branch is rebased or restacked cleanly onto its
-                          -- base" is a conjunct, not an optimisation.
+                          -- "the branch is current with its base, locally" is a
+                          -- conjunct, not an optimisation.
                           act restacker [wf|
-                              {currencyBrief}
+                              {currency}
 
                               {first}|]
 
@@ -1593,26 +1986,33 @@ wiggumProgram =
 
                           if clean
                             then W.do
-                              handoff <- call (wiggumCheckpointFn trunk dir roster provenance plan) (arg first :> noArgs)
+                              current <- passes (gitBaseIsAncestor trunk) [wf|{currentBrief}|]
 
-                              judged <-
-                                escalating
-                                  (reasoning (model "done-criteria"))
-                                  criteria
-                                  (reasoning (model "continuation"))
-                                  continuationBrief
-                                  handoff
-                                  verdictTrips
+                              if current
+                                then W.do
+                                  handoff <- call (wiggumCheckpointFn trunk dir roster provenance plan) (arg first :> noArgs)
 
-                              case judged of
-                                SettledOn final -> W.do
-                                  call_ wiggumReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
-                                  stop
-                                UnsettledOn final -> W.do
-                                  call_ wiggumReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
-                                  stop
-                                AbandonedOn final -> W.do
-                                  call_ wiggumReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                  judged <-
+                                    escalating
+                                      (reasoning (model "done-criteria"))
+                                      criteria
+                                      (reasoning (model "continuation"))
+                                      continuationBrief
+                                      handoff
+                                      verdictTrips
+
+                                  case judged of
+                                    SettledOn final -> W.do
+                                      call_ wiggumReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
+                                      stop
+                                    UnsettledOn final -> W.do
+                                      call_ wiggumReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
+                                      stop
+                                    AbandonedOn final -> W.do
+                                      call_ wiggumReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                      stop
+                                else W.do
+                                  call_ wiggumReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
                                   stop
                             else W.do
                               call_ wiggumReportFn (arg (onThisRun conflictNote) :> arg resolved :> noArgs)
@@ -1623,7 +2023,7 @@ wiggumProgram =
                           second <- call (wiggumRoundFn trunk) (arg plan :> arg first :> noArgs)
 
                           act restacker [wf|
-                              {currencyBrief}
+                              {currency}
 
                               {second}|]
 
@@ -1632,26 +2032,33 @@ wiggumProgram =
 
                           if clean
                             then W.do
-                              handoff <- call (wiggumCheckpointFn trunk dir roster provenance plan) (arg second :> noArgs)
+                              current <- passes (gitBaseIsAncestor trunk) [wf|{currentBrief}|]
 
-                              judged <-
-                                escalating
-                                  (reasoning (model "done-criteria"))
-                                  criteria
-                                  (reasoning (model "continuation"))
-                                  continuationBrief
-                                  handoff
-                                  verdictTrips
+                              if current
+                                then W.do
+                                  handoff <- call (wiggumCheckpointFn trunk dir roster provenance plan) (arg second :> noArgs)
 
-                              case judged of
-                                SettledOn final -> W.do
-                                  call_ wiggumReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
-                                  stop
-                                UnsettledOn final -> W.do
-                                  call_ wiggumReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
-                                  stop
-                                AbandonedOn final -> W.do
-                                  call_ wiggumReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                  judged <-
+                                    escalating
+                                      (reasoning (model "done-criteria"))
+                                      criteria
+                                      (reasoning (model "continuation"))
+                                      continuationBrief
+                                      handoff
+                                      verdictTrips
+
+                                  case judged of
+                                    SettledOn final -> W.do
+                                      call_ wiggumReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
+                                      stop
+                                    UnsettledOn final -> W.do
+                                      call_ wiggumReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
+                                      stop
+                                    AbandonedOn final -> W.do
+                                      call_ wiggumReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                      stop
+                                else W.do
+                                  call_ wiggumReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
                                   stop
                             else W.do
                               call_ wiggumReportFn (arg (onThisRun conflictNote) :> arg resolved :> noArgs)
@@ -1670,7 +2077,7 @@ wiggumProgram =
 -- | The one line @wf list@ prints beside this row.
 wiggumDoc :: Text
 wiggumDoc =
-  "wiggum/SKILL.md: two work rounds, one checkpoint audit, and a bounded done-criteria verdict"
+  "wiggum/SKILL.md and resources: two work rounds, one checkpoint audit, and a bounded done-criteria verdict"
 
 -- | The page @wf help wiggum@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -1694,12 +2101,22 @@ wiggumDoc =
 wiggumHelp :: Text
 wiggumHelp =
   [wft|
-  `skills/wiggum/SKILL.md` as a program: two work rounds followed by a checkpoint
-  audit, and a bounded verdict against done-criteria the run froze before
-  it started. Five of its eight callees are other rows' own — the commit
-  discipline, the refocus checkpoint, the partner cleanup round, the audit's
-  report and shared conflict resolution — so what it costs is largely what the
-  toolbox under it costs.
+  `skills/wiggum/SKILL.md` and its `resources/` as a program: two work rounds,
+  a local currency step held to two exit codes, a checkpoint audit, and a
+  bounded verdict against the skill's Definition of Done and done-criteria the
+  run froze before it started. Five of its eight callees are other rows' own —
+  the commit discipline, the refocus checkpoint, the partner cleanup round,
+  the audit's report and shared conflict resolution — so what it costs is
+  largely what the toolbox under it costs.
+
+  Each round's worker is held to the testing rules and the five verdicts of
+  `resources/tests-and-verdicts.md` (PASS, FAIL, SKIPPED, NO-COVERAGE,
+  INCOMPLETE; only PASS is evidence) and to the working policies that bind a
+  unit: the smallest change, the abstraction discipline, never weakening a test
+  or hardcoding an output, and never pushing. Findings are triaged as
+  `resources/reviews.md` says: critical and high block done, medium and low may
+  be deferred with a note. Every report closes with the `halt` skill's
+  hand-off: the steps a person now owns, named and not taken.
 
   Before each work round, `refocus` reads the clock, compares the standing work
   with the frozen goal, and passes its next required step to the worker. The
@@ -1717,8 +2134,10 @@ wiggumHelp =
     prints it, so an operator who forgot the flag learns it from the plan rather
     than from the report.
   * `base` — what the branch is measured against and brought up to date with. It
-    is the argv of the git commands and not a phrase a model interprets. Empty
-    is `main`.
+    is the argv of the git commands and not a phrase a model interprets. Give
+    the fetched remote-tracking ref (or a stack parent), never a local branch
+    that may be stale: `resources/git.md` rebases onto `<remote>/<base>`.
+    Empty is `origin/main`.
   * `observations` — the partner directory the cleanup round drains. Empty is
     `doc/observations`.
   * `parity` — the reference target the last done-criterion is about. An absent
@@ -1735,7 +2154,7 @@ wiggumHelp =
 
   ```sh
   wf run wiggum --engine acp --adapter claude --require-pinned --scratch "$PWD" \
-     --input-file plan=doc/PLAN.md --input-arg base=main \
+     --input-file plan=doc/PLAN.md --input-arg base=origin/main \
      --input-arg observations= --input-arg parity=
   ```
 
@@ -1764,6 +2183,29 @@ wiggumHelp =
   * The verdict is bounded and three-way. *Done*, *still remains*, and *cannot
     judge* are three endings and not two, and the third is the one an operator
     should read hardest — it means the criteria as frozen could not be decided.
+  * The currency step is checked twice after it runs: `git diff --check` (no
+    conflict marker survived) and `git merge-base --is-ancestor <base> HEAD`
+    (the branch is current). A rebase the step aborted, because a conflict
+    would have needed a guess about intent, fails the second and ends the run
+    blocked for a person to settle. The range-diff the skill also asks for is
+    the step's own report, not a receipt: the judge does not treat it as shown,
+    and the report names it as unverified.
+  * No argv in the program pushes, submits, or rewrites published history,
+    and the acts that edit your tree — the work, the currency step, the
+    cleanup — are told not to; an act has write authority, so that half is an
+    instruction. Those steps are the hand-off's, and the report names them.
+  * What the program cannot do, said rather than implied. It keeps no state
+    between runs, so the hourly refocus deadline, the attempt counts and the
+    sentinel-probe verdict last one run; the acting agent is told the cadence
+    and owns it in a long turn. It runs no PAL round: the worker is told to
+    run the adversarial round for significant design work, or record it
+    SKIPPED, and the judge holds the run to that conjunct. It reads partner
+    observations as files only — not the `obr` issues a project may use for
+    them — and files no follow-up issue for a deferred finding; the report
+    names each one. It probes for inherited history once and stops on a
+    failure, where the skill re-probes and runs a pending audit anyway; and its
+    probe test reads the reply's last line, which is laxer than the skill's
+    exact-match script.
   |]
 
 -- | The canned replies a @--scripted@ run answers from, keyed by prefix.
@@ -1786,25 +2228,26 @@ wiggumHelp =
 -- first, so an overlap resolves here.
 --
 -- __The two rows that steer the run steer it down the two-round arm__ —
--- @billFresh 44@ against the ceiling of 48; the 48-fold paths need a
+-- @billFresh 45@ against the ceiling of 49; the 49-fold paths need a
 -- reviewer objection this table deliberately does not can.
 -- 'roundAccountBrief' answers with @WORK REMAINS@ on its last line, so
 -- 'Workflows.Deciders.saysComplete' says the work is not done and the __second__
 -- round runs; change that last line to @WORK COMPLETE@ and the run rehearses the
 -- one-round arm instead. Everything after it rides on the scripted defaults,
 -- which is reachability evidence — exactly what this gate claims, and no
--- more: a flag is @yes@, so the baseline is green and
--- @git diff --check@ is clean; a verdict is @APPROVE@, so the green gate passes
+-- more: a flag is @yes@, so the baseline is green, @git diff --check@ is clean
+-- and the branch is current; a verdict is @APPROVE@, so the green gate passes
 -- and the done-criteria judge settles on its first reading — which is the
 -- @SettledOn@ arm, this program's WORK COMPLETE.
 --
--- The three arms nobody reaches by default are reached by one edit each, and
+-- The four arms nobody reaches by default are reached by one edit each, and
 -- that is the point of writing them: delete @fessScript@'s probe row and the run
 -- takes the inherited-sentinel terminal; add @(baselineBrief, \"no\")@ and it
 -- takes the broken-base terminal; add @(markersBrief, \"no\")@ and it takes the
--- conflict terminal. All of them exit 0.
+-- conflict terminal; add @(currentBrief, \"no\")@ and it takes the
+-- not-current terminal. All of them exit 0.
 --
--- __The fourth arm is not reachable from this table at all__, and that is the
+-- __The fifth arm is not reachable from this table at all__, and that is the
 -- shape of the gate rather than a gap in the rehearsal. 'sharedSessionNote' is
 -- chosen from @run.engine@ in Haskell, so a @--scripted@ run cannot be steered
 -- into it by canning an answer: the scripted engine reaches no session, states

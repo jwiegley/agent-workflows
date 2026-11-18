@@ -76,7 +76,6 @@ library
     Workflows.Rubrics.Discipline
     Workflows.Rubrics.Fess
     Workflows.Rubrics.Finding
-    Workflows.Rubrics.Ladder
     Workflows.Rubrics.Stances
     Workflows.Rubrics.Voice
 

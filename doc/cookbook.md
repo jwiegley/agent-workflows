@@ -329,7 +329,7 @@ wf run commit-bankruptcy --scripted --input-arg scope= --input-arg tree=
 
 `branch · 16 over 2 paths`
 
-`agents/fess-auditor.md` as a program: eleven sin categories as eleven
+`skills/fess/SKILL.md` as a program: eleven sin categories as eleven
 independent stances over three receipts — the diff, the worktree and the
 history — folded into one report that must account for every category it was
 promised.
@@ -1156,10 +1156,12 @@ tree.
 
 `branch · 9 over 2 paths`
 
-`commands/partner-reviewer.md` as a program: the observation contract
-over `heavy-review`'s five passes — which is the review command that
-file names — publishing one file per actionable finding, and priced
-exactly because it neither loops nor branches.
+The reviewer role of `skills/wiggum/resources/partner-review.md` as a
+program, over one commit: the observation entry contract over
+`heavy-review`'s five passes — which is the review skill that role
+names — publishing one file per verified, actionable defect with its
+rank carried into the entry's Severity, and priced exactly because it
+neither loops nor branches.
 
 **Inputs.**
 
@@ -1196,9 +1198,20 @@ wf run partner-reviewer --scripted --input-arg commit= --input-arg observations=
 * It publishes; it does not fix. The files it writes are consumed by
   `partner-cleanup`, and running the reviewer without ever draining the
   directory is how an observations directory becomes an archive.
+* One commit per run, from no watcher state. The skill's role watches
+  `HEAD` and resumes from `.git/partner-reviewer/last-reviewed`; this
+  program reviews the one commit it is given and keeps no state, so the
+  cadence, and the author's wait before a history rewrite, are the
+  operator's.
+* It never stages or commits, and neither may the publishing act: the
+  files are coordination, not changes.
 * One observation file per finding is the contract, and it is one contract
   for every row that publishes or drains observations, so a category added
   reaches all of them by being added.
+* Files only. In a project that tracks partner observations in `obr`, the
+  skill publishes them as issues labelled `partner-observation`; this
+  program neither writes nor reads those issues, because `obr` has no argv
+  here. Its `find` receipts see only the observation directory's files.
 
 <!-- wf:end partner-reviewer -->
 
@@ -1208,10 +1221,13 @@ wf run partner-reviewer --scripted --input-arg commit= --input-arg observations=
 
 `branch · 2 to 12 over 4 paths`
 
-`commands/partner-cleanup.md` as a program: the other half of the
-partnership. Two drain rounds, each behind a *free* test over a `find`
-receipt — bytes the answering model did not write — and then one call of
-the commit discipline.
+The consumer role of `skills/wiggum/resources/partner-review.md` as a
+program: the other half of the partnership. Two drain rounds, each
+behind a *free* test over a `find` receipt — bytes the answering model
+did not write. Each round's sub-agent fixes every Critical and High
+observation and may defer a valid Medium or Low one; then the commit
+discipline is called once, to make one cleanup commit, or none when
+every observation was deferred or proven inapplicable.
 
 **Inputs.**
 
@@ -1246,11 +1262,24 @@ wf run partner-cleanup --scripted --input-arg commit= --input-arg observations=
   `find` over the observations directory comes back empty, so there is
   nothing to drain, nobody is consulted about the work, and the run says
   so.
-* It commits. The decomposition is the commit discipline's, called as a
-  function, so what lands is what that row would have landed.
+* It commits at most once. The decomposition is the commit discipline's,
+  called as a function, and is told to make no commit when the batch
+  changed no code, test or documentation because every observation was
+  deferred or proven inapplicable. The run holds no receipt of which
+  happened; its report says what the review implies, and `git log`
+  settles it.
+* A deferred Medium or Low observation becomes a follow-up issue in the
+  skill, filed by the main agent. This program files nothing: the
+  report names each deferral, with its title and summary, for you to
+  file. A Critical or High observation reported as deferred is not
+  resolved, and the report says so first.
 * One observation file per finding is the contract, and it is one contract
   for every row that publishes or drains observations, so a category added
   reaches all of them by being added.
+* Files only. In a project that tracks partner observations in `obr`, the
+  skill publishes them as issues labelled `partner-observation`; this
+  program neither writes nor reads those issues, because `obr` has no argv
+  here. Its `find` receipts see only the observation directory's files.
 
 <!-- wf:end partner-cleanup -->
 
@@ -2606,33 +2635,53 @@ wf run refocus --scripted --input-arg plan= --input-arg standing=
 ```
 
 **Caveats.** Wiggum calls this function before each work round. Agents carrying
-out long turns remain responsible for the cadence below. A standalone invocation
-makes one checkpoint; it starts no background scheduler and cannot interrupt an
-opaque tool call. It makes no edits, commits or permission requests.
+out long turns remain responsible for the cadence below: the hourly clock, a
+check run at once when it is found overdue, a check whenever the user asks,
+and waits bounded so a long build does not postpone it. A standalone
+invocation makes one checkpoint; it starts no background scheduler, cannot
+interrupt an opaque tool call, and cannot carry a deadline from one session
+to the next — the caller persists the timestamps it returns. It makes no
+edits, commits, tracker entries or permission requests: an unrelated finding
+comes back as one line naming the discovered-from issue to record.
 
 Clock observations include the checkpoint context so Wiggum's two rounds
 read it separately. Identical context within one memo scope can reuse a
 receipt; this function is not a universally fresh clock primitive.
 
-Keep refocusing throughout active work, including long turns. Read an actual
-clock at work-unit boundaries and before and after long tool calls or waits.
-Complete focus checks at most 60 minutes of wall-clock time apart; check
-sooner for unplanned investigations, repeated retries, or optional polish.
-Compare the full goal, latest user corrections and completion criteria with
-current work, drop detours, and choose the shortest sound required next step.
-Preserve required dependencies, fixes, tests, approval boundaries and stop
-requests. Do not lower the goal or discard work to finish sooner.
+Keep refocusing throughout active work, including long turns: at least once
+every 60 minutes of wall-clock time during active work, sooner when work
+branches into an unplanned investigation, repeated retries, or optional
+polish, and whenever the user asks you to refocus. Compare the full goal,
+latest user corrections and completion criteria with current work, drop
+detours, and choose the shortest sound required next step. Preserve required
+dependencies, fixes, tests and verification. Do not lower the goal or discard
+work to finish sooner.
 
-Record the check time, goal, scope correction and next step in the existing
-task state or handoff, with the next deadline no later than 60 minutes from
-the clock reading. Give a brief progress update if the plan changes.
-Use bounded waits that allow checks before that deadline;
-do not cancel useful work merely to refocus. On resume or after compaction,
-re-read these instructions and recorded state and refocus before new work.
-If a timestamp is missing or no clock is available, refocus immediately and
-at every work-unit boundary until timing is available. Never infer elapsed
-time from turns or tokens, or claim an hourly deadline without clock evidence.
-Already authorized work requires no renewed permission.
+Read the current time from a clock, and persist the last completed check and
+the next deadline as timestamps in the existing task state or handoff, with
+the check time, goal, scope correction and next step; the next deadline is no
+later than 60 minutes after the check. Give a brief progress update if the
+plan changes. Never estimate elapsed time from turns or token counts. The
+clock governs this check; Git cadence stays anchored to work units.
+
+Before advancing work in each step, compare the clock with the recorded
+deadline; if the check is due, run it first. Check the clock at work-unit
+boundaries and before and after long tool calls or waits. Use bounded waits
+so a running build or test does not postpone the check until it finishes --
+start a long build or test in the background, or cap each wait at the time
+left before the deadline. Do not cancel useful work just to refocus. If you
+find a check overdue, run it at once and note the lateness in the checkpoint.
+
+On resume or after compaction, re-read these instructions and the recorded
+state, including the last checkpoint, and refocus before any new work. If a
+timestamp is missing or no clock is available, refocus immediately and at
+every work-unit boundary until timing is available, and never claim the
+hourly deadline was verified without clock evidence.
+
+Refocusing does not require renewed permission for already authorized work,
+and it relaxes no boundary: preserve the user's stop requests, which override
+any loop, and the active workflow's approval boundaries, such as Wiggum's
+human gate on pushes, submits, and destructive or irreversible actions.
 
 <!-- wf:end refocus -->
 
@@ -2803,14 +2852,24 @@ refusing arm is reachable from a command line and from nowhere else.
 
 <!-- wf:begin wiggum -->
 
-`branch · 2 to 48 over 34 paths`
+`branch · 2 to 49 over 36 paths`
 
-`skills/wiggum/SKILL.md` as a program: two work rounds followed by a checkpoint
-audit, and a bounded verdict against done-criteria the run froze before
-it started. Five of its eight callees are other rows' own — the commit
-discipline, the refocus checkpoint, the partner cleanup round, the audit's
-report and shared conflict resolution — so what it costs is largely what the
-toolbox under it costs.
+`skills/wiggum/SKILL.md` and its `resources/` as a program: two work rounds,
+a local currency step held to two exit codes, a checkpoint audit, and a
+bounded verdict against the skill's Definition of Done and done-criteria the
+run froze before it started. Five of its eight callees are other rows' own —
+the commit discipline, the refocus checkpoint, the partner cleanup round,
+the audit's report and shared conflict resolution — so what it costs is
+largely what the toolbox under it costs.
+
+Each round's worker is held to the testing rules and the five verdicts of
+`resources/tests-and-verdicts.md` (PASS, FAIL, SKIPPED, NO-COVERAGE,
+INCOMPLETE; only PASS is evidence) and to the working policies that bind a
+unit: the smallest change, the abstraction discipline, never weakening a test
+or hardcoding an output, and never pushing. Findings are triaged as
+`resources/reviews.md` says: critical and high block done, medium and low may
+be deferred with a note. Every report closes with the `halt` skill's
+hand-off: the steps a person now owns, named and not taken.
 
 Before each work round, `refocus` reads the clock, compares the standing work
 with the frozen goal, and passes its next required step to the worker. The
@@ -2828,8 +2887,10 @@ background scheduler. Git cadence remains anchored to completed work.
   prints it, so an operator who forgot the flag learns it from the plan rather
   than from the report.
 * `base` — what the branch is measured against and brought up to date with. It
-  is the argv of the git commands and not a phrase a model interprets. Empty
-  is `main`.
+  is the argv of the git commands and not a phrase a model interprets. Give
+  the fetched remote-tracking ref (or a stack parent), never a local branch
+  that may be stale: `resources/git.md` rebases onto `<remote>/<base>`.
+  Empty is `origin/main`.
 * `observations` — the partner directory the cleanup round drains. Empty is
   `doc/observations`.
 * `parity` — the reference target the last done-criterion is about. An absent
@@ -2846,7 +2907,7 @@ is `wiggum-duet`, which is a different row because it is a different shape.
 
 ```sh
 wf run wiggum --engine acp --adapter claude --require-pinned --scratch "$PWD" \
-   --input-file plan=doc/PLAN.md --input-arg base=main \
+   --input-file plan=doc/PLAN.md --input-arg base=origin/main \
    --input-arg observations= --input-arg parity=
 ```
 
@@ -2875,6 +2936,29 @@ wf run wiggum --scripted --input-arg plan= --input-arg base= \
 * The verdict is bounded and three-way. *Done*, *still remains*, and *cannot
   judge* are three endings and not two, and the third is the one an operator
   should read hardest — it means the criteria as frozen could not be decided.
+* The currency step is checked twice after it runs: `git diff --check` (no
+  conflict marker survived) and `git merge-base --is-ancestor <base> HEAD`
+  (the branch is current). A rebase the step aborted, because a conflict
+  would have needed a guess about intent, fails the second and ends the run
+  blocked for a person to settle. The range-diff the skill also asks for is
+  the step's own report, not a receipt: the judge does not treat it as shown,
+  and the report names it as unverified.
+* No argv in the program pushes, submits, or rewrites published history,
+  and the acts that edit your tree — the work, the currency step, the
+  cleanup — are told not to; an act has write authority, so that half is an
+  instruction. Those steps are the hand-off's, and the report names them.
+* What the program cannot do, said rather than implied. It keeps no state
+  between runs, so the hourly refocus deadline, the attempt counts and the
+  sentinel-probe verdict last one run; the acting agent is told the cadence
+  and owns it in a long turn. It runs no PAL round: the worker is told to
+  run the adversarial round for significant design work, or record it
+  SKIPPED, and the judge holds the run to that conjunct. It reads partner
+  observations as files only — not the `obr` issues a project may use for
+  them — and files no follow-up issue for a deferred finding; the report
+  names each one. It probes for inherited history once and stops on a
+  failure, where the skill re-probes and runs a pending audit anyway; and its
+  probe test reads the reply's last line, which is laxer than the skill's
+  exact-match script.
 
 <!-- wf:end wiggum -->
 
@@ -2882,7 +2966,7 @@ wf run wiggum --scripted --input-arg plan= --input-arg base= \
 
 <!-- wf:begin wiggum-duet -->
 
-`branch · 2 to 55 over 34 paths`
+`branch · 2 to 56 over 36 paths`
 
 `wiggum`'s loop across two panes: the work in one, and in the other a
 five-seat review and the judge that holds the run to its frozen done-criteria.
@@ -2902,7 +2986,8 @@ handoffs carry the latest evidenced focus checkpoint and next deadline.
   same two places `plan` reaches — the audit's request fold and the judge's
   frozen criteria — and the judge is held to it verbatim.
 * `base` — what the branch is measured against and brought up to date with,
-  as an argv. Empty is `main`.
+  as an argv. Give the fetched remote-tracking ref (or a stack parent), never
+  a local branch that may be stale. Empty is `origin/main`.
 * `observations` — the directory the partner publishes into and the checkpoint
   drains. Empty is `doc/observations`.
 * `parity` — the reference target the last done-criterion is about. An absent
@@ -2922,7 +3007,7 @@ what flows between them, and what to do when you have none.
 wf run wiggum-duet --session "$PANE_W" --route "partner=deck:$PANE_R" \
    --poll 250 --require-pinned \
    --input-arg goal='Bring the token-refresh path under test.' \
-   --input-arg base=main --input-arg observations= --input-arg parity=
+   --input-arg base=origin/main --input-arg observations= --input-arg parity=
 ```
 
 **Rehearsal.** Every input named empty. A rehearsal takes the *loop* and never
@@ -2951,6 +3036,13 @@ wf run wiggum-duet --scripted --input-arg goal= --input-arg base= \
   is a round trip through somebody's terminal.
 * Two rounds is a design decision and not a setting, exactly as in `wiggum`,
   and the gate pins the path count that says so.
+* Everything `wf help wiggum` says about the shared loop holds here too: the
+  worker's testing rules and five verdicts, the triage that lets only medium
+  and low findings be deferred, the currency step's two exit codes (an
+  aborted rebase ends the run blocked), the range-diff left as an unverified
+  report, the `halt` hand-off that closes every report, no push argv
+  anywhere, and what a program cannot carry — state between runs, a PAL
+  round, `obr`-tracked observations, a second probe.
 
 <!-- wf:end wiggum-duet -->
 

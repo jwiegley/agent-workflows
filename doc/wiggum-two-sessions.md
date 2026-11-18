@@ -84,7 +84,7 @@ wf run wiggum-duet \
    --poll         250 \
    --require-pinned \
    --input-arg    goal='Bring the token-refresh path under test and close the two known races.' \
-   --input-arg    base=main \
+   --input-arg    base=origin/main \
    --input-arg    observations= \
    --input-arg    parity=
 ```
@@ -324,7 +324,7 @@ of the work's own questions:
 ```sh
 wf run wiggum --engine acp --adapter claude --require-pinned \
    --input-file plan=doc/PLAN-frozen.md \
-   --input-arg  base=main \
+   --input-arg  base=origin/main \
    --input-arg  observations= \
    --input-arg  parity=
 ```

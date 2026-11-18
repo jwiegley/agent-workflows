@@ -7,14 +7,15 @@
 -- @~\/src\/nix\/config\/ai\/agents\/{bash,cpp,haskell,nix,python,rust,typescript}-reviewer.md@;
 -- @commands\/sec-audit.md@'s three literal @grep -rn -E@ sweeps;
 -- @commands\/restack.md@'s @git range-diff@; @commands\/cleanup.md@'s
--- obligations; @skills\/parallelize\/SKILL.md@'s history sentinel.
+-- obligations; @skills\/parallel\/SKILL.md@'s history sentinel;
+-- @skills\/wiggum\/resources\/git.md@'s ancestry proof ('gitBaseIsAncestor').
 --
 -- == Why this module is the largest honesty gain in the tree
 --
 -- \"If available, run @ruff check \<file\> --output-format=json@\" is a sentence
 -- addressed to a model. The model may run it, may claim to have run it, or may
 -- produce output that looks like it ran it — and the corpus's own
--- @agents\/fess-auditor.md@ names both failure modes it invites (/fallback
+-- @skills\/fess\/SKILL.md@ names both failure modes it invites (/fallback
 -- smuggling/ and the /verification gap/) without noticing that its own reviewer
 -- family is where they live.
 --
@@ -49,6 +50,7 @@ module Workflows.Evidence
     gitDiff,
     gitDiffNames,
     gitDiffCheck,
+    gitBaseIsAncestor,
     gitRangeDiff,
     gitRevParse,
     gitBranch,
@@ -307,6 +309,34 @@ gitDiffNames revs = tool "git-diff-names" `running` ("git", ["diff", "--name-onl
 gitDiffCheck :: Party 'IsTool
 gitDiffCheck = tool "git-diff-check" `running` ("git", ["diff", "--check"])
 
+-- | @git merge-base --is-ancestor BASE HEAD@ — is the branch current with its
+-- base, as an exit code.
+--
+-- /Source:/ @skills\/wiggum\/resources\/git.md@, @## Bringing the branch
+-- current@ step 6: \"Prove the result for each moved branch:
+-- @git merge-base --is-ancestor \<remote\>\/\<base\> \<new-tip\>@ succeeds (the
+-- branch is current)\". Exit 0 means @BASE@ is an ancestor of @HEAD@; exit 1
+-- means it is not — which is what a rebase that was aborted, or never run,
+-- leaves behind — and exit 128 means a revision could not be resolved, so
+-- currency could not be shown either. Read as a flag
+-- (@'Workflows.Gates.passes'@), only exit 0 is a yes.
+--
+-- __Why this and not 'gitDiffCheck' alone.__ That file now tells the loop to
+-- /abort/ a rebase whose conflict would need a guess about intent, and an
+-- aborted rebase leaves a clean tree: @git diff --check@ exits 0 over it and
+-- would read a branch that never moved as a branch brought current. This
+-- receipt reads the property the step exists for.
+--
+-- __The same argv is bound once more, outside this module__:
+-- "Workflows.Git.Stack" defines its own unexported @gitIsAncestor@ (tool
+-- @git-rebased@) as the rebase rungs' loop review. That binding predates this
+-- one and sits outside house rule 3; this one is here because that rule puts
+-- every argv here, and the name differs so the two do not collide through
+-- "Workflows.Prelude".
+gitBaseIsAncestor :: Text -> Party 'IsTool
+gitBaseIsAncestor base =
+  tool "git-base-is-ancestor" `running` ("git", ["merge-base", "--is-ancestor", base, "HEAD"])
+
 -- | @git range-diff BASE OLD NEW@ — what a restack actually did to each commit.
 --
 -- /Source:/ @commands\/restack.md@'s proof step, which asks for this command by
@@ -335,7 +365,7 @@ gitBranch = tool "git-branch" `running` ("git", ["rev-parse", "--abbrev-ref", "H
 -- exists between a base and here, oldest first.
 --
 -- /Source:/ @commands\/recommit.md@ (\"a series of logical, successive commits
--- from main in this branch\") and @agents\/fess-auditor.md@'s @## What To
+-- from main in this branch\") and @skills\/fess\/SKILL.md@'s @## What To
 -- Inspect@, which wants the same range for a different reason — one argv, one
 -- binding, because two spellings of one command is exactly the duplication this
 -- module exists to prevent. The command exits @0@ whether the range is empty or
@@ -348,12 +378,15 @@ gitLogSeries base =
 -- | @git show --find-renames --find-copies --stat --patch REV@ — one commit,
 -- with its stat and its patch, as bytes.
 --
--- /Source:/ @commands\/partner-reviewer.md@ and
--- @commands\/partner-collaborator.md@, which name this exact command — flag for
--- flag — as what to review when the local @deep-review@ tool will not take a
--- @\<sha\>^!@ argument. Here it is the /only/ way the commit is read, which is
--- the point: the fallback in those files is the reliable half, and the branch
--- that decides between them is a fact about somebody else's tooling.
+-- /Source:/ @skills\/wiggum\/resources\/partner-review.md@, the reviewer
+-- role's Review procedure step 3 (successor of the retired
+-- @commands\/partner-reviewer.md@), and the retired
+-- @commands\/partner-collaborator.md@ (deleted in nix @b8979411@, no
+-- successor), which name this exact command — flag for flag — as what to review
+-- when the @heavy-review@ skill will not take a @\<sha\>^!@ argument. Here it is
+-- the /only/ way the commit is read, which is the point: the fallback in those
+-- files is the reliable half, and the branch that decides between them is a fact
+-- about somebody else's tooling.
 gitShowCommit :: Text -> Party 'IsTool
 gitShowCommit rev =
   tool "git-show"
@@ -905,8 +938,8 @@ filesHeaded paths = tool "files" `running` ("tail", ["-n", "+1"] <> paths)
 -- | @ls -1 PATH@ — one name per line, which is the shape a decider can test.
 --
 -- /Source:/ @commands\/initialize.md@'s \"if there's already a @CLAUDE.md@,
--- suggest improvements to it\" and @commands\/partner-cleanup.md@'s \"repeat
--- until the observations directory has no regular, non-hidden @*.md@ files\".
+-- suggest improvements to it\" and @skills\/wiggum\/resources\/partner-review.md@'s
+-- consumer role, \"repeat until the observations directory has no regular, non-hidden @*.md@ files\".
 -- Both are questions about a directory, and in the corpus both are answered by
 -- whichever agent read the command.
 --
@@ -925,7 +958,9 @@ lsPath path = tool "ls" `running` ("ls", ["-1", path])
 -- | @find DIR -maxdepth 1 -type f -name '*.md' -not -name '.*'@ — one path per
 -- line, and no line at all when the directory is drained.
 --
--- /Source:/ @commands\/partner-cleanup.md@ @## Scope@: \"only process regular,
+-- /Source:/ @skills\/wiggum\/resources\/partner-review.md@, the consumer
+-- role's @**Scope.**@ (successor of @commands\/partner-cleanup.md@'s): \"only
+-- process regular,
 -- non-hidden @*.md@ files directly inside the observations directory; ignore
 -- temp files, dotfiles, and nested directories\". Four clauses, four flags:
 -- @-type f@, @-name '*.md'@, @-not -name '.*'@, @-maxdepth 1@.

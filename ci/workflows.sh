@@ -206,9 +206,10 @@ inputsFor() {
     system-baseline) ins=(--input-arg symptom=) ;;
     # The top of the loop. NONE of its four inputs shapes a roster, so WR-1 has
     # nothing to say here and every empty one is given a meaning in Haskell
-    # instead: `base=` empty is `main` (an argv), `observations=` empty is
-    # `doc/observations` (an argv), `parity=` empty is the OTHER half of the
-    # definition of done's last conjunct rather than a missing conjunct, and
+    # instead: `base=` empty is `origin/main`, the remote-tracking ref that
+    # `skills/wiggum/resources/git.md` rebases onto (an argv), `observations=`
+    # empty is `doc/observations` (an argv), `parity=` empty is the OTHER half
+    # of the definition of done's parity conjunct rather than a missing one, and
     # `plan=` empty is the sentence a run with no frozen done-criteria earns --
     # which `wf plan wiggum --raw` prints, so an operator who forgot the flag
     # learns it from the plan and not from a report.
@@ -300,7 +301,8 @@ pin commit-bankruptcy   branch        9      10
 # carries rather than how much is asked.
 #
 # The ceiling was 15 until 2026-08-19, when the landing verification found that
-# `Rubrics.Fess.sins` carried ten of `fess-auditor.md`'s ELEVEN bold sections —
+# `Rubrics.Fess.sins` carried ten of `fess-auditor.md`'s ELEVEN bold sections
+# (that file is `skills/fess/SKILL.md` since nix 9d654160, rubric unchanged) —
 # `**Loose ends**`, the file's last, was missing. Restoring it is one more lens,
 # which is one more question and no more paths: 15 -> 16, `paths` still 2. This
 # is the movement that gate comment above is about — a lens added to a roster is
@@ -634,20 +636,32 @@ pin refocus             pipeline      1       2
 # Both Wiggum variants call refocus before each work round. Two extra
 # consultations per round add four to the longest paths and add no branch.
 # The failed-independence and failed-baseline endings still cost 2 and 3.
-# Each round-count arm then has a conflict terminal and the bounded
-# three-way verdict; the total remains 34 paths.
-pin wiggum              branch       34      48
+#
+# The currency step has TWO exit-code postconditions since the skills
+# alignment of 2026-11: `git diff --check` (a marker survived -> the conflict
+# terminal) and then `git merge-base --is-ancestor <base> HEAD` (the branch is
+# not current -> the not-current terminal). `resources/git.md` now tells the
+# step to ABORT a rebase whose conflict would need a guess, and an aborted
+# rebase leaves a clean tree that the first check passes; the second is what
+# catches it. Keeping the first is deliberate -- a rebase stopped mid-way with
+# markers has HEAD on the new base and passes the second. So each of the two
+# round-count arms gains one terminal (34 -> 36 paths), the new terminals cost
+# their conflict sibling plus the flag (13 -> 14 on the one-round arm, 20 -> 21
+# on the two-round arm), and every path that reaches the checkpoint pays the
+# flag once (ceiling 48 -> 49).
+pin wiggum              branch       36      49
 
 # Duet buys the same refocus checks plus its seven-consultation partner review
 # -- `heavy-review`'s five passes on the partner's pane, the publish act and its
-# `find` listing -- once on the two-round arm. Its path count and minimum stay
-# unchanged. Current full fold distributions:
-#   wiggum       2, 3, 13, 20, 37 (x6), 39 (x6), 41 (x3), 44 (x6), 46 (x6), 48 (x3)
-#   wiggum-duet  2, 3, 13, 27, 37 (x6), 39 (x6), 41 (x3), 51 (x6), 53 (x6), 55 (x3)
+# `find` listing -- once on the two-round arm. Its path count and minimum match
+# wiggum's, and the ancestry postcondition above moves it the same way: 34 -> 36
+# paths, ceiling 55 -> 56. Current full fold distributions:
+#   wiggum       2, 3, 13, 14, 20, 21, 38 (x6), 40 (x6), 42 (x3), 45 (x6), 47 (x6), 49 (x3)
+#   wiggum-duet  2, 3, 13, 14, 27, 28, 38 (x6), 40 (x6), 42 (x3), 52 (x6), 54 (x6), 56 (x3)
 # The partner's seats are `review-heavy`'s default roster, so a pass added to
 # `heavy-review` raises this ceiling by one and requires an explicit change to
 # that budget here.
-pin wiggum-duet         branch       34      55
+pin wiggum-duet         branch       36      56
 
 # ---------------------------------------------------------------------------
 # The binary, resolved once

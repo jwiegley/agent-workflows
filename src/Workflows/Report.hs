@@ -5,13 +5,18 @@
 -- __Provenance.__ @~\/src\/nix\/config\/ai\/commands\/deep-review.md@ Step 5
 -- (deduplicate, filter, sort, group, and the report skeleton);
 -- @commands\/markdown.md@ (the GitHub suggestion form, which is the whole of
--- that file); @commands\/quick-review.md@'s @## Output@ block.
+-- that file); @commands\/quick-review.md@'s @## Output@ block. All four
+-- commands named in this header are retired sources: deleted from the corpus in
+-- nix @b8979411@ (2026-10-29) with no successor file, and kept here because
+-- they are where these report shapes were read. The consolidation the current
+-- corpus asks for is @skills\/heavy-review\/SKILL.md@'s, which reaches its rows
+-- through "Workflows.Review.Heavy".
 --
 -- == Why these are 'Agentic.Workflow.Fn's and not defines
 --
 -- A define is spliced; a function is __called__, and a call is what makes two
--- programs provably share a tail. @commands\/sec-audit.md@ carries
--- @deep-review@'s report format today __by prose reference__ — \"use the same
+-- programs provably share a tail. @commands\/sec-audit.md@ carried
+-- @deep-review@'s report format __by prose reference__ — \"use the same
 -- format\" — which is a promise no reader can check and no gate can hold. Here
 -- it is @call_ reportFn@, and the two rungs cannot drift in their output format
 -- because there is one.
@@ -24,7 +29,7 @@
 -- == The @{provenance}@ parameter, which is the level-up
 --
 -- Every report function here takes a provenance text as its first argument. It
--- is how @agents\/fess-auditor.md@'s \"run the audit but report that its
+-- is how @skills\/fess\/SKILL.md@'s \"run the audit but report that its
 -- independence was not verified\" stops being a hope: two arms of a @case@ call
 -- __one__ report function with two different notes, so a report that ran without
 -- an independence attestation cannot come out claiming one. The same slot

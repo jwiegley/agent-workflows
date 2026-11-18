@@ -26,9 +26,8 @@
 --   * "Workflows.Prelude" — the one import every row module takes, through
 --     which all of the above arrive.
 --
--- It does __not__ touch "Workflows.Rubrics.Ladder" or
--- "Workflows.Rubrics.Discipline": no rubric of either is spliced into any
--- prompt this row asks.
+-- It does __not__ touch "Workflows.Rubrics.Discipline": no rubric of it is
+-- spliced into any prompt this row asks.
 --
 -- __Level pipeline, one path, one price.__ No branch and no loop, deliberately:
 -- a smoke row whose cost is a range is a smoke row whose gate output has to be

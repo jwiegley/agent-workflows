@@ -3,13 +3,19 @@
 -- Description : Check, fix, recheck — written once.
 --
 -- __Provenance.__ The single most repeated shape in
--- @~\/src\/nix\/config\/ai@: @commands\/fix-ci.md@'s monitor loop,
--- @commands\/restack.md@ step 5, @commands\/recommit.md@'s per-commit CI,
--- @commands\/process-checklist.md@'s fixpoint, @commands\/cleanup.md@'s four
--- obligations, @commands\/lefthook.md@'s pre-commit set,
--- @skills\/retest\/SKILL.md@'s phases, @commands\/productize.md@'s deliverables,
--- @skills\/wiggum\/SKILL.md@'s continuation loop. Nine spellings of one
--- function, called with a different command each time.
+-- @~\/src\/nix\/config\/ai@ as it stood when this module was written: the
+-- monitor loop of @commands\/fix-ci.md@ (now @skills\/fix-ci\/SKILL.md@),
+-- @commands\/restack.md@ step 5 (now @skills\/restack\/SKILL.md@),
+-- @commands\/recommit.md@'s per-commit CI, @commands\/process-checklist.md@'s
+-- fixpoint, @commands\/cleanup.md@'s four obligations,
+-- @commands\/lefthook.md@'s pre-commit set, @skills\/retest\/SKILL.md@'s
+-- phases, @commands\/productize.md@'s deliverables (now
+-- @skills\/productize\/SKILL.md@), and @skills\/wiggum\/SKILL.md@'s
+-- continuation loop. Nine spellings of one function, called with a different
+-- command each time. The corpus's @commands\/@ directory is empty since nix
+-- @9d654160@ (2026-11-01) and @skills\/retest@ was deleted in @983877a2@; the
+-- paths above without a \"now\" are retired sources with no successor file,
+-- kept because they are where the shape was read.
 --
 -- == The review clause is the exit code
 --
@@ -30,20 +36,29 @@
 --
 -- == Two grammar facts encoded here so no workflow rediscovers them
 --
--- Both were checked against "Agentic.Workflow", not assumed.
+-- Both were checked against "Agentic.Workflow", not assumed — and the second
+-- was re-checked when agent-cat added 'Agentic.Workflow.amendWith'.
 --
 --   1. __A revision's body is exactly one review and one amendment.__ No third
 --      statement: @'Agentic.Workflow.act'@ and @'Agentic.Workflow.call_'@ have
 --      @Step@ instances at @'Open s@ and @'Body r s@ only, and the instances at
---      @'Review@ and @'Amending@ are @TypeError@s. So per-trip work that is a
---      /pipeline/ must be unrolled outside the loop.
---   2. __@amend@ takes an 'Agentic.Workflow.Ask', not a call.__ A loop whose
---      per-trip work is five stages is __not__ a revision with five @call_@s in
---      its body. It is K unrolled rounds, each round a @call_@ behind a
---      'Agentic.Workflow.decide' on the previous round's receipt — with
---      @costSummary@ reporting min 1 round, max K, over K+1 paths. That is a
---      real charge, and it is the honest bound the corpus's prose declines to
---      state.
+--      @'Review@ and @'Amending@ are @TypeError@s. Still true.
+--   2. __The amendment may now be a call, so a straight-line pipeline /can/ be
+--      the per-trip work.__ @amend@ takes an 'Agentic.Workflow.Ask', but
+--      @'Agentic.Workflow.amendWith' (call fn …)@ takes any typed right-hand
+--      side at the candidate's kind, and a called function's body runs inside
+--      the amendment (agent-cat's manual, @Bounded revision@ and the
+--      @amendWith@ entry). What it still cannot hold is __branching__: a
+--      function body permits binds, questions, acts, calls and one final
+--      answer, and \"branches, bounded revision, and @knownHere@ belong to the
+--      workflow that calls the function\". So a loop whose per-trip work is a
+--      fixed pipeline is expressible as a revision; a loop whose trips must
+--      /branch/ on a receipt — drain or stop, approve or escalate — is still K
+--      unrolled rounds, each a @call_@ behind a 'Agentic.Workflow.decide' on
+--      the previous round's receipt, with @costSummary@ reporting min 1 round,
+--      max K, over K+1 paths. 'gate' below keeps the one-question amendment:
+--      its repair is one question, and nothing here was restructured when the
+--      grammar grew.
 --
 -- == There is no @mustPass@ combinator, and that is deliberate
 --
@@ -177,12 +192,22 @@ gate check repair fixer subject bound =
 
 -- | What a fixer is told, by default.
 --
--- /Source:/ the shared instruction of @commands\/fix-ci.md@,
--- @commands\/cleanup.md@ and @skills\/fix-all\/SKILL.md@, reduced to the part
--- that is about /this trip/. The standing constraints — no deferrals, upstream
--- fixes, the testing standard — are 'Workflows.Rubrics.Discipline''s and are
--- spliced by the caller, because a repair prompt that carried all of them every
--- trip would be paying for them once per trip.
+-- /Source:/ the shared instruction of the retired @commands\/fix-ci.md@ and
+-- @commands\/cleanup.md@ and of the deleted @skills\/fix-all\/SKILL.md@, whose
+-- current statement is @skills\/wiggum\/resources\/reviews.md@ rung 2 (\"Never
+-- weaken, skip, or delete tests, and never hardcode outputs to satisfy a
+-- check\"), reduced to the part that is about /this trip/. The standing
+-- constraints — no deferrals, upstream fixes, the testing standard — are
+-- 'Workflows.Rubrics.Discipline''s and are spliced by the caller, because a
+-- repair prompt that carried all of them every trip would be paying for them
+-- once per trip.
+--
+-- __Verdicts, for a reader holding @resources\/tests-and-verdicts.md@.__ A
+-- check here has three outcomes: exit 0 approves (that file's PASS), a nonzero
+-- exit objects with its first failing line (FAIL), and a command that is
+-- missing or outran its clock is a gap — the gate did not run (INCOMPLETE).
+-- SKIPPED and NO-COVERAGE have no representation: nothing here decides not to
+-- run a check, and an exit code cannot say which code the tests exercised.
 repairBrief :: Text
 repairBrief =
   [wft|

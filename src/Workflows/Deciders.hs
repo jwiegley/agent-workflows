@@ -62,6 +62,8 @@ module Workflows.Deciders
     headMatches,
     incompleteFanOut,
     treeDirty,
+    unmergedRemain,
+    somethingStaged,
     openPullRequest,
     observationsPending,
     auditIncomplete,
@@ -331,6 +333,36 @@ incompleteFanOut = (AnyLineStartsWith, ["INCOMPLETE:"])
 -- \"any output at all\" decidable with a prefix test.
 treeDirty :: (Decider, [Text])
 treeDirty = (AnyLineStartsWith, [" ", "M", "A", "D", "R", "C", "U", "?", "!"])
+
+-- | Anything at all in @git ls-files --unmerged@: a path is still in conflict.
+--
+-- /Source:/ @skills\/resolve\/SKILL.md@, whose subject is the conflicts in the
+-- tree and whose closing clause is \"use @git add@ to mark them resolved\" — a
+-- postcondition the skill states and never tests.
+--
+-- __The needle list is the index's mode alphabet, and it is exhaustive__, for
+-- 'treeDirty''s reason: @git ls-files --unmerged@ prints nothing when no path is
+-- in conflict and otherwise one @MODE OID STAGE\\tPATH@ line per entry, and the
+-- index records exactly these four modes — a regular file, an executable, a
+-- symbolic link and a submodule. See 'Workflows.Evidence.gitUnmerged'.
+unmergedRemain :: (Decider, [Text])
+unmergedRemain = (AnyLineStartsWith, ["100644", "100755", "120000", "160000"])
+
+-- | Anything at all in @git diff --cached --name-status@: something is staged
+-- against @HEAD@.
+--
+-- /Source:/ @skills\/resolve\/SKILL.md@'s \"leave the resolved files in the
+-- working tree after you use @git add@\". Over a tree whose conflicts are gone,
+-- a resolution that was added and __not committed__ is a difference between
+-- the index and @HEAD@; a turn that committed against the rule leaves none.
+--
+-- __The needles are @--name-status@'s status alphabet, and it is exhaustive__:
+-- every line the command writes begins with one of these nine letters (added,
+-- copied, deleted, modified, renamed, type-changed, unmerged, unknown, broken),
+-- so \"any output at all\" is a prefix test. See
+-- 'Workflows.Evidence.gitStagedNames'.
+somethingStaged :: (Decider, [Text])
+somethingStaged = (AnyLineStartsWith, ["A", "C", "D", "M", "R", "T", "U", "X", "B"])
 
 -- | An open pull request already mentions the issue.
 --

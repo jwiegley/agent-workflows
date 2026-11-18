@@ -394,6 +394,10 @@ with (`main` when empty). `tip` is this branch's tip *before* the run. `agents`
 is the routing table `resolveFn` is called with — which specialist resolves
 what.
 
+`resolve` is the same `resolveFn` on its own, for an operation you started
+yourself that stopped on a conflict; it takes `guidance` and `agents`, rewrites
+nothing, and commits nothing.
+
 ### `stack`
 
 <!-- wf:begin stack -->
@@ -521,6 +525,81 @@ wf run stack-rebase --scripted --input-arg trunk= --input-arg tip= \
   define, decided before the program exists — and never the shape of the run.
 
 <!-- wf:end stack-rebase -->
+
+### `resolve`
+
+<!-- wf:begin resolve -->
+
+`branch · 1 to 8 over 5 paths`
+
+`skills/resolve/SKILL.md` as a program: resolve the merge conflicts in the
+working tree, preserving the semantics of the incoming changes while
+maintaining the intent of the current work; `git add` the results; commit
+nothing. The skill states those three outcomes and checks none of them. Here
+each is a command's receipt read by a free test rather than by a model, and
+the report says which one failed.
+
+The run first lists the paths in conflict with `git ls-files --unmerged`. An
+empty list ends it at once, having asked no model and changed nothing. With
+conflicts, it reads them with `git diff`, calls the resolution doctrine the
+`stack` rows share, and gives one acting turn the doctrine and the conflicts
+to resolve and stage. Three receipts follow: a `git grep` for conflict
+markers, `git ls-files --unmerged` again, and `git diff --cached
+--name-status`. The report then names one of four outcomes — resolved and
+staged, markers remain, paths still unmerged, or nothing staged — and only
+the first is a success.
+
+**Inputs.**
+
+* `guidance` — the skill's arguments: what to preserve, or how to read the
+  two sides. Empty means none was given, and the doctrine is told so rather
+  than left to invent a preference.
+* `agents` — the routing table the shared doctrine is called with: which
+  specialist takes which conflict. Empty is not an empty table; it means
+  every conflict is resolved directly, and `wf plan resolve --raw` prints it.
+
+**Transport.** Unattended, with somewhere to write: an adapter of the run's
+own, and `--scratch "$PWD"`, because the resolving turn edits and stages
+files and the scratch directory is the only place an acting turn may write.
+Start it from the root of the checkout whose merge, rebase, cherry-pick or
+stash has stopped on a conflict.
+
+```sh
+wf run resolve --engine acp --adapter claude --require-pinned \
+   --scratch "$PWD" \
+   --input-arg guidance='keep the incoming validator and the rotation call' \
+   --input-arg agents='haskell-pro for .hs files'
+```
+
+**Rehearsal.** Both inputs named empty. The canned table reports one
+conflicted path, answers the marker sweep no, the second conflict list
+empty and the staged list with the resolved file, so the run walks the
+resolved-and-staged ending. Each other ending is one canned answer away.
+
+```sh
+wf run resolve --scripted --input-arg guidance= --input-arg agents=
+```
+
+**Caveats.**
+
+* "Do not commit" is an absence: no command in this row commits, continues
+  or advances the operation, and the resolving turn is told not to. It is
+  checked only as far as a receipt can check it — a turn that committed
+  leaves nothing staged, and that ending is reported as not resolved. A turn
+  that committed and then staged something else would pass.
+* A resolution identical to HEAD stages nothing against it, so it is
+  reported under the nothing-staged ending too. That outcome is almost
+  always the incoming side discarded, which is the failure the skill exists
+  to prevent; the report says to check which.
+* The marker sweep reads every tracked file, not only the paths that were in
+  conflict, because a command's arguments cannot come from an earlier
+  receipt. A repository that keeps conflict markers in a test fixture reports
+  markers on every run. A line of equals signs alone is not counted: it is a
+  Markdown and reStructuredText underline.
+* Finishing the operation — `git commit`, `git merge --continue`,
+  `git rebase --continue` — is the operator's step, after reading the report.
+
+<!-- wf:end resolve -->
 
 ## The confer family
 
@@ -2362,6 +2441,153 @@ Already authorized work requires no renewed permission.
 
 <!-- wf:end refocus -->
 
+## `autoresearch`
+
+<!-- wf:begin autoresearch -->
+
+`branch · 2 to 38 over 34 paths`
+
+`skills/autoresearch/SKILL.md` as a program: a baseline and two sequential
+experiments over ONE evaluation command, fixed for the whole run, with each
+candidate kept or reverted by gates rather than by a claim. The baseline, each
+evaluation and each recheck are the command's own exit codes; the recheck is
+a second run of the same command; scope is `git status` over everything
+outside the mutable paths, decided for nothing; and the one judgment -- is
+the gain real -- goes to a party that wrote no patch. A kept candidate is
+staged in the index; a reverted one is restored over the mutable paths only,
+its patch saved under `.autoresearch/`. Nothing is committed or pushed.
+
+**Inputs.**
+
+* `objective` -- the goal and the metric: the primary score, whether higher
+  or lower is better, the minimum meaningful improvement, the noise rule, and
+  any constraints. `--input-file objective=program.md` is the natural
+  spelling. Empty means no metric, and no gain can then be ruled real.
+* `evaluate` -- the evaluation command, split on whitespace and run without a
+  shell, so quoting, pipes and redirects mean nothing: a command that needs
+  them is a script you commit and name here. It must write its score to
+  `.autoresearch/score` (overwriting it) and exit 0 on success. Empty is
+  `false`, so the baseline fails and the run stops, saying why.
+* `mutable` -- the declared mutable paths, whitespace-separated, each tracked
+  by git. Everything else is protected. Empty stops the run before its
+  baseline.
+* `hypotheses` -- optional: hypotheses you want tried, in order.
+
+**Transport.** Unattended, with somewhere to write: an adapter of the run's
+own, and `--scratch "$PWD"`, because the experimenter edits your tree and
+every command runs in the scratch directory.
+
+```sh
+wf run autoresearch --engine acp --adapter claude --require-pinned --scratch "$PWD" \
+   --input-file objective=program.md --input-arg evaluate='python3 bench/score.py' \
+   --input-arg mutable='src/train.py' --input-arg hypotheses=
+```
+
+**Rehearsal.** Every input named empty, answered from the row's own table,
+consulting nobody and running no command; it walks two kept experiments:
+
+```sh
+wf run autoresearch --scripted --input-arg objective= --input-arg evaluate= \
+   --input-arg mutable= --input-arg hypotheses=
+```
+
+**Caveats.**
+
+* Two experiments is a design decision, not a setting: a third would move the
+  path count the gate pins. A longer campaign is several runs, and each is
+  priced again by `wf cost autoresearch` before its baseline. The price counts
+  consultations, not wall-clock: a long evaluation is one consultation.
+* Every command runs under the runner's two-minute command clock. An
+  evaluation that outruns it is a gap, not a failure, and the run abandons
+  where it stands. If that happens mid-experiment the candidate's edits are
+  still in the mutable paths: `git restore --worktree -- <paths>` and
+  `git clean -fdq -- <paths>` put back the verified best.
+* Start from a clean tree (only `.autoresearch/` may be untracked) or the run
+  stops before its baseline. The evaluation must write only to ignored paths
+  or under `.autoresearch/`: anything else it leaves is a change outside the
+  mutable paths, and rejects the next candidate.
+* The verified best lives in the index. A candidate that stages, commits or
+  stashes defeats the revert; the experimenter's brief forbids it, but no
+  command can prevent it.
+* Scope is what `git status` can see. Ignored files are invisible to it, and
+  a candidate that changes one is not detected.
+* A candidate rejected for scope ends the run: its edits outside the mutable
+  paths are left for you, because nothing here may touch them.
+* The judge is a different addressee on a different serving rung, but under
+  `--session` every question shares one pane; run it with `--engine acp` for
+  a judge that has not read the experimenter's turn.
+
+<!-- wf:end autoresearch -->
+
+## `system-baseline`
+
+<!-- wf:begin system-baseline -->
+
+`branch · 12 to 13 over 6 paths`
+
+The opening of `skills/system-analysis/SKILL.md` as a program: a machine's
+read-only baseline for battery drain, heat, fan noise, sluggishness, CPU or
+memory pressure. Fixed probes produce every receipt; a diagnosis separates
+measured symptoms from suspected causes under the skill's report contract;
+a second party on another serving model checks every number in it against
+the receipts; and the report comes back as the run's text result.
+
+**Inputs.**
+
+* `symptom` — what the operator noticed, in a phrase such as "battery
+  drains overnight" or "fans loud while idle", or an article's claimed
+  signature, which the diagnosis treats as a hypothesis. Empty is a general
+  baseline. It is read by the models only; no input reaches a command.
+
+**Transport.** ACP, on the macOS host being diagnosed: the probes are Apple's
+own binaries by absolute path (`/bin/date`, `/usr/bin/sw_vers`,
+`/usr/bin/pmset`, `/usr/sbin/sysctl`, `/usr/bin/memory_pressure`,
+`/usr/bin/top`) and run in this process, so the run must start on the machine
+in question. Every model question is pinned, so `--require-pinned` holds. ACP
+also gives the audit a conversation of its own; under one `--session` pane
+every question shares a conversation and the audit is not independent.
+
+```sh
+wf run system-baseline --engine acp --adapter claude --require-pinned \
+  --input-arg symptom='battery drains overnight'
+```
+
+**Rehearsal.** Synthetic fixtures answer every probe and model; no command
+runs, so this works on any platform. The canned triage asks for the longer
+sample and the canned audit approves, so it walks the extended arm.
+
+```sh
+wf run system-baseline --scripted --input-arg symptom=
+```
+
+**Caveats.**
+
+* **It cannot remediate.** The program contains no `act`: nothing can be
+  quit, killed, restarted, disabled, reconfigured or written, and every
+  permission a model asks for mid-turn is refused. The skill's "obtain
+  authorization before remediation" is that absence. The report's Next test
+  names the consent a next step needs; taking it is a separate, authorized
+  run. No file is written.
+* **It is the skill's steps 1 and 2 only.** It does not follow a specific
+  PID: `ps -p` and `sample` need an argv built from a model's answer, which
+  this tree forbids. It does not parse logs or sleep traces, and it does not
+  read sleep assertions or battery health: `log show`, `pmset -g log`,
+  `pmset -g assertions`, `system_profiler` and `ioreg` must pass through an
+  allowlisting parser the skill describes and this tree lacks. Those are
+  reported as unmeasured. Steps 3 to 5 stay with the skill.
+* **macOS only, live.** Elsewhere the first absolute path that does not exist
+  is a transport gap and the run ends without a report. On a Mac without a
+  battery the power-source receipt shows AC only.
+* The longer sample is taken only when a triage reading judges that a
+  candidate persists. The probes take about ten seconds and the longer
+  sample about seventy more; the run's own terminal and agent appear in
+  both.
+* The receipts — process names, power settings, memory figures — are sent to
+  the three serving models that read them, the audit's among them. No
+  process arguments, environments or serials are collected.
+
+<!-- wf:end system-baseline -->
+
 ## `wiggum` and `wiggum-duet`
 
 The autonomous continuation loop: two work rounds, one checkpoint audit, and a
@@ -2629,8 +2855,8 @@ wf run hello-world --scripted --input-arg language=
 | --- | --- | --- |
 | **Refuses a one-session engine** | `wiggum`; `wiggum-duet` when the judge shares a backend with any work pin, or takes the default | verification comes from a separate evaluator, and one shared pane means the judge has read the work. Both refuse before spending anything |
 | **Wants a watched pane** | `commit`, `commit-bankruptcy`; `partner-reviewer` (a pane that is *not* the work's); `partner-cleanup` (the work's own, because it edits); `account-halt`, `expense`, `qanda`, `service-install`, `service-remove` | a person's question is not a real gate when unattended — `--scripted` answers a flag *yes* and an unwatched run reaches nobody. The commit family is watched for a different reason: it is decomposing your tree |
-| **Wants `--scratch "$PWD"` under acp** | every row that edits: `green-ci`, `stack`, `stack-rebase`, `issue`, `dead-code`, `comments`, `productize`, `nix-*`, `prose-proofread`, `prose-transcript`, `partner-cleanup`, `wiggum` — and any other row whose written report you mean to keep | the scratch directory is the only place an act may write, and without the flag it is a fresh temporary one |
-| **Fine anywhere** | `review-heavy`, `fess`, the confer family, the other two account rows, `prose-smooth`, `denote`, the translate family, `nodered`, `teams`, `hello`, `hello-world` | they consult without editing your tree, and some write one report. The transport still changes what a report *means* — see `fess` and `confer` — but no ending is unreachable |
+| **Wants `--scratch "$PWD"` under acp** | every row that edits: `green-ci`, `stack`, `stack-rebase`, `resolve`, `issue`, `autoresearch`, `dead-code`, `comments`, `productize`, `nix-*`, `prose-proofread`, `prose-transcript`, `partner-cleanup`, `wiggum`, and `translate-en`, which writes its bundle there — and any other row whose written report you mean to keep | the scratch directory is the only place an act may write, and without the flag it is a fresh temporary one |
+| **Fine anywhere** | `review-heavy`, `fess`, the confer family, the other two account rows, `prose-smooth`, `denote`, `translate`, `translate-es`, `nodered`, `teams`, `system-baseline`, `hello`, `hello-world` | they consult without editing your tree, and some write one report. The transport still changes what a report *means* — see `fess` and `confer` — but no ending is unreachable |
 
 ## Building and installing it
 

@@ -52,6 +52,7 @@ import Workflows.Account
     accountProgram,
     accountScript,
   )
+import Workflows.Autoresearch (autoresearchDoc, autoresearchHelp, autoresearchProgram, autoresearchScript)
 import Workflows.Fess (fessAudit, fessDoc, fessHelp, fessScript)
 import Workflows.CommentAudit (commentsDoc, commentsHelp, commentsProgram, commentsScript)
 import Workflows.Confer
@@ -75,6 +76,7 @@ import Workflows.Git.Commit
     commitRungName,
     commitScript,
   )
+import Workflows.Git.Resolve (resolveDoc, resolveHelp, resolveProgram, resolveScript)
 import Workflows.Git.Stack
   ( StackRung (Rebase, Restack),
     stackDoc,
@@ -130,6 +132,7 @@ import Workflows.Service
     serviceProgram,
     serviceScript,
   )
+import Workflows.SystemBaseline (systemBaselineDoc, systemBaselineHelp, systemBaselineProgram, systemBaselineScript)
 import Workflows.Taskmaster
   ( taskmasterDoc,
     taskmasterHelp,
@@ -228,6 +231,23 @@ registry =
           -- the one row in the table whose paths, database, config-node ids and
           -- entity families are one machine's.
           ("nodered", row (Needs noderedProgram) noderedDoc noderedHelp noderedScript),
+          -- The standalone conflict resolution (`skills/resolve/SKILL.md`): the
+          -- `resolveFn` doctrine the git family and both wiggums call, now with
+          -- a row of its own for the case none of them reaches -- an operation
+          -- the operator started that stopped on a conflict. Its three
+          -- outcomes are receipts read by free deciders.
+          ("resolve", row (Needs resolveProgram) resolveDoc resolveHelp resolveScript),
+          -- Controlled experiments ("Workflows.Autoresearch"): a baseline and two
+          -- keep-or-revert experiments over one operator-named evaluation
+          -- command. It is the one row whose argv names an operator's program
+          -- (`Workflows.Evidence.operatorCommand`), and its experiment count is
+          -- its shape: a longer campaign is several runs, each priced here.
+          ("autoresearch", row (Needs autoresearchProgram) autoresearchDoc autoresearchHelp autoresearchScript),
+          -- A machine's read-only baseline (`skills/system-analysis/SKILL.md`,
+          -- steps 1-2). Like `query`, it contains no `act` at all -- here not
+          -- even a report: the result is typed text -- so "obtain authorization
+          -- before remediation" is a step this row cannot reach.
+          ("system-baseline", row (Needs systemBaselineProgram) systemBaselineDoc systemBaselineHelp systemBaselineScript),
           -- A production evidence workflow rather than a language fixture. It sits
           -- in this second registry because it composes existing agent-cat seams
           -- without adding a semantic or transport primitive to agent-cat itself.

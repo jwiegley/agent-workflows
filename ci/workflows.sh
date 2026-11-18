@@ -168,6 +168,24 @@ inputsFor() {
       ins=(--input-arg request= --input-arg flow= --input-arg node= --input-arg scripts= --input-arg references=)
       ;;
     taskmaster) ins=(--input-arg evidence=) ;;
+    # The standalone resolution. Neither input shapes the program: `agents=`
+    # empty is "resolve every conflict directly" and `guidance=` empty is the
+    # sentence an absent guidance earns, both defines decided in Haskell.
+    resolve) ins=(--input-arg guidance= --input-arg agents=) ;;
+    # Controlled experiments. None of the four shapes a roster, and each empty
+    # one is read in Haskell: `objective=` empty is the sentence a run with no
+    # metric earns (no gain can be ruled real), `evaluate=` empty is the argv
+    # `false` (the baseline fails and the run stops, saying why), `mutable=`
+    # empty is a path no repository tracks (the run stops before its
+    # baseline), and `hypotheses=` empty means the hypothesis party forms its
+    # own. `--scripted` runs no command, so this gate rehearses the loop.
+    autoresearch)
+      ins=(--input-arg objective= --input-arg evaluate= --input-arg mutable= --input-arg hypotheses=)
+      ;;
+    # `symptom=` empty is a general baseline, said in words by `symptomOf`, so
+    # `wf plan system-baseline --raw` prints what the diagnosis is told. It
+    # shapes no roster and reaches no argv: the nine probes are constants.
+    system-baseline) ins=(--input-arg symptom=) ;;
     # The top of the loop. NONE of its four inputs shapes a roster, so WR-1 has
     # nothing to say here and every empty one is given a meaning in Haskell
     # instead: `base=` empty is `main` (an argv), `observations=` empty is
@@ -220,7 +238,7 @@ pin() {
 # into a document, one report call: no branch and no loop, so its price is exact
 # and the ceiling is the price.
 #
-# SIXTEEN of the forty-two rows price exactly — minFold equals maxFold,
+# SIXTEEN of the forty-five rows price exactly — minFold equals maxFold,
 # `wf cost` answers with a number and not a range — and they are `hello`,
 # `hello-world`, `fess`, `confer`, `confer-bare`, `debate`, `second-opinion`,
 # `teams`, `account-halt`, `account-sitrep`, `account-report`,
@@ -511,6 +529,54 @@ pin nodered             branch        4      17
 # ceiling of 22. `--scripted` proves the Program shape but executes no command;
 # `ci/taskmaster.sh` separately runs every schema gate, one repair and exhaustion.
 pin taskmaster           branch       46      22
+
+# The standalone resolution (`Workflows.Git.Resolve`), `skills/resolve` as a
+# row: the same `resolveFn` both rungs above call, for an operation the
+# operator started and that stopped on a conflict. Five paths, and the 1 is the
+# number to read first: `git ls-files --unmerged` empty, read by a free decider,
+# ends the run having asked no model. The other four paths all cost 8 — the
+# conflict list, the conflict diff, the doctrine, the resolving act, the marker
+# sweep, the second conflict list, the staged list and the report — because all
+# three closing receipts are taken before the first branch. A sixth path would
+# be a fifth way to end, which is a design decision.
+pin resolve             branch        5       8
+
+# Controlled experiments (`Workflows.Autoresearch`). Three precondition endings
+# -- a dirty tree, an untracked mutable path, a red baseline (which is also
+# where an empty `evaluate=` ends, since empty is `false`) -- then experiment
+# one's six endings. A scope rejection closes the run; the other five (failed,
+# recheck failed, kept, reverted, inconclusive) each enter experiment two, whose
+# six endings all close it: 3 + 1 + 5 x 6 = 34 paths. The ceiling is the
+# longest path: eight consultations before the first candidate (clean-start
+# receipt, tracked flag, output directory, score reset, baseline, revision,
+# baseline score, protocol), fourteen in experiment one's reverting arms
+# (hypothesis, change, reset, scope, evaluation, score, recheck, score, judge,
+# join, saved patch, restore, clean, record) and sixteen in experiment two's
+# (the same thirteen, then the close's staged diff, tree and package):
+# 8 + 14 + 16 = 38. The floor, 2, is the dirty tree. Most of those
+# consultations are commands, not models. Two experiments is the design: a
+# third would multiply the continuing arms by six again.
+#   fold distribution: 2, 3, 6, 18, 27, 28, 29, 30 (x3), 31 (x2), 32 (x3),
+#                      33 (x6), 34, 35 (x4), 36 (x4), 38 (x4)
+pin autoresearch        branch       34      38
+
+# A machine's read-only baseline (`Workflows.SystemBaseline`), from
+# `skills/system-analysis/SKILL.md` steps 1-2. It contains no `act` at all, so
+# `wf plan system-baseline --raw` is the evidence that it cannot remediate.
+#
+# The arithmetic. Seven low-volume probe receipts in one panel, the CPU sample,
+# and the triage reading make nine on every path; the free decider over the
+# triage's last line costs nothing and splits the program in two, and only the
+# EXTEND arm takes the longer `top` sample (+1). Each arm then asks the
+# diagnosis and the sourcing audit (+2), and the audit's verdict splits it three
+# ways, each ending in one writer question through `baselineReportFn` (+1):
+#
+#   short arm      7 + 1 + 1     + 2 + 1 = 12   (x3 endings)
+#   extended arm   7 + 1 + 1 + 1 + 2 + 1 = 13   (x3 endings)
+#
+# so 2 x 3 = 6 paths and a ceiling of 13. A probe added to the panel moves both
+# folds by one, which is a Tuesday; a fourth ending is a design decision.
+pin system-baseline     branch        6      13
 
 # ---------------------------------------------------------------------------
 # Wave 5's last row — the top of the loop (`doc/design.md` §8)
@@ -918,7 +984,7 @@ helpCheck() {
   # a claim about forty-one other rows, nothing in the header can check it,
   # and re-pricing any one of them falsifies it silently. That is a hand-copied
   # price with the digits left out, so it is banned where the digits are.
-  grep -qiE '(cheapest|costliest|priciest|dearest|most expensive)[^.]*(in the (toolbox|table)|of the (forty-one|forty-two|seventy-two|seventy-three|seventy-four|rows)|of any (row|workflow)|registered row)' "$body" \
+  grep -qiE '(cheapest|costliest|priciest|dearest|most expensive)[^.]*(in the (toolbox|table)|of the (forty-one|forty-two|forty-five|forty-six|seventy-two|seventy-three|seventy-four|rows)|of any (row|workflow)|registered row)' "$body" \
     && bad "$n" "the page's prose" "no rank in the price order" "a superlative across the table"
   grep -qiE "(toolbox|table)'s [a-z]* ?(cheapest|costliest|priciest|dearest|most expensive)" "$body" \
     && bad "$n" "the page's prose" "no rank in the price order" "a superlative across the table"

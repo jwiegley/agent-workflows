@@ -89,6 +89,7 @@ library
 
     -- the programs, and the index
     Workflows.Account
+    Workflows.Autoresearch
     Workflows.Fess
     Workflows.CommentAudit
     Workflows.Confer
@@ -98,6 +99,7 @@ library
     Workflows.ExpenseReport
     Workflows.Fix.Green
     Workflows.Git.Commit
+    Workflows.Git.Resolve
     Workflows.Git.Stack
     Workflows.Hello
     Workflows.HelloWorld
@@ -112,6 +114,7 @@ library
     Workflows.Registry
     Workflows.Review.Heavy
     Workflows.Service
+    Workflows.SystemBaseline
     Workflows.Teams
     Workflows.Taskmaster
     Workflows.Translate

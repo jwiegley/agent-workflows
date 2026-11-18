@@ -56,6 +56,9 @@ module Workflows.Evidence
     gitShowCommit,
     gitPushLease,
     gitCommitYears,
+    gitUnmerged,
+    gitConflictMarkers,
+    gitStagedNames,
 
     -- * GitHub
     ghPrChecks,
@@ -103,8 +106,31 @@ module Workflows.Evidence
     mdFilesIn,
     filePresent,
 
+    -- * The experiment an operator authors
+    operatorCommand,
+    scoreTaken,
+    collate,
+    makeDirectory,
+    gitStatusOutside,
+    gitTracked,
+    gitStagePaths,
+    gitRestorePaths,
+    gitCleanPaths,
+    gitDiffSaved,
+
     -- * The clock
     utcNow,
+
+    -- * The machine's own baseline (macOS)
+    localNow,
+    swVers,
+    pmsetBatt,
+    pmsetCustom,
+    pmsetTherm,
+    sysctlBaseline,
+    memoryPressure,
+    topSample,
+    topExtended,
 
     -- * The gates
     nixFlakeCheck,
@@ -132,6 +158,124 @@ import qualified Data.Text as T
 -- | UTC clock receipt for @skills/refocus/SKILL.md@'s hourly checkpoints.
 utcNow :: Party 'IsTool
 utcNow = tool "utc-now" `running` ("date", ["-u", "+%Y-%m-%dT%H:%M:%SZ"])
+
+-- ---------------------------------------------------------------------------
+-- The machine's own baseline (macOS)
+-- ---------------------------------------------------------------------------
+
+-- $baseline
+--
+-- /Source:/ @skills\/system-analysis\/SKILL.md@ steps 1 and 2 (\"Establish the
+-- question and environment\", \"Take the cheapest useful baseline\") and
+-- @skills\/system-analysis\/references\/macos.md@'s @## Baseline@ and
+-- @## CPU, process identity, and memory@ blocks, whose commands these are,
+-- character for character. "Workflows.SystemBaseline" is their one caller.
+--
+-- __Every path is absolute, and that is the reference's own lesson.__ It says
+-- \"Prefer Apple-shipped diagnostic binaries: Nix-built @ps@ and @top@ may lack
+-- the entitlements needed for complete metrics. During the recorded
+-- investigation, Nix @ps@ reported @requires entitlement@ and Nix @top@
+-- rejected @mem@; Apple's @\/bin\/ps@ and @\/usr\/bin\/top@ worked.\" A bare
+-- @top@ resolves on the run's @PATH@, which on a Nix-managed host is the
+-- binary that failed; @\/usr\/bin\/top@ cannot.
+--
+-- __Nine argv, none taking an argument, none writing, none needing @sudo@.__
+-- Each is a constant: no input, no answer and no earlier receipt reaches any of
+-- them, so the read-only claim is one screen of this module. What the skill
+-- asks for and is __not__ here, and why, is in "Workflows.SystemBaseline"'s
+-- header: every probe it says must pass through an allowlisting parser
+-- (@pmset -g assertions@, @system_profiler@, @ioreg@, @log show@, @sample@) and
+-- every probe that follows a PID chosen from an answer (@ps -p@, @sample@).
+
+-- | @\/bin\/date \'+%Y-%m-%d %H:%M:%S %z\'@ — the local time, with its offset.
+--
+-- /Source:/ @references\/macos.md@ @## Baseline@, first line, for step 1's
+-- \"Record local timestamp and timezone\". Not 'utcNow': the skill asks for the
+-- zone, because the sleep history a later investigation reads is local.
+localNow :: Party 'IsTool
+localNow = tool "local-now" `running` ("/bin/date", ["+%Y-%m-%d %H:%M:%S %z"])
+
+-- | @\/usr\/bin\/sw_vers@ — product name, version and build.
+--
+-- /Source:/ @references\/macos.md@ @## Baseline@, for step 1's \"OS
+-- version\/build\".
+swVers :: Party 'IsTool
+swVers = tool "sw-vers" `running` ("/usr/bin/sw_vers", [])
+
+-- | @\/usr\/bin\/pmset -g batt@ — the power source and, where there is a
+-- battery, its charge and state.
+--
+-- /Source:/ @references\/macos.md@ @## Baseline@, for step 1's \"power
+-- source\" and step 2's \"power\/health state\". The reference's reading rule
+-- travels with it into the diagnosis brief: \"Record AC versus battery
+-- explicitly.\"
+pmsetBatt :: Party 'IsTool
+pmsetBatt = tool "pmset-batt" `running` ("/usr/bin/pmset", ["-g", "batt"])
+
+-- | @\/usr\/bin\/pmset -g custom@ — the power settings, per source.
+--
+-- /Source:/ @references\/macos.md@ @## Baseline@; its later sentence \"Check
+-- whether network wake and sleep policies differ on AC and battery\" is what
+-- this receipt is read for.
+pmsetCustom :: Party 'IsTool
+pmsetCustom = tool "pmset-custom" `running` ("/usr/bin/pmset", ["-g", "custom"])
+
+-- | @\/usr\/bin\/pmset -g therm@ — recorded thermal and performance warnings.
+--
+-- /Source:/ @references\/macos.md@ @## Baseline@, for step 2's \"thermal
+-- indications\" — with the reference's limit beside it: \"An absence of
+-- recorded thermal warnings is not a temperature measurement or proof that the
+-- machine is cool.\"
+pmsetTherm :: Party 'IsTool
+pmsetTherm = tool "pmset-therm" `running` ("/usr/bin/pmset", ["-g", "therm"])
+
+-- | @\/usr\/sbin\/sysctl kern.boottime hw.logicalcpu vm.swapusage@ — uptime's
+-- anchor, the logical CPU count, and cumulative swap.
+--
+-- /Source:/ @references\/macos.md@ @## Baseline@, for step 1's \"uptime\". The
+-- CPU count is what makes a per-process percentage readable (\"Treat 100%
+-- process CPU as approximately one logical CPU's full utilization\").
+sysctlBaseline :: Party 'IsTool
+sysctlBaseline =
+  tool "sysctl-baseline"
+    `running` ("/usr/sbin/sysctl", ["kern.boottime", "hw.logicalcpu", "vm.swapusage"])
+
+-- | @\/usr\/bin\/memory_pressure -Q@ — the system-wide free-memory percentage.
+--
+-- /Source:/ @references\/macos.md@ @## Baseline@, for step 2's \"memory
+-- pressure\" — read under its own rule: \"Do not infer memory exhaustion from
+-- low free RAM alone.\"
+memoryPressure :: Party 'IsTool
+memoryPressure = tool "memory-pressure" `running` ("/usr/bin/memory_pressure", ["-Q"])
+
+-- | @\/usr\/bin\/top -l 3 -s 5 -n 25 -o cpu -stats pid,command,cpu,power,mem,time@
+-- — three samples five seconds apart, the top twenty-five by CPU.
+--
+-- /Source:/ @references\/macos.md@ @## CPU, process identity, and memory@,
+-- \"Take an initial repeated sample\", and step 2's \"Take repeated samples.
+-- Discard initialization samples whose counters have no measurement interval.\"
+-- The first of the three is that initialization sample, which is why there are
+-- three: two remain with an interval behind them. Executable names and PIDs
+-- only — @command@ is @top@'s truncated name column, not the argument vector the
+-- skill's safety boundary forbids dumping.
+topSample :: Party 'IsTool
+topSample =
+  tool "top-sample"
+    `running` ("/usr/bin/top", ["-l", "3", "-s", "5", "-n", "25", "-o", "cpu", "-stats", "pid,command,cpu,power,mem,time"])
+
+-- | @\/usr\/bin\/top -l 7 -s 10 -n 25 -o cpu -stats pid,command,cpu,power,mem,time@
+-- — the extension: seven samples ten seconds apart.
+--
+-- /Source:/ @references\/macos.md@, the second line of the same block: \"then
+-- extend only if an anomaly persists … The longer command supplies six
+-- subsequent intervals of roughly ten seconds each\"; and step 2's \"If a
+-- candidate persists, extend to about a minute rather than drawing a conclusion
+-- from a spike.\" About seventy seconds of wall clock, inside "Agentic.Shell"'s
+-- two-minute command clock.
+topExtended :: Party 'IsTool
+topExtended =
+  tool "top-extended"
+    `running` ("/usr/bin/top", ["-l", "7", "-s", "10", "-n", "25", "-o", "cpu", "-stats", "pid,command,cpu,power,mem,time"])
 
 -- ---------------------------------------------------------------------------
 -- Git
@@ -245,6 +389,74 @@ gitCommitYears :: Party 'IsTool
 gitCommitYears =
   tool "git-years"
     `running` ("git", ["log", "--reverse", "--date=format:%Y", "--format=%ad"])
+
+-- | @git ls-files --unmerged@ — every index entry still in conflict, one
+-- @MODE OID STAGE\\tPATH@ line each, and nothing at all when none is.
+--
+-- /Source:/ @skills\/resolve\/SKILL.md@, whose subject is \"the merge
+-- conflicts in the current working tree\" and whose closing clause is \"use
+-- @git add@ to mark them resolved\". Both are facts about the index, and this
+-- is the index's own listing of them: a path is in conflict exactly while it
+-- has entries at stages 1–3, and @git add@ is what collapses them to stage 0.
+--
+-- Safe to ask at @text@: it exits @0@ inside a repository whether or not
+-- anything is listed, and nonzero outside one — so a run started somewhere
+-- that is not a checkout ends saying so before anything is asked of a model.
+-- See 'Workflows.Deciders.unmergedRemain'.
+gitUnmerged :: Party 'IsTool
+gitUnmerged = tool "git-unmerged" `running` ("git", ["ls-files", "--unmerged"])
+
+-- | @git grep -n -I -E '^(\<{7}|>{7}|[|]{7})( |$)'@ — did a conflict marker
+-- survive the resolution?
+--
+-- /Source:/ @skills\/resolve\/SKILL.md@'s \"resolve the merge conflicts\",
+-- whose first postcondition is that no conflict block is left behind, and
+-- @'Workflows.Deciders.noConflictMarkers'@, which spells the same three
+-- markers for a receipt already in hand.
+--
+-- __Asked as a flag__, for the @$sweeps@ note's reason: @git grep@ exits @1@
+-- for \"no match\", which is the /good/ outcome here, and a @text@ ask on a
+-- nonzero exit abandons the run. The answer is @yes@ when a marker is still
+-- there.
+--
+-- __Why not 'gitDiffCheck'.__ @git diff --check@ compares the working tree
+-- with the __index__, so once a resolution is @git add@ed — which is what the
+-- skill asks for — a marker that was staged with it is invisible to it; and it
+-- objects to trailing whitespace as well, so a resolution that kept either
+-- side's whitespace verbatim would read as a leftover conflict. Its
+-- @--cached@ form has the second defect against @HEAD@. This argv reads the
+-- tracked files themselves and matches markers only.
+--
+-- The pattern is the three markers @git@ writes at column one — ours, the
+-- diff3 base, theirs — each followed by a space or the end of the line. A
+-- line of @=======@ alone is deliberately absent: it is a legitimate Markdown
+-- and reStructuredText underline, and a sweep that fired on every document
+-- with a heading would be a sweep nobody reads. @[|]@ rather than an escaped
+-- bar, because an escaped bar is alternation in GNU's extended syntax. @-I@
+-- skips binary files, whose bytes are not text a marker could be in.
+gitConflictMarkers :: Party 'IsTool
+gitConflictMarkers =
+  tool "git-conflict-markers"
+    `running` ("git", ["grep", "-n", "-I", "-E", "^(<{7}|>{7}|[|]{7})( |$)"])
+
+-- | @git diff --cached --name-status@ — what is staged against @HEAD@, one
+-- @STATUS\\tPATH@ line per path, and nothing at all when nothing is.
+--
+-- /Source:/ @skills\/resolve\/SKILL.md@'s closing sentence: \"Do not commit
+-- your work when you're done, just leave the resolved files in the working
+-- tree after you use @git add@ to mark them resolved.\" A resolution that was
+-- added and not committed is a difference between the index and @HEAD@, and
+-- this is that difference, listed.
+--
+-- __A receipt and not @--quiet@'s exit code__, though @--quiet@ answers the
+-- same yes\/no: the listing is the evidence the report quotes, and
+-- @--name-status@ gives every line a first column from a fixed alphabet,
+-- which is what lets a free decider read \"anything at all\". It exits @0@
+-- either way, so it is safe at @text@. See
+-- 'Workflows.Deciders.somethingStaged'.
+gitStagedNames :: Party 'IsTool
+gitStagedNames =
+  tool "git-staged-names" `running` ("git", ["diff", "--cached", "--name-status"])
 
 -- ---------------------------------------------------------------------------
 -- GitHub
@@ -708,6 +920,205 @@ mdFilesIn dir =
 -- undecidable.
 filePresent :: Text -> Party 'IsTool
 filePresent path = tool "file-present" `running` ("test", ["-f", path])
+
+-- ---------------------------------------------------------------------------
+-- The experiment an operator authors
+-- ---------------------------------------------------------------------------
+
+-- $experiment
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@, whose fixed protocol names an
+-- \"evaluation command: the exact command, data, settings, and metric
+-- extraction method\", \"mutable files: the small, reviewable set of paths that
+-- may change\" and \"outputs: an approved directory … separate from files
+-- reverted between experiments\". Ten argv, every one built in Haskell from the
+-- run's inputs or from a literal in "Workflows.Autoresearch", before the
+-- 'Agentic.Builder.Program' exists — so @wf plan autoresearch --raw@ prints each
+-- of them, and a command that changed is a program that changed.
+--
+-- __Six of them write, and each write is bounded by its argv.__ The
+-- restore, the clean and the stage take the operator's declared mutable paths
+-- as their whole pathspec after @--@, so none of them can reach a path outside
+-- that set; 'makeDirectory', 'scoreTaken' and 'gitDiffSaved' write only under
+-- the run's own output directory. None of the ten is an @rm@, a @reset@, a
+-- branch @checkout@, a commit or a push: the skill's \"never reset or switch
+-- the user's working tree … or rewrite history to discard an experiment\" is
+-- an absence, not a rule.
+
+-- | __The evaluation command, as the operator typed it: the one argv in this
+-- tree whose program name is a program input.__
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@, @## Inputs and fixed protocol@:
+-- \"Evaluation command: the exact command, data, settings, and metric
+-- extraction method\", which the skill calls \"the human's experiment contract\"
+-- and requires to be \"fixed for all comparisons\".
+--
+-- __This is a widening of this module, and it is stated here so it can be
+-- reviewed as one.__ Every other argv above names its program in this file; the
+-- nearest precedents ('commentsInventory', 'nixosBuild') let an input name a
+-- /script/ or a /subcommand/ under a program this file chose. Here the operator
+-- chooses the program too, because what decides an experiment is the
+-- repository's own evaluator and nothing this tree could name in advance.
+--
+-- __Why it is acceptable: the argv is operator-authored and can never be
+-- model-authored.__ The text arrives through @--input-arg@ or @--input-file@,
+-- typed by the person invoking the run, and is split here — on whitespace, in
+-- ordinary Haskell, before the 'Agentic.Builder.Program' exists. No receipt and
+-- no answer can reach it: an argv is part of the printed program and a handle
+-- never becomes one, so the experimenting model can change what the evaluation
+-- /measures/ only by editing a mutable file, which is the experiment, and never
+-- what is /run/. There is no shell: "Agentic.Shell" runs @proc@, so quoting,
+-- pipes, redirects and @$VAR@ mean nothing — a command that needs them is a
+-- script the operator commits and names here. The words of the question reach
+-- the command's standard input as data, exactly as everywhere else in this
+-- module. And the read-only rule is unchanged: a program an operator names is
+-- not a party this module aims, as an operator's path in 'fileContents' is not.
+--
+-- __Total on @\"\"@ (house rule 6).__ An empty command is @false@: a fixed,
+-- harmless argv that exits 1, so the run's baseline gate fails for a reason
+-- the world gives rather than an evaluation being invented, and nothing after the
+-- baseline is reached. @true@ was considered and refused: it would pass the
+-- baseline and let a run compare candidates against no evaluator at all, which
+-- is the one thing the skill says to stop for (\"if the project lacks a usable
+-- evaluator or repeatable score, stop and resolve that setup first\").
+operatorCommand :: Text -> Party 'IsTool
+operatorCommand t = case T.words t of
+  [] -> tool "evaluate" `running` ("false", [])
+  (cmd : args) -> tool "evaluate" `running` (cmd, args)
+
+-- | @awk PROGRAM PATH@ — the question's words, then the score file's bytes, and
+-- then the file overwritten with @SCORE NOT WRITTEN@; exit 0 whether or not the
+-- file was there.
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@, @## Experiment loop@ step 6:
+-- \"parse the real metric from saved output. A missing, non-finite, or otherwise
+-- invalid score is a failed run, never an improvement.\"
+--
+-- __Why a score is read from a file and not from the evaluation's own output.__
+-- An evaluation is a gate, asked as a __flag__ so that its exit code decides;
+-- a flag carries no output. Asked at __text__ instead, a nonzero exit abandons
+-- the run (the answer table in "Agentic.Shell") and leaves a failed candidate's
+-- edits standing, unreverted — the outcome the skill most wants avoided. So the
+-- evaluation writes its score to a file and this reads it.
+--
+-- __Why @awk@ and not @cat@.__ @cat@ of a missing file exits nonzero, and at
+-- text that is the same abandoned run. This never fails: @getline@ from a file
+-- that is not there reads nothing. A missing score therefore reaches the judge
+-- as an absence, which its brief rules a failed run.
+--
+-- __Why the words come first.__ The receipt is the evidence so far followed by
+-- the new score, so one bind carries both — which is what lets the experiment
+-- block in "Workflows.Autoresearch" thread a single handle from the baseline to
+-- the judge. Every byte in it is the world's: the words are earlier receipts
+-- spliced by the program, and the score is the file.
+--
+-- __Why the file is overwritten after it is read.__ A score the evaluation did
+-- not write must not be read as one it did. Once read, the file holds the marker
+-- until the next evaluation overwrites it, so a stale score from the previous
+-- run, or one the experimenting turn wrote by hand, cannot be read as this run's.
+-- Its one caller passes the run's own path (@.autoresearch\/score@), fixed in
+-- Haskell, so the one file this argv writes is a file the run owns.
+scoreTaken :: Text -> Party 'IsTool
+scoreTaken path = tool "score" `running` ("awk", [readThenMark, path])
+  where
+    readThenMark =
+      "BEGIN { while ((getline line < \"/dev/stdin\") > 0) print line; "
+        <> "while ((getline line < ARGV[1]) > 0) print line; close(ARGV[1]); "
+        <> "print \"SCORE NOT WRITTEN\" > ARGV[1]; exit 0 }"
+
+-- | @cat@ with no arguments — the question's words, echoed: two receipts bound
+-- as one.
+--
+-- A program has no free way to join two handles into one: a splice puts them
+-- into a /question/, and only an answer is bound. This is the answer that adds
+-- nothing. The words are spliced receipts and @cat@ returns them byte for byte,
+-- so the joined handle is exactly as world-authored as its parts. One tool
+-- question each time, priced like any other, and no model.
+collate :: Party 'IsTool
+collate = tool "collate" `running` ("cat", [])
+
+-- | @mkdir -p DIR@ — the run's output directory, before anything writes into it.
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@'s \"Outputs: an approved directory
+-- for logs, results, patches, and reproduction instructions, separate from files
+-- reverted between experiments\". 'gitDiffSaved' and 'scoreTaken' write into it
+-- and neither creates a directory, so it exists first.
+makeDirectory :: Text -> Party 'IsTool
+makeDirectory dir = tool "make-directory" `running` ("mkdir", ["-p", dir])
+
+-- | @git status --porcelain --untracked-files=all -- . ':(exclude)P'…@ — every
+-- change __outside__ the given paths, as bytes; nothing at all when there is
+-- none.
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@'s Scope gate: \"only approved
+-- mutable files changed; protected files and protocol remain intact\".
+--
+-- Read by 'Workflows.Deciders.treeDirty', whose needles are the porcelain
+-- format's whole alphabet, so \"anything outside the declared set changed\" is
+-- decided for nothing. @--untracked-files=all@ lists each new file rather than
+-- its directory, so an excluded directory cannot hide a new file beside it.
+-- Ignored files are invisible to @git status@ and therefore to this receipt;
+-- "Workflows.Autoresearch"' help says so.
+gitStatusOutside :: [Text] -> Party 'IsTool
+gitStatusOutside ps =
+  tool "git-status-outside"
+    `running` ( "git",
+                ["status", "--porcelain", "--untracked-files=all", "--", "."]
+                  <> map (":(exclude)" <>) ps
+              )
+
+-- | @git ls-files --error-unmatch -- P…@ — exits nonzero unless every path
+-- matches a tracked file. Asked as a flag.
+--
+-- The restore below takes the same pathspec, and @git restore@ refuses a path
+-- the index does not know — which, at a receipt, would abandon the run with a
+-- candidate's edits still standing. So the paths are proved restorable before
+-- the baseline, where refusing costs nothing.
+gitTracked :: [Text] -> Party 'IsTool
+gitTracked ps = tool "git-tracked" `running` ("git", ["ls-files", "--error-unmatch", "--"] <> ps)
+
+-- | @git add -A -- P…@ — a kept candidate becomes the verified best, in the
+-- index.
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@ step 9: \"Keep an accepted
+-- candidate as the new best\", and @## Isolation and permissions@, which asks
+-- for \"a recoverable patch against the identified starting version\" and
+-- forbids rewriting history. The index is that patch: @git diff --cached@ shows
+-- it, and nothing is committed.
+gitStagePaths :: [Text] -> Party 'IsTool
+gitStagePaths ps = tool "git-stage-paths" `running` ("git", ["add", "-A", "--"] <> ps)
+
+-- | @git restore --worktree -- P…@ — the declared paths put back to the
+-- verified best, which is the index.
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@ step 9: \"remove only that
+-- candidate's changes and restore the previous verified best\". The source is
+-- the index and not @HEAD@, so a kept experiment survives the revert of the
+-- next one.
+gitRestorePaths :: [Text] -> Party 'IsTool
+gitRestorePaths ps = tool "git-restore-paths" `running` ("git", ["restore", "--worktree", "--"] <> ps)
+
+-- | @git clean -fdq -- P…@ — the untracked files a candidate created under the
+-- declared paths, removed.
+--
+-- __The one destructive argv in this module, and it is scoped twice.__ Its
+-- pathspec is the declared mutable set, and the run that uses it started from a
+-- tree with nothing untracked outside its output directory (its first gate), so
+-- the only untracked files under those paths are the run's own. Ignored files
+-- are kept: there is no @-x@.
+gitCleanPaths :: [Text] -> Party 'IsTool
+gitCleanPaths ps = tool "git-clean-paths" `running` ("git", ["clean", "-fdq", "--"] <> ps)
+
+-- | @git diff --output=FILE -- P…@ — a candidate's patch against the verified
+-- best, written to a file by @git@ itself.
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@ step 9: \"Preserve the candidate
+-- patch and all failure or rejection evidence in the output directory.\" Taken
+-- before the restore, so the patch survives the revert, and written by the
+-- command rather than transcribed by a model. Untracked files are not in a
+-- @git diff@; the record says so.
+gitDiffSaved :: Text -> [Text] -> Party 'IsTool
+gitDiffSaved file ps = tool "git-diff-saved" `running` ("git", ["diff", "--output=" <> file, "--"] <> ps)
 
 -- ---------------------------------------------------------------------------
 -- The gates

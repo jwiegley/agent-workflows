@@ -288,9 +288,9 @@ unverifiedIndependence =
 -- @skills\/heavy-review\/SKILL.md@'s read-only passes now carry.
 --
 -- __It is already structural.__ A reviewing question is asked at @text@, and
--- @Agentic.Acp.permissionByCode@ grants write authority only to an act at
--- @receipt@ — so a reviewer that wanted to edit the tree could not, whatever it
--- was told. The sentence is spliced anyway, because a model that knows it is
+-- @Agentic.Acp.permissionByIntent@ grants tool calls only to an effect (an
+-- act) — so a reviewer that wanted to edit the tree could not, whatever it was
+-- told. The sentence is spliced anyway, because a model that knows it is
 -- not editing writes a different review: it reports rather than proposes to
 -- apply.
 codeIsTheArtefact :: Text

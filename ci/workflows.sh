@@ -185,11 +185,12 @@ inputsFor() {
     translate-en) ins=(--input-arg file= --input-arg text=) ;;
     translate-es) ins=(--input-arg text=) ;;
     # `nodered` names TWO identifiers and a scripts directory, and all three are
-    # validated or defaulted in Haskell: `flow=` and `node=` empty fail the skill's
-    # own FLOW_ID rule, so `wf plan --raw` prints
+    # validated or defaulted in Haskell: `flow=` empty fails the skill's own
+    # FLOW_ID rule, so `wf plan --raw` prints
     # `node-red-admin flow get <no valid flow id given>` and this gate's own
-    # `--scripted` run never reaches a command at all. Same rule as `comments`
-    # and `expense`, applied to an identifier rather than to a path.
+    # `--scripted` run never reaches a command at all; `node=` empty names no
+    # node, so the program has no event-log query in it. Same rule as
+    # `comments` and `expense`, applied to an identifier rather than to a path.
     nodered)
       ins=(--input-arg request= --input-arg flow= --input-arg node= --input-arg scripts= --input-arg references=)
       ;;
@@ -432,11 +433,16 @@ pin account-report      pipeline      1      11
 # on both of its two paths (published, or nothing published), so it prices
 # exactly. A pass added to `heavy-review` moves this row with it.
 #
-# `partner-cleanup`'s four paths are a two-round drain's — nothing to do, drained
-# after one round, drained after two, or still not drained — and its minFold of 2
-# is the arm where the directory was already empty.
+# `partner-cleanup`'s six paths are a two-round drain's — nothing to do; drained
+# after one round, or after two, each split by the main agent's review; or still
+# not drained — and its minFold of 2 is the arm where the directory was already
+# empty. 4 -> 6 on 2026-11-17: the review now ends in a fixed RESOLVED or
+# UNRESOLVED line, read by a free decider, and only RESOLVED reaches `commitFn`
+# (two questions), so each drained arm gained an unresolved sibling that
+# commits nothing. The ceiling stays 12 (batch receipt, two rounds of three,
+# two re-reads, the commit's two, the report); the folds are 2, 6, 8, 10 (x2), 12.
 pin partner-reviewer    branch        2       9
-pin partner-cleanup     branch        4      12
+pin partner-cleanup     branch        6      12
 
 # The prose dial (`Workflows.Prose.Polish`). Four settings, and the number to look
 # at is `prose-smooth`'s 15 paths: that is `Workflows.Escalation`'s own arithmetic
@@ -530,7 +536,8 @@ pin nix-integration     branch        8       9
 # `service-remove` is the tree's exemplar of structural read-only, and its numbers
 # say so: twelve of its fifteen minimum consultations are questions asked at `text`,
 # which have no write authority at all, and the single node in the program that can
-# write anything writes a script it does not run.
+# write anything is told to write a script and not to run it -- an instruction,
+# since that acting turn's tool calls are granted.
 pin service-install     branch        5      24
 pin service-remove      branch        6      19
 
@@ -603,19 +610,29 @@ pin translate           branch       15      23
 pin translate-en        branch      129    3205
 pin translate-es        pipeline      1       2
 
-# Flows on the owner's own host (`Workflows.NodeRed`). Four paths, and a
-# NARROW range: 15 to 17. That is what a program
-# looks like when almost nothing in it is a judgment -- four receipts, six seats
-# over one fetched tab, one edit, one staging act, one validator, one put and one
-# refetch -- and the two consultations of spread are the put and the confirming
-# refetch, which only the arm that validated reaches.
+# Flows on the owner's own host (`Workflows.NodeRed`). Priced, like every row
+# here, at the empty invocation -- which names no node, and since 2026-11-17
+# that is decided in Haskell: an empty or malformed `node` is no node at all,
+# so the event-log query and the never-fired classification are not in the
+# program (they were, over a placeholder id whose zero rows read as "never
+# fired"). Three paths, and a NARROW range: 13 to 15. That is what a program looks like when almost nothing in it is a
+# judgment -- three receipts, one fetched tab, six seats, one edit, one
+# validator, one put and one refetch -- and the two consultations of spread
+# are the put and the confirming refetch, which only the arm that validated
+# reaches.
 #
-# The four endings are the validator's three tags plus the event log's row count:
-# put with history, put where the node had NEVER fired in twenty-four hours (which
-# this host's own debugging rule reads as an upstream problem, so the report says
-# the change may not be the fix), not put because the envelope did not validate,
-# and not put because the validator did not run. Two of the four write nothing.
-pin nodered             branch        4      17
+# The three endings are the validator's three tags: put (saying no node was
+# named, so nothing is claimed about firing), not put because the envelope did
+# not validate, and not put because the validator did not run. Two of the
+# three write nothing. `wf cost nodered --input-arg node=<id>` prices the
+# other shape: the event-log receipt and the row-count branch make it four
+# paths, 14 to 16.
+#
+# 4 -> 3 paths and 17 -> 15 on 2026-11-17: the node above (one receipt and the
+# row-count branch), and the staging act, which is gone -- the validator now
+# reads the edited envelope on standard input, the same words the put sends,
+# so the bytes validated are the bytes put and no file stands between them.
+pin nodered             branch        3      15
 
 # Pinned evidence to a deterministic design report (`Workflows.Taskmaster`). Four
 # nested one-repair revisions yield 46 complete/exhausted paths and a finite
@@ -694,31 +711,36 @@ pin refocus             pipeline      1       2
 # consultations per round add four to the longest paths and add no branch.
 # The failed-independence and failed-baseline endings still cost 2 and 3.
 #
-# The currency step has TWO exit-code postconditions since the skills
+# The currency step had TWO exit-code postconditions after the skills
 # alignment of 2026-11: `git diff --check` (a marker survived -> the conflict
 # terminal) and then `git merge-base --is-ancestor <base> HEAD` (the branch is
-# not current -> the not-current terminal). `resources/git.md` now tells the
-# step to ABORT a rebase whose conflict would need a guess, and an aborted
-# rebase leaves a clean tree that the first check passes; the second is what
-# catches it. Keeping the first is deliberate -- a rebase stopped mid-way with
-# markers has HEAD on the new base and passes the second. So each of the two
-# round-count arms gains one terminal (34 -> 36 paths), the new terminals cost
-# their conflict sibling plus the flag (13 -> 14 on the one-round arm, 20 -> 21
-# on the two-round arm), and every path that reaches the checkpoint pays the
-# flag once (ceiling 48 -> 49).
-pin wiggum              branch       36      49
+# not current -> the not-current terminal). `resources/git.md` tells the step
+# to ABORT a rebase whose conflict would need a guess, and an aborted rebase
+# leaves a clean tree that the first check passes; the second is what catches
+# it. On 2026-11-17 a THIRD went between them: `git symbolic-ref HEAD` (HEAD
+# detached -> the stopped terminal). A rebase stopped partway whose conflicted
+# paths were `git add`ed, markers and all, passes `git diff --check` (the
+# index matches the tree) and passes the ancestry check (the detached HEAD is
+# already on the new base); reproduced in a scratch repository, only
+# `symbolic-ref` fails it. So each of the two round-count arms gains one
+# terminal (36 -> 38 paths): the stopped terminal costs its conflict sibling
+# plus the flag (14 on the one-round arm, 21 on the two-round arm), the
+# not-current terminals move by one (14 -> 15, 21 -> 22), and every path that
+# reaches the checkpoint pays the flag once more (ceiling 49 -> 50).
+pin wiggum              branch       38      50
 
 # Duet buys the same refocus checks plus its seven-consultation partner review
 # -- `heavy-review`'s five passes on the partner's pane, the publish act and its
 # `find` listing -- once on the two-round arm. Its path count and minimum match
-# wiggum's, and the ancestry postcondition above moves it the same way: 34 -> 36
-# paths, ceiling 55 -> 56. Current full fold distributions:
-#   wiggum       2, 3, 13, 14, 20, 21, 38 (x6), 40 (x6), 42 (x3), 45 (x6), 47 (x6), 49 (x3)
-#   wiggum-duet  2, 3, 13, 14, 27, 28, 38 (x6), 40 (x6), 42 (x3), 52 (x6), 54 (x6), 56 (x3)
+# wiggum's, and the postconditions above move it the same way: the ancestry
+# check took it 34 -> 36 paths and 55 -> 56, the on-branch check 36 -> 38
+# paths and 56 -> 57. Current full fold distributions:
+#   wiggum       2, 3, 13, 14, 15, 20, 21, 22, 39 (x6), 41 (x6), 43 (x3), 46 (x6), 48 (x6), 50 (x3)
+#   wiggum-duet  2, 3, 13, 14, 15, 27, 28, 29, 39 (x6), 41 (x6), 43 (x3), 53 (x6), 55 (x6), 57 (x3)
 # The partner's seats are `review-heavy`'s default roster, so a pass added to
 # `heavy-review` raises this ceiling by one and requires an explicit change to
 # that budget here.
-pin wiggum-duet         branch       36      56
+pin wiggum-duet         branch       38      57
 
 # ---------------------------------------------------------------------------
 # The binary, resolved once

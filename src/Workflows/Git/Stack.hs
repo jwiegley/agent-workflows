@@ -60,8 +60,12 @@
 --      only the expected adjustments, \"If anything else changed, stop and
 --      report it instead of publishing.\" Here @git merge-base --is-ancestor@
 --      is a flag, the range-diff is the receipt the report quotes, and
---      @git cherry HEAD \<tip\>@ is read by 'commitLost' for nothing — a @+@
---      line is a pre-run commit with no equivalent in the new head.
+--      @git cherry HEAD \<tip\>@ is read by 'commitUnmatched' for nothing.
+--      No @+@ line proves every pre-run commit has a patch-equivalent in the
+--      new head. A @+@ line proves less: git found no patch-equivalent, which
+--      a dropped commit and a commit the rebase adjusted (patch ids include
+--      context lines) both produce. So a @+@ stops the run unpublished and
+--      hands the range-diff to the owner for the judgement step 9 asks for.
 --
 --   6. __The run refuses to begin a rewrite it could not later prove.__ The
 --      pre-run tip is a program __input__ (tier 1: a decider's needles and a
@@ -72,7 +76,9 @@
 --   7. __Publishing is the skill's own, in the skill's own form.__ Step 10 on
 --      the Graphite path is @gt submit --stack --no-edit --no-interactive@; on
 --      the plain-git path it is the current branch only, only when it has a
---      remote counterpart ('Workflows.Evidence.gitHasUpstream', a flag), with
+--      remote counterpart — its upstream is @origin\/\<its own name\>@ and that
+--      ref exists ('Workflows.Evidence.gitCounterpart', read by
+--      'hasCounterpart' for nothing) — with
 --      @git push --force-with-lease --force-if-includes origin HEAD@. Every
 --      other branch @--update-refs@ moved is listed for the human with its
 --      command, and never pushed by the program.
@@ -121,8 +127,9 @@ module Workflows.Git.Stack
     stackTable,
     noProof,
 
-    -- * The free proof
-    commitLost,
+    -- * The free proof, and the free counterpart test
+    commitUnmatched,
+    hasCounterpart,
 
     -- * The programs
     stackProgram,
@@ -143,7 +150,8 @@ import Prelude
 -- The free proof
 -- ---------------------------------------------------------------------------
 
--- | A commit that was in the pre-run tip and has no equivalent in the new head.
+-- | A commit that was in the pre-run tip and for which git found no
+-- patch-equivalent commit in the new head.
 --
 -- __Why @git cherry@ and not a needle over the range-diff.__
 -- @'Agentic.Text.ContainsLine'@ is exact line equality over a trimmed, @bare@d,
@@ -154,9 +162,27 @@ import Prelude
 -- @'Agentic.Text.AnyLineStartsWith'@ reads; @+@ and @-@ are both in the set
 -- @'Agentic.Text.bare'@ is pinned never to drop.
 --
--- Used __negated__: the rewrite is intact when this is false.
-commitLost :: (Decider, [Text])
-commitLost = (AnyLineStartsWith, ["+"])
+-- Used __negated__: when this is false, every pre-run commit has a
+-- patch-equivalent in the new head, and that is the proof. When it is true it
+-- is __not__ a proof of loss. A patch id hashes the diff's context lines too,
+-- so a commit the rebase applied cleanly beside a change in the base is a @+@
+-- exactly as a dropped commit is. The arm it chooses therefore stops
+-- unpublished and asks for the range-diff judgement of step 9; it does not say
+-- that anything was lost.
+commitUnmatched :: (Decider, [Text])
+commitUnmatched = (AnyLineStartsWith, ["+"])
+
+-- | The current branch's upstream is @origin\/\<its own name\>@, that ref
+-- exists, and the push remote is @origin@: the one line
+-- 'Workflows.Evidence.gitCounterpart' prints exactly then.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 10, \"only if it already has a
+-- remote counterpart\". The needle is the program's own sentinel, so exact
+-- line equality is the test, and a @none@, @gone …@, @elsewhere …@ or empty
+-- receipt is \"no\". It belongs here for 'commitUnmatched''s reason: one
+-- caller, one owner.
+hasCounterpart :: (Decider, [Text])
+hasCounterpart = (ContainsLine, ["counterpart"])
 
 -- ---------------------------------------------------------------------------
 -- The rungs
@@ -504,18 +530,21 @@ cherryBrief =
   [wft|
   `git cherry` over the pre-run tip against the new head: one line per commit
   that was in this branch before the rewrite. A line beginning `-` is a commit
-  whose patch survives in the new head; a line beginning `+` is a commit with
-  no equivalent in the new head, which is a commit that was lost.|]
+  whose patch survives unchanged in the new head; a line beginning `+` is a
+  commit for which no patch-equivalent was found -- either the rebase adjusted
+  it (its context changed) or it was lost. The range-diff tells which.|]
 
--- | What the remote-counterpart flag asks.
+-- | What the remote-counterpart receipt is introduced as.
 --
 -- /Source:/ @skills\/restack\/SKILL.md@ step 10, \"only if it already has a
 -- remote counterpart\".
 counterpartBrief :: Text
 counterpartBrief =
   [wft|
-  Does this branch already have a remote counterpart? No means it is not
-  pushed: the skill pushes only a branch that has one.|]
+  Does this branch already have a remote counterpart: is its upstream
+  origin/<its own name>, and does that ref exist? The line `counterpart` means
+  yes; anything else means it is not pushed, since the skill pushes only a
+  branch that has one.|]
 
 -- | What the closing publish act is told, by rung.
 --
@@ -568,7 +597,8 @@ stackReportBrief =
 -- The provenance lines the arms differ in
 -- ---------------------------------------------------------------------------
 
--- | The rewrite finished, was green, lost nothing, and was published.
+-- | The rewrite finished, was green, every pre-run commit was found, and it
+-- was published.
 intactNote :: StackRung -> Text
 intactNote rung =
   "Outcome: CLEAN. The rung `"
@@ -576,26 +606,34 @@ intactNote rung =
     <> [wft|
        ` brought the branch up to date with its base, the repository's own
        green gate approved the result, `git merge-base --is-ancestor` found the
-       base in its history, and `git cherry` found an equivalent of every
+       base in its history, and `git cherry` found a patch-equivalent of every
        pre-run commit in the new head. The result was then published as the
        skill's step 10 directs. Nothing was lost, and that is a receipt rather
        than a reading.|]
 
--- | The rewrite finished and was green, and something is missing.
+-- | The rewrite finished and was green, and @git cherry@ could not match
+-- every pre-run commit.
 --
--- /Source:/ @skills\/restack\/SKILL.md@ step 9: \"If anything else changed,
--- stop and report it instead of publishing.\"
-lossNote :: StackRung -> Text
-lossNote rung =
-  "Outcome: A COMMIT WAS LOST. The rung `"
+-- /Source:/ @skills\/restack\/SKILL.md@ step 9: the range-diff \"must show
+-- only the expected adjustments. If anything else changed, stop and report it
+-- instead of publishing.\" Whether a @+@ is an expected adjustment is that
+-- judgement, and it is the owner's here, not the program's.
+unprovenNote :: StackRung -> Text
+unprovenNote rung =
+  "Outcome: NOT PROVEN INTACT. The rung `"
     <> stackRungName rung
     <> [wft|
        ` settled and the green gate approved the result, but `git cherry`
-       reports at least one commit from the pre-run tip with no equivalent
-       patch in the new head. Nothing has been published. Name every `+` line,
-       say what that commit did, and say where it went; the reflog and the
-       recorded tip below are both still valid. Do not describe this run as
-       finished.|]
+       found no patch-equivalent in the new head for at least one commit from
+       the pre-run tip. That is not proof of loss: a patch id includes the
+       diff's context lines, so a commit the rebase applied cleanly beside a
+       change in the base is reported exactly as a dropped commit is. Nothing
+       has been published. For every `+` line, find the commit in the
+       range-diff below and say whether it is present with only adjustments
+       the base explains, or missing; the owner judges that, as the skill's
+       step 9 asks, and publishing (step 10) is his step afterwards. The
+       reflog and the recorded tip below are both still valid. Do not describe
+       this run as finished.|]
 
 -- | The rewrite settled without the base in the branch's history.
 --
@@ -617,9 +655,10 @@ notPushedNote =
   [wft|
   Outcome: REWRITTEN, NOT PUSHED. The branch was rebased, the green gate
   approved it, the base is in its history and `git cherry` found every pre-run
-  commit, but the branch has no remote counterpart -- and the skill pushes the
-  current branch only when it already has one. Nothing was pushed. Name the
-  push as the human's step.|]
+  commit, but the branch has no remote counterpart -- its upstream is not
+  origin/<its own name>, or that ref does not exist -- and the skill pushes
+  the current branch only when it already has one. Nothing was pushed. Quote
+  the counterpart receipt, and name the push as the human's step.|]
 
 -- | The conflict loop ran out.
 fixpointNote :: StackRung -> Text
@@ -755,7 +794,8 @@ stackReportFn =
 
           {state}
 
-          The proof of no loss:
+          The range-diff of the rewrite (see the outcome above for whether
+          `git cherry` proved it intact):
 
           {proof}
 
@@ -880,13 +920,13 @@ stackProgram rung =
 
                                                 {baseline}|]
                                             equiv <- ask (gitCherry tipV) [wf|{cherryBrief}|]
-                                            lost <- tested commitLost equiv
+                                            unmatched <- tested commitUnmatched equiv
 
                                             if current
                                               then
-                                                if lost
+                                                if unmatched
                                                   then W.do
-                                                    call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg (lossNote rung) :> noArgs)
+                                                    call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg (unprovenNote rung) :> noArgs)
                                                     stop
                                                   else case rung of
                                                     -- STEP 10, Graphite path.
@@ -899,7 +939,8 @@ stackProgram rung =
                                                       stop
                                                     -- STEP 10, plain-git path.
                                                     Rebase -> W.do
-                                                      counterpart <- passes gitHasUpstream [wf|{counterpartBrief}|]
+                                                      tracking <- ask (gitCounterpart remote) [wf|{counterpartBrief}|]
+                                                      counterpart <- tested hasCounterpart tracking
                                                       if counterpart
                                                         then W.do
                                                           act (gitPushRestacked remote) [wf|
@@ -909,7 +950,12 @@ stackProgram rung =
                                                           call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg (intactNote rung) :> noArgs)
                                                           stop
                                                         else W.do
-                                                          call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg notPushedNote :> noArgs)
+                                                          call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg [wf|
+                                                              {notPushedNote}
+
+                                                              The counterpart receipt:
+
+                                                              {tracking}|] :> noArgs)
                                                           stop
                                               else W.do
                                                 call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg (notCurrentNote rung) :> noArgs)
@@ -967,7 +1013,7 @@ stackBaseline rung base tip =
 -- | The one line @wf list@ prints beside each rung.
 stackDoc :: StackRung -> Text
 stackDoc Restack =
-  "skills/restack, Graphite path: gt restack, resolve each stop, prove no commit lost, gt submit --stack"
+  "skills/restack, Graphite path: gt restack, resolve each stop, prove every commit carried, gt submit --stack"
 stackDoc Rebase =
   "skills/restack, plain-git path: rebase --update-refs onto origin/<target>, prove, push this branch with lease"
 
@@ -999,8 +1045,9 @@ stackHelp r =
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own, and `--scratch "$PWD"`, because the rewrite and the publish act on your
-  history and the scratch directory is the only place an acting turn may
-  write. A watched pane also works and is the choice to make when you want to
+  history and the scratch directory is where an acting turn works -- its
+  working directory, not a sandbox: the transport grants an acting turn's
+  tool calls wherever they point. A watched pane also works and is the choice to make when you want to
   see a rewrite as it happens.
 
   ```sh
@@ -1012,7 +1059,9 @@ stackHelp r =
 
   **Rehearsal.** All three inputs named empty; the canned table puts the run
   on this rung's path, passes the base, settles both loops on the first trip
-  and reports no commit lost, so the run walks the publishing arm end to end:
+  and has `git cherry` find every pre-run commit (and, on the plain-git rung,
+  the counterpart receipt say `counterpart`), so the run walks the publishing
+  arm end to end:
 
   ```sh
   wf run {row} --scripted --input-arg trunk= --input-arg tip= \
@@ -1031,7 +1080,10 @@ stackHelp r =
     abort command, and the run then reports the branch as not up to date.
   * The proof is read by deciders, not by a reader: the base must be an
     ancestor of HEAD and `git cherry` must find every pre-run commit, or
-    nothing is published. The proof covers the branch the run is on; the
+    nothing is published. A `+` from `git cherry` is not proof of loss — a
+    commit the rebase adjusted (its context lines changed) is reported the
+    same way — so that run ends NOT PROVEN INTACT and hands you the
+    range-diff to judge, as the skill's step 9 asks, before you publish. The proof covers the branch the run is on; the
     skill's per-branch range-diffs of every other moved branch are not taken.
   * There are two bounded loops: the conflicts, then `nix flake check` over the
     settled result. Either can run out, and each has its own ending that keeps
@@ -1048,7 +1100,8 @@ stackHelp r =
         `skills/restack/SKILL.md`, Graphite path, as a program: check that
         Graphite tracks the branch and that `gt trunk` is the base, record the
         stack and every tip, `gt get`, `gt restack` with rerere on, resolve
-        every stop through the shared doctrine, prove nothing was lost, then
+        every stop through the shared doctrine, prove every pre-run commit was
+        carried, then
         `gt submit --stack --no-edit --no-interactive`.|]
       Rebase ->
         [wft|
@@ -1056,8 +1109,9 @@ stackHelp r =
         Graphite does not track the branch, fetch, check the base, record the
         series and every tip, rebase the current branch with `--update-refs`,
         `--no-autostash` and rerere on, resolve every stop through the shared
-        doctrine, prove nothing was lost, then push the current branch only —
-        and only if it already has a remote counterpart — with
+        doctrine, prove every pre-run commit was carried, then push the current
+        branch only — and only if it already has a remote counterpart, meaning
+        its upstream is `origin/<its own name>` and that ref exists — with
         `git push --force-with-lease --force-if-includes origin HEAD`.|]
 
     trunkMeaning = case r of
@@ -1098,7 +1152,14 @@ stackHelp r =
           moved is listed in the report with the command to push it after you
           confirm, and never pushed by this run. The skill's choice of the
           local target when it is ahead, and its question when the two have
-          diverged, are both a stop here.|]
+          diverged, are both a stop here.
+        * The current branch is pushed only when its upstream is
+          `origin/<its own name>` and that ref exists, read from a
+          `git for-each-ref` receipt with `push.default` and
+          `remote.pushDefault` fixed on its command line, so your own push
+          settings cannot widen it. A branch made from `origin/main`, one whose
+          upstream is on another remote, and one with `origin/<its name>` but
+          no upstream set are all left for you to push.|]
 
 -- | The canned replies a @--scripted@ run answers from, keyed by prefix.
 --
@@ -1113,8 +1174,11 @@ stackHelp r =
 --   * 'trunkBrief' answers @main@, which is the base an empty @trunk@ means,
 --     so the Graphite probe passes; the plain-git probe's two receipts answer
 --     empty, which is \"safe\".
---   * 'cherryBrief''s every line begins @-@, so 'commitLost' is false. Change
---     one to @+@ and the lossy arm runs.
+--   * 'cherryBrief''s every line begins @-@, so 'commitUnmatched' is false.
+--     Change one to @+@ and the not-proven-intact arm runs.
+--   * 'counterpartBrief' answers @counterpart@, so on the plain-git rung
+--     'hasCounterpart' holds and the push is reached. Answer @none@ and the
+--     not-pushed arm runs.
 --
 -- The repair rows are written anyway: they are the prompts a second trip would
 -- send.
@@ -1132,7 +1196,8 @@ stackScript rung =
          (rungRepair rung, scriptedRepair),
          (repairBrief, scriptedRepair),
          (proofBrief, scriptedProof),
-         (cherryBrief, scriptedCherry)
+         (cherryBrief, scriptedCherry),
+         (counterpartBrief, "counterpart")
        ]
   where
     pathRow = case rung of
@@ -1178,7 +1243,7 @@ stackScript rung =
       1:  a1b2c3d =  1:  9f8e7d6 Extract token validation into a module
       2:  b2c3d4e !  2:  8e7d6c5 Implement refresh token rotation|]
     -- Every line begins `-`: every pre-run commit has an equivalent in the new
-    -- head, so nothing was lost and the intact arm is the one that runs.
+    -- head, so the proof holds and the intact arm is the one that runs.
     -- fixture bytes, not prose: fake `git cherry` stdout. The fence carries the
     -- exact bytes, one commit a line.
     scriptedCherry =

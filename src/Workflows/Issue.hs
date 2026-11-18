@@ -14,8 +14,9 @@
 -- +-------------------------------------+-----------------------------------------------------------+
 -- | @skills\/commit\/SKILL.md@          | @'Workflows.Git.Commit.commitFn'@, called                   |
 -- +-------------------------------------+-----------------------------------------------------------+
--- | @skills\/bugbot\/SKILL.md@          | @'Workflows.Fix.Green.botSweepFn'@ or                       |
--- |                                     | @'Workflows.Fix.Green.botSweepGraphiteFn'@, called          |
+-- | @skills\/bugbot\/SKILL.md@          | @'Workflows.Fix.Green.botSweepFn'@, called on a branch      |
+-- |                                     | Graphite does not track; its Graphite rule, which ends     |
+-- |                                     | the run on a branch Graphite does track                    |
 -- +-------------------------------------+-----------------------------------------------------------+
 -- | the fix-all rule (no live skill;    | "Workflows.Rubrics.Discipline", spliced into the work      |
 -- | the wiggum skill restates a         |                                                           |
@@ -52,11 +53,19 @@
 --      cannot drift apart, and the promotion cannot happen for an issue whose
 --      test is not there.
 --
---   4. __The bot sweep publishes the way the branch allows.__ The bugbot
---      skill never runs @git push@ on a branch Graphite tracks. Whether it does
---      is @'Workflows.Evidence.gtParent'@'s exit code, asked once, and it
---      chooses between 'issueFixFn' and 'issueFixGraphiteFn', which differ only
---      in the sweep they call.
+--   4. __A Graphite branch is committed and handed off, never plain-pushed.__
+--      The bugbot and restack skills: \"On a Graphite branch, never run @git
+--      push@ or @git pull --rebase@ — both bypass Graphite's branch
+--      metadata.\" Whether Graphite tracks the branch is
+--      @'Workflows.Evidence.gtParent'@'s exit code, asked once, and it chooses
+--      between 'issueFixFn' (push, pull request, bot sweep) and
+--      'issueFixGraphiteFn', which makes and commits the fix and stops. The fix
+--      skill names no publishing tool, so this program invents none: on a
+--      Graphite branch publishing and opening the pull request are the owner's
+--      step with Graphite (@gt submit@), and the report says so
+--      ('committedLocallyNote'). No @git push@, no @gh pr create@ and no bot
+--      sweep — which needs a pull request that does not yet exist — is
+--      reachable on that arm.
 --
 -- == Two honest limits, named rather than papered over
 --
@@ -76,11 +85,14 @@
 -- "Workflows.Evidence" safe. See @'Workflows.Evidence.ghIssueView'@ for what
 -- replaces it and how it fails.
 --
--- __The run's own push is the fix skill's, on either kind of branch.__ The fix
--- skill says to push and open a pull request and names no tool; the Graphite
--- rule is the bugbot skill's, for its own publishing step. So the push before
--- @gh pr create@ is a plain @git push@ even on a Graphite branch, and only the
--- sweep after it publishes through @gt@.
+-- __The plain push is only as safe as the repository's push configuration.__
+-- @git push@ with no refspec publishes wherever @push.default@ and the branch's
+-- upstream send it. With an upstream it updates that branch and a remote that
+-- moved refuses it; with no upstream git refuses — unless @push.autoSetupRemote@
+-- (or @push.default=current@) is set, in which case git creates the remote
+-- branch, sets the upstream and publishes. A refusal is a nonzero exit of an
+-- @act@, which abandons the run there: the report function is never reached,
+-- so no report is written, and the commits stay local.
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE MonoLocalBinds #-}
@@ -120,8 +132,6 @@ import qualified Data.Text as T
 import Workflows.Fix.Green
   ( Publishing (GraphiteBranch, PlainBranch),
     botSweepFn,
-    botSweepGraphiteFn,
-    graphiteBrief,
   )
 import Workflows.Git.Commit (commitFn)
 import Workflows.Prelude
@@ -138,7 +148,7 @@ issueName = "issue"
 -- | The one line @wf list@ prints beside the row.
 issueDoc :: Text
 issueDoc =
-  "skills/fix: three cheap gates, the fix, `commitFn`, a plain push, a pull request, and the bot sweep over it"
+  "skills/fix: three cheap gates, the fix, `commitFn`, then a plain push, a pull request and the bot sweep over it -- or, on a Graphite branch, a hand-off"
 
 -- | The page @wf help issue@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -150,10 +160,12 @@ issueHelp =
   [wft|
   `skills/fix/SKILL.md` as a program: three cheap gates, the plan and the fix
   under the fix-all discipline, the confirmation-test promotion, the commit
-  skill's discipline called as a function, a plain `git push`, the pull
-  request, and the bot sweep over it, publishing through `gt` when Graphite
-  tracks the branch. Three of its callees belong to other rows, so what it
-  costs is largely what the toolbox under it costs.
+  skill's discipline called as a function, then -- on a branch Graphite does
+  not track -- a plain `git push`, the pull request, and the bot sweep over
+  it. On a branch Graphite tracks the run commits the fix locally and ends in
+  a hand-off: publishing it and opening the pull request are yours, with
+  Graphite. Three of its callees belong to other rows, so what it costs is
+  largely what the toolbox under it costs.
 
   **Inputs.**
 
@@ -167,8 +179,10 @@ issueHelp =
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own and `--scratch "$PWD"`, because this row edits your tree and the scratch
-  directory is the only place an acting turn may write. Without the flag the
-  fix repairs a copy in a temporary directory.
+  directory is where an acting turn works. It is the turn's working
+  directory, not a sandbox: the transport grants an acting turn's tool calls
+  wherever they point. Without the flag the fix works in a fresh temporary
+  directory.
 
   ```sh
   wf run issue --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -184,12 +198,23 @@ issueHelp =
 
   **Caveats.**
 
-  * It commits, pushes with a plain `git push` (no force flag; a branch with
-    no upstream refuses, and the run stops there), and opens a pull request.
-  * The bot sweep after it follows the bugbot skill: on a branch Graphite
-    tracks it commits with `gt modify --commit` and publishes with
-    `gt submit --no-stack --update-only --no-edit --no-interactive`, never
-    `git push`; a bot thread a human has joined is left open and listed.
+  * On a branch Graphite does not track it commits, pushes with a plain `git
+    push` and opens a pull request. The push has no force flag and no refspec,
+    so where it goes is your repository's push configuration: with an
+    upstream it updates that branch; with none git refuses -- unless
+    `push.autoSetupRemote` (or `push.default=current`) is set, in which case it
+    creates the remote branch and publishes it. A refused push abandons the
+    run at that step, before the report, so no report is written and the
+    commits stay local.
+  * On a branch Graphite tracks (`gt parent` names a parent) the run never
+    runs `git push` or `git pull --rebase`, which the bugbot and restack
+    skills forbid there because both bypass Graphite's branch metadata. The
+    fix skill names no publishing tool, so the run invents none: it commits
+    the fix locally and ends, and the report names publishing and opening the
+    pull request -- with `gt submit` -- as your step. No pull request exists
+    yet, so no bot sweep runs either.
+  * The bot sweep, where it runs, follows the bugbot skill; a bot thread a
+    human has joined is left open and listed.
   * The three cheap gates are the reason the floor above is so far below the
     ceiling, and they decide before anything expensive is asked: an open pull
     request already addressing the issue is a `gh` receipt read by a decider for
@@ -448,25 +473,48 @@ sweepLedgerBrief =
   and nothing else.|]
 
 -- | What this caller asks of the commit decomposition, above the standing
--- discipline.
+-- discipline, by publishing kind.
 --
 -- /Source:/ @skills\/fix\/SKILL.md@'s instruction — \"When the fix is verified,
 -- follow the @commit@ skill's atomic decomposition, sequencing, message,
 -- staging, and per-commit verification rules\" — plus its own demand that the
 -- regression test come first. It is @'Workflows.Git.Commit.commitFn'@'s @style@ argument, which is
 -- the whole of what separates that function's callers.
-commitStyle :: Text
-commitStyle =
+commitStyle :: Publishing -> Text
+commitStyle publishing =
   [wft|
-  This series fixes a GitHub issue and will be pushed and opened as a pull
-  request as soon as it is written, so the last commit's message is the one a
-  reviewer reads first: write it as the summary of the whole, and name the
-  issue in it.
+  {fate} so the last commit's message is the one a reviewer reads first:
+  write it as the summary of the whole, and name the issue in it.
 
   The regression test and the fix it pins belong to two different commits,
   test first, so that the series shows the test failing before it shows it
   passing. A reviewer bisecting this branch should be able to stop at the test
   commit and watch it fail.|]
+  where
+    fate = case publishing of
+      PlainBranch ->
+        [wft|
+        This series fixes a GitHub issue and will be pushed and opened as a
+        pull request as soon as it is written,|]
+      GraphiteBranch ->
+        [wft|
+        This series fixes a GitHub issue on a branch Graphite tracks. It stays
+        committed locally -- the owner publishes it and opens the pull request
+        with Graphite -- and only commits are made here: no push and no
+        `gt` command,|]
+
+-- | What the Graphite question asks, for this row.
+--
+-- /Source:/ @skills\/bugbot\/SKILL.md@ and @skills\/restack\/SKILL.md@'s
+-- path test (@GIT_EDITOR=true gt parent@ names its parent). This row's own
+-- words rather than 'Workflows.Fix.Green.graphiteBrief', because here the
+-- answer chooses whether the run publishes at all, not how a sweep publishes.
+issueGraphiteBrief :: Text
+issueGraphiteBrief =
+  [wft|
+  Does Graphite track the current branch? `gt parent` exits 0 when it names
+  the branch's parent; the run then commits the fix locally and hands the
+  publishing to the owner, and never runs `git push`.|]
 
 -- | The exclusion policy this caller hands @botSweepFn@.
 --
@@ -528,28 +576,55 @@ alreadyFixedNote =
   Report which commit the test pins, and do not describe a fix that was not
   written here.|]
 
+-- | The arm where the work was done and committed on a branch Graphite tracks,
+-- and handed off unpublished.
+--
+-- /Source:/ @skills\/bugbot\/SKILL.md@'s and @skills\/restack\/SKILL.md@'s
+-- Graphite rule, and @skills\/halt\/SKILL.md@'s hand-off, which names a
+-- step the human owns with its exact command and does not run it.
+committedLocallyNote :: Bool -> Text
+committedLocallyNote promoting =
+  [wft|
+  Outcome: FIXED AND COMMITTED LOCALLY -- NOT PUBLISHED. The issue was still
+  outstanding, the plan was carried out and the series was committed through
+  the standing commit discipline. Graphite tracks this branch (`gt parent`
+  named its parent), and on a Graphite branch a plain `git push` bypasses
+  Graphite's branch metadata, so this run pushed nothing and opened no pull
+  request; with no pull request there was nothing for a bot sweep to read, so
+  none ran. {promotedClause} The owner's step, which the report must name and
+  not describe as done: publish the branch and open its pull request with
+  Graphite (`gt submit`), naming the issue so that merging it closes the
+  issue. After that, `green-ci` watches its checks and `bugbot` sweeps its bot
+  comments.|]
+  where
+    promotedClause = promotedText promoting
+
 -- | The arm where the work was done and published.
 fixedNote :: Bool -> Text
 fixedNote promoting =
   [wft|
   Outcome: FIXED AND PUBLISHED. The issue was still outstanding, the plan was
   carried out, the series was committed through the standing commit discipline,
-  the branch was pushed with a plain push and a pull request was opened; the
-  bot comments on that pull request were then swept, publishing the way the
-  branch allows. {promotedClause} Two things this run did NOT do,
+  Graphite does not track the branch, the branch was pushed with a plain push
+  and a pull request was opened; the bot comments on that pull request were
+  then swept. {promotedClause} Two things this run did NOT do,
   and the report must not claim: it did not watch CI -- that is the `green-ci`
   workflow, and it takes the pull request number this run cannot know -- and it
   did not merge anything.|]
   where
-    promotedClause
-      | promoting =
-          [wft|
-          The confirmation test in `test/todo` was promoted to `test/regress`
-          and rewritten to assert the correct behaviour.|]
-      | otherwise =
-          [wft|
-          No confirmation test was waiting in `test/todo` for this issue, so
-          none was promoted.|]
+    promotedClause = promotedText promoting
+
+-- | What the two published-or-not endings say about the confirmation test.
+promotedText :: Bool -> Text
+promotedText promoting
+  | promoting =
+      [wft|
+      The confirmation test in `test/todo` was promoted to `test/regress` and
+      rewritten to assert the correct behaviour.|]
+  | otherwise =
+      [wft|
+      No confirmation test was waiting in `test/todo` for this issue, so none
+      was promoted.|]
 
 -- ---------------------------------------------------------------------------
 -- The functions
@@ -594,8 +669,7 @@ issueWorkFn =
 -- | The fix skill's tail: the work, the series, the push, the pull request,
 -- and the sweep over it, on a branch Graphite does not track.
 --
--- Five statements and two calls, and every one of them is a thing the skill
--- names. It is a function and not a block for the reason the two arms above it
+-- Every statement is a thing the skill names. It is a function and not a block for the reason the two arms above it
 -- exist: the confirmation-test flag chooses between two guidance texts and
 -- nothing else, so the two arms differ in one argument and share this body.
 --
@@ -605,13 +679,19 @@ issueWorkFn =
 issueFixFn :: Fn '[ 'CodeText, 'CodeText] 'CodeAck
 issueFixFn = fixFor PlainBranch
 
--- | The same tail on a branch Graphite tracks: the sweep it calls is
--- 'Workflows.Fix.Green.botSweepGraphiteFn', whose prompt has no @git push@.
+-- | The tail on a branch Graphite tracks: the work and the series, and
+-- nothing after them. No @git push@, no @gh pr create@ and no sweep is in its
+-- body — the skills forbid the first on a Graphite branch, the fix skill names
+-- no Graphite publishing argv for this program to run, and a sweep needs the
+-- pull request the owner has not yet opened. 'committedLocallyNote' is the
+-- ending its caller takes.
 issueFixGraphiteFn :: Fn '[ 'CodeText, 'CodeText] 'CodeAck
 issueFixGraphiteFn = fixFor GraphiteBranch
 
 -- | One body, two names: a function body is a straight line, so the Graphite
 -- question is the program's, and its answer chooses which of the two is called.
+-- The publishing kind is Haskell here (tier 1 inside the function), so the
+-- Graphite body simply has no publishing statements.
 fixFor :: Publishing -> Fn '[ 'CodeText, 'CodeText] 'CodeAck
 fixFor publishing =
   function
@@ -627,21 +707,23 @@ fixFor publishing =
       -- the fix is verified, follow the `commit` skill's atomic decomposition,
       -- sequencing, message, staging, and per-commit verification rules", and
       -- this is where that sentence ends.
-      call_ commitFn (arg issue :> arg commitStyle :> noArgs)
+      call_ commitFn (arg issue :> arg (commitStyle publishing) :> noArgs)
 
-      act gitPush [wf|{pushBrief}|]
-      act ghPrCreate [wf|{prBrief}|]
+      case publishing of
+        -- Graphite tracks the branch: committed, and handed off.
+        GraphiteBranch -> done
+        PlainBranch -> W.do
+          act gitPush [wf|{pushBrief}|]
+          act ghPrCreate [wf|{prBrief}|]
 
-      -- The pull request now exists, so it can be read -- by position, which is
-      -- the only handle a run that just created it has.
-      inventory <- ask ghPrCurrent [wf|{sweepLedgerBrief}|]
-      call_ (sweep publishing) (arg inventory :> arg botExclusions :> noArgs)
-      done
+          -- The pull request now exists, so it can be read -- by position,
+          -- which is the only handle a run that just created it has.
+          inventory <- ask ghPrCurrent [wf|{sweepLedgerBrief}|]
+          call_ botSweepFn (arg inventory :> arg botExclusions :> noArgs)
+          done
   where
     name PlainBranch = "issue.fix"
     name GraphiteBranch = "issue.fix.graphite"
-    sweep PlainBranch = botSweepFn
-    sweep GraphiteBranch = botSweepGraphiteFn
 
 -- | The report every ending calls.
 --
@@ -672,14 +754,14 @@ issueReportFn =
 
 -- | The table 'issueProgram' hands @'Agentic.Workflow.defining'@.
 --
--- Declaration order is load-bearing: each fixing function calls three above
--- it, and @defining@ refuses a call to a function the list declares later.
+-- Declaration order is load-bearing: 'issueFixFn' calls three functions above
+-- it and 'issueFixGraphiteFn' two, and @defining@ refuses a call to a function
+-- the list declares later.
 issueTable :: [SomeFn]
 issueTable =
   [ SomeFn issueWorkFn,
     SomeFn commitFn,
     SomeFn botSweepFn,
-    SomeFn botSweepGraphiteFn,
     SomeFn issueFixFn,
     SomeFn issueFixGraphiteFn,
     SomeFn issueReportFn
@@ -726,26 +808,28 @@ issueProgram =
 
                 if live
                   then W.do
-                    -- Graphite or a plain branch, for the sweep's publishing:
-                    -- a receipt, for one question.
-                    graphite <- passes gtParent [wf|{graphiteBrief}|]
+                    -- Graphite or a plain branch: whether this run publishes
+                    -- at all. A receipt, for one question.
+                    graphite <- passes gtParent [wf|{issueGraphiteBrief}|]
 
                     -- Gate 3, tier 2: an exit code, not a model's reading of a
                     -- directory listing.
                     promote <- passes (filePresent (todoTestPath n)) [wf|{confirmationBrief}|]
 
-                    let fixing fixFn =
+                    let fixing fixFn note =
                           if promote
                             then W.do
                               call_ fixFn (arg details :> arg (workGuidance True n) :> noArgs)
-                              call_ issueReportFn (arg (fixedNote True) :> arg details :> noArgs)
+                              call_ issueReportFn (arg (note True) :> arg details :> noArgs)
                               stop
                             else W.do
                               call_ fixFn (arg details :> arg (workGuidance False n) :> noArgs)
-                              call_ issueReportFn (arg (fixedNote False) :> arg details :> noArgs)
+                              call_ issueReportFn (arg (note False) :> arg details :> noArgs)
                               stop
 
-                    if graphite then fixing issueFixGraphiteFn else fixing issueFixFn
+                    if graphite
+                      then fixing issueFixGraphiteFn committedLocallyNote
+                      else fixing issueFixFn fixedNote
                   else W.do
                     act (tool "issue-worker") [wf|
                         {regressionOnlyBrief}
@@ -769,19 +853,21 @@ issueProgram =
 -- prompt by construction: every receipt's question opens with its own brief, the
 -- plan's with 'planBrief', and the sweep's ledger with 'sweepLedgerBrief'.
 --
--- __Three rows steer the run, and they steer it down the longest path.__
+-- __Two rows and the scripted default steer the run, down the longest path.__
 -- 'prSearchBrief' answers with nothing that begins @https:@, so gate 1 says
--- nobody is on it; @'Agentic.Exec.scriptedDefault'@ answers a flag @yes@, so
--- gate 2 says the issue is live, the Graphite question says the sweep
--- publishes through @gt@, and gate 3 says the confirmation test is there —
--- which is the arm where the promotion happens, and the one an operator most
--- wants rehearsed. Every other ending is one edit away: put a URL in the search
--- answer for the already-in-hand arm, add @(triageBrief, \"no\")@ for the
--- regression-only arm, add @(confirmationBrief, \"no\")@ for the unpromoted arm.
--- All of them exit 0.
+-- nobody is on it; 'issueGraphiteBrief' answers @no@, so the branch is a
+-- plain one and the run publishes; @'Agentic.Exec.scriptedDefault'@ answers a
+-- flag @yes@, so gate 2 says the issue is live and gate 3 says the
+-- confirmation test is there — which is the arm where the promotion happens,
+-- and the one an operator most wants rehearsed. Every other ending is one edit
+-- away: put a URL in the search answer for the already-in-hand arm, add
+-- @(triageBrief, \"no\")@ for the regression-only arm, add
+-- @(confirmationBrief, \"no\")@ for the unpromoted arm, and drop the
+-- 'issueGraphiteBrief' row for the Graphite hand-off. All of them exit 0.
 issueScript :: [(Text, Text)]
 issueScript =
   [ (prSearchBrief, ""),
+    (issueGraphiteBrief, "no"),
     (issueBrief, issueAnswer),
     (historyBrief, historyAnswer),
     (planBrief, planAnswer),

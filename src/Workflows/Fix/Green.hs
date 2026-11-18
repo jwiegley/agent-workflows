@@ -165,7 +165,9 @@ greenHelp =
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own, and `--scratch "$PWD"`, because every repair trip edits your tree and
-  the scratch directory is the only place an acting turn may write. Without it
+  the scratch directory is where an acting turn works -- its working
+  directory, not a sandbox: the transport grants an acting turn's tool calls
+  wherever they point. Without it
   the loop repairs a copy in a temporary directory and reports success about
   it.
 
@@ -588,10 +590,14 @@ greenScript =
       2. graphite-app[bot] — top-level comment — the stack's base branch moved;
          rebase before merging.|]
 
+    -- A text-only fixer's answer: the repair trip is a consultation, whose
+    -- tool calls the transport cancels, so it can propose a change and name
+    -- the commands that would publish it, and cannot claim to have run them.
     repairedAnswer =
       [wft|
-      tests::race_on_tempdir now allocates its directory with
-      tempfile::tempdir()
-      and drops it at the end of the test, so two concurrent runs cannot
-      collide. Committed with gt modify --commit and submitted with gt submit
-      --no-stack --update-only --no-edit --no-interactive.|]
+      Proposed fix for the failing check: tests::race_on_tempdir should
+      allocate its directory with tempfile::tempdir() and drop it at the end
+      of the test, so two concurrent runs cannot collide. Nothing was edited,
+      committed or published by this answer: it is the change to make, then
+      commit with gt modify --commit and publish with gt submit --no-stack
+      --update-only --no-edit --no-interactive.|]

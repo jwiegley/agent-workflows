@@ -35,7 +35,15 @@
 --      exists ('pushAsked'): without an affirmative there is no push argv in
 --      the program at all, and with one there is exactly one, @git push@, with
 --      no force flag. A force-push or a submit is only ever /named/, in the
---      Hand-off, for the human.
+--      Hand-off, for the human. The push names no refspec, so where it goes is
+--      the repository's push configuration: on a branch with no upstream git
+--      refuses it unless @push.autoSetupRemote@ (or @push.default=current@) is
+--      set, and then git creates the remote branch and publishes it. That is
+--      still a plain push — no force, no submit — which is what the skill's
+--      \"a plain push only\" authorizes; the skill does not distinguish a
+--      push that creates the remote branch, and neither does this row. A
+--      refused push is a nonzero exit of an @act@, which abandons the run at
+--      that step, before the report: no Hand-off is written.
 --
 --   2. __The mode is decided before the program exists.__ The skill's Stop and
 --      Pause record the state and commit nothing; its Halt commits finished
@@ -359,10 +367,18 @@ accountHelp k =
           halt commits: finished units, never a half-done one, which stays in
           the tree and is named in the report with the warning that it is lost
           if this machine goes away. The records are committed locally.
-        * It pushes only with `push=yes`, and then only plainly. Submitting a
-          stack, a force-push of a restacked branch, any history rewrite,
-          `bugbot`, and any script left to run are named in the Hand-off and
-          never run.
+        * It pushes only with `push=yes`, and then only plainly: `git push`
+          with no flag and no refspec, so your push configuration decides where
+          it goes. With an upstream it updates that branch. With none git
+          refuses -- unless `push.autoSetupRemote` (or `push.default=current`)
+          is set, and then it creates the remote branch and publishes it, which
+          is still the plain push the halt skill's "and push" authorizes. A
+          refused push (no upstream, or a remote that moved) abandons the run
+          at that step, before the report, so no Hand-off is written; the
+          commits and records stay local.
+        * Submitting a stack, a force-push of a restacked branch, any history
+          rewrite, `bugbot`, and any script left to run are named in the
+          Hand-off and never run.
         * The remaining-scope plan goes where the work keeps its state: open
           `obr` children of the work's active issue, with their dependencies,
           when the project uses `obr`, otherwise the handoff file.
@@ -770,8 +786,10 @@ pushBrief :: Text
 pushBrief =
   [wft|
   Push the branch with a plain push, which the halt request named. Nothing is
-  forced: a remote that moved refuses the push, and that refusal is reported,
-  not worked around. Then reply DONE.|]
+  forced and no refspec is named, so the repository's push configuration
+  decides where it goes. A refusal -- a remote that moved, or a branch with no
+  upstream where nothing sets one up -- is a nonzero exit, and it abandons the
+  run here, before the report: it is not worked around. Then reply DONE.|]
 
 -- | The act that records state in the work's handoff.
 --
@@ -977,8 +995,10 @@ handOff pushed =
     pushLine
       | pushed =
           [wft|
-          The plain push this halt was asked for was made; say whether it
-          succeeded. Anything beyond it is named below.|]
+          The plain push this halt was asked for was made and exited 0 -- a
+          refusal would have ended the run before this report. Say where it
+          went, from the branch's upstream. Anything beyond it is named
+          below.|]
       | otherwise =
           [wft|
           Pushing the branch (`git push`): this run left every commit local,

@@ -216,10 +216,12 @@ import Workflows.Wiggum
     markersBrief,
     notCurrentNote,
     notIndependentNote,
+    onBranchBrief,
     orchestration,
     parityClause,
     restacker,
     stillRemainsNote,
+    stoppedNote,
     trunkOf,
     verdictTrips,
     wiggumScript,
@@ -359,10 +361,10 @@ sameSessionState engine routes =
   where
     table = orNoTable routes
 
--- | The run's own transport, appended to whichever of the eight endings was
+-- | The run's own transport, appended to whichever of the nine endings was
 -- reached.
 --
--- __Eight endings, eight lines, one statement about the run__ —
+-- __Nine endings, nine lines, one statement about the run__ —
 -- 'Workflows.Wiggum.wiggumProgram''s arrangement, with the route table added,
 -- because for this row the table /is/ the claim. @wiggum@ owes its reader the
 -- engine; a duet owes its reader __both panes, named__, since \"the judge is
@@ -485,7 +487,7 @@ duetRoundFn = loopRoundFn "duet.round" onWorker
 duetCheckpointFn :: Text -> Text -> Roster -> Text -> Text -> Fn '[ 'CodeText] 'CodeText
 duetCheckpointFn = loopCheckpointFn "duet.checkpoint" onPartner
 
--- | The report every one of the eight endings calls.
+-- | The report every one of the nine endings calls.
 --
 -- @'Workflows.Wiggum.wiggumReportFn'@'s body under this row's name. The reporter
 -- is a tool, so the artefact is written in the pane the work was done in, which
@@ -531,7 +533,7 @@ duetRefusalTable = [SomeFn duetReportFn]
 
 -- | The duet: one free gate over two run facts, a probe, a baseline, two rounds
 -- with a five-seat review between them, one currency step, one checkpoint, one
--- bounded verdict, eight endings.
+-- bounded verdict, nine endings.
 --
 -- Four inputs the operator gives, and four the runner gives (@run.backends@,
 -- @run.engine@, @run.routes@, @run.sentinel@). @goal@ is the frozen plan and its
@@ -566,8 +568,9 @@ duetRefusalTable = [SomeFn duetReportFn]
 -- then one or two rounds, each an act, a called commit discipline, a receipt and
 -- an account; the five-seat review, its publish act and its listing, on the
 -- two-round arm only; then a currency act, a called resolution doctrine and
--- two exit codes (@git diff --check@, then @git merge-base --is-ancestor@ — the
--- second is what catches a rebase the currency step aborted); then the
+-- three exit codes (@git diff --check@; @git symbolic-ref HEAD@, which catches
+-- a rebase left stopped partway; then @git merge-base --is-ancestor@, which
+-- catches one the currency step aborted); then the
 -- checkpoint's drain, commit, gate, three receipts,
 -- eleven stances and report; then a bounded three-way verdict over the handoff;
 -- then one report. The one-round arm prices exactly as @wiggum@'s does, because
@@ -665,33 +668,40 @@ duetProgram =
 
                           if clean
                             then W.do
-                              current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
+                              onBranch <- passes gitOnBranch [wf|{onBranchBrief}|]
 
-                              if current
+                              if onBranch
                                 then W.do
-                                  handoff <- call (duetCheckpointFn trunk dir roster provenance goal) (arg first :> noArgs)
+                                  current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
 
-                                  judged <-
-                                    escalating
-                                      (onPartner (model "done-criteria"))
-                                      criteria
-                                      (onWorker (model "continuation"))
-                                      continuationBrief
-                                      handoff
-                                      verdictTrips
+                                  if current
+                                    then W.do
+                                      handoff <- call (duetCheckpointFn trunk dir roster provenance goal) (arg first :> noArgs)
 
-                                  case judged of
-                                    SettledOn final -> W.do
-                                      call_ duetReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
-                                      stop
-                                    UnsettledOn final -> W.do
-                                      call_ duetReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
-                                      stop
-                                    AbandonedOn final -> W.do
-                                      call_ duetReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                      judged <-
+                                        escalating
+                                          (onPartner (model "done-criteria"))
+                                          criteria
+                                          (onWorker (model "continuation"))
+                                          continuationBrief
+                                          handoff
+                                          verdictTrips
+
+                                      case judged of
+                                        SettledOn final -> W.do
+                                          call_ duetReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
+                                          stop
+                                        UnsettledOn final -> W.do
+                                          call_ duetReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
+                                          stop
+                                        AbandonedOn final -> W.do
+                                          call_ duetReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                          stop
+                                    else W.do
+                                      call_ duetReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
                                       stop
                                 else W.do
-                                  call_ duetReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
+                                  call_ duetReportFn (arg (onThisRun stoppedNote) :> arg resolved :> noArgs)
                                   stop
                             else W.do
                               call_ duetReportFn (arg (onThisRun conflictNote) :> arg resolved :> noArgs)
@@ -725,33 +735,40 @@ duetProgram =
 
                           if clean
                             then W.do
-                              current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
+                              onBranch <- passes gitOnBranch [wf|{onBranchBrief}|]
 
-                              if current
+                              if onBranch
                                 then W.do
-                                  handoff <- call (duetCheckpointFn trunk dir roster provenance goal) (arg second :> noArgs)
+                                  current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
 
-                                  judged <-
-                                    escalating
-                                      (onPartner (model "done-criteria"))
-                                      criteria
-                                      (onWorker (model "continuation"))
-                                      continuationBrief
-                                      handoff
-                                      verdictTrips
+                                  if current
+                                    then W.do
+                                      handoff <- call (duetCheckpointFn trunk dir roster provenance goal) (arg second :> noArgs)
 
-                                  case judged of
-                                    SettledOn final -> W.do
-                                      call_ duetReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
-                                      stop
-                                    UnsettledOn final -> W.do
-                                      call_ duetReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
-                                      stop
-                                    AbandonedOn final -> W.do
-                                      call_ duetReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                      judged <-
+                                        escalating
+                                          (onPartner (model "done-criteria"))
+                                          criteria
+                                          (onWorker (model "continuation"))
+                                          continuationBrief
+                                          handoff
+                                          verdictTrips
+
+                                      case judged of
+                                        SettledOn final -> W.do
+                                          call_ duetReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
+                                          stop
+                                        UnsettledOn final -> W.do
+                                          call_ duetReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
+                                          stop
+                                        AbandonedOn final -> W.do
+                                          call_ duetReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                          stop
+                                    else W.do
+                                      call_ duetReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
                                       stop
                                 else W.do
-                                  call_ duetReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
+                                  call_ duetReportFn (arg (onThisRun stoppedNote) :> arg resolved :> noArgs)
                                   stop
                             else W.do
                               call_ duetReportFn (arg (onThisRun conflictNote) :> arg resolved :> noArgs)
@@ -866,8 +883,8 @@ duetHelp =
     and the gate pins the path count that says so.
   * Everything `wf help wiggum` says about the shared loop holds here too: the
     worker's testing rules and five verdicts, the triage that lets only medium
-    and low findings be deferred, the currency step's two exit codes (an
-    aborted rebase ends the run blocked), the range-diff left as an unverified
+    and low findings be deferred, the currency step's three exit codes (a
+    rebase left stopped or one aborted ends the run blocked), the range-diff left as an unverified
     report, the `halt` hand-off that closes every report, no push argv
     anywhere, and what a program cannot carry — state between runs, a PAL
     round, `obr`-tracked observations, a second probe.
@@ -894,7 +911,8 @@ duetHelp =
 -- on, because @wiggum@'s canned round account ends @WORK REMAINS@ on its own last
 -- line and @'Workflows.Deciders.saysComplete'@ reads it. Everything after that
 -- rides on the scripted defaults: a flag is @yes@, so the baseline is green and
--- @git diff --check@ is clean and the branch is current; a verdict is
+-- @git diff --check@ is clean, @HEAD@ is on a branch and the branch is current;
+-- a verdict is
 -- @APPROVE@, so the green gate passes
 -- and the done-criteria judge settles on its first reading, which is the
 -- @SettledOn@ arm — this program's WORK COMPLETE.

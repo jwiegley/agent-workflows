@@ -75,9 +75,9 @@
 --
 --   4. __The audit cannot edit the tree, and now that is a type.__ Operating
 --      Rule 1 is \"do not modify files\". Every stance is asked at @text@, and
---      @Agentic.Acp.permissionByCode@ grants write authority only to an
---      @'Agentic.Workflow.act'@ at @receipt@ — so a stance that wanted to edit
---      could not, whatever it was told. The rule stays in the prompt anyway,
+--      @Agentic.Acp.permissionByIntent@ grants tool calls only to an effect —
+--      an @'Agentic.Workflow.act'@ — and cancels a consultation's, so a
+--      stance that wanted to edit could not, whatever it was told. The rule stays in the prompt anyway,
 --      because a model that knows it is not editing writes a different report.
 --
 --   5. __The original request reaches every stance for free.__ /Spec drift/

@@ -2,8 +2,9 @@
 -- Module      : Workflows.Service
 -- Description : A service on the NixOS host — nine obligations as nine calls, a
 --               go-ahead no run can give itself, a test that waits for the
---               owner's activation, and a removal that generates a script it
---               cannot run.
+--               owner's activation, and a removal whose program holds no
+--               removal argv and whose one acting turn is told to write a
+--               script rather than run it.
 --
 -- == The map: the skills -> this program
 --
@@ -25,11 +26,11 @@
 -- +-----------------------------------------+--------------------------------------------------------------+
 -- | its database preference                 | 'housePreferences'                                            |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | @skills\/remove-service\/SKILL.md@      | rung 'Remove' — 'removalRoster' at @text@, and one @act@ that |
--- |                                         | writes a script rather than running one                       |
+-- | @skills\/remove-service\/SKILL.md@      | rung 'Remove' — 'removalRoster' at @text@, and one @act@ told |
+-- |                                         | to write a script rather than run one                         |
 -- +-----------------------------------------+--------------------------------------------------------------+
 -- | @skills\/nixos\/SKILL.md@, which both   | "Workflows.Nix"'s reading of it: the driver as the gate, the  |
--- | skills say to use                       | prohibitions as absences, activation as the owner's, and VPS  |
+-- | skills say to use                       | prohibitions as absent argv, activation as the owner's, VPS   |
 -- |                                         | as a refusal where this pair would build                      |
 -- +-----------------------------------------+--------------------------------------------------------------+
 --
@@ -51,8 +52,10 @@
 --      the need arises.\" Two things carry that here. The /asks/ are where the
 --      skill puts them, at the step that needs them: the secrets obligation and
 --      the virtual-host obligation each end in a one-line request to the owner,
---      and nothing in this tree can create either thing — there is no @sops@
---      argv and no certificate command in "Workflows.Evidence". The /go-ahead/
+--      and the program's own argv can create neither — there is no @sops@
+--      argv and no certificate command in "Workflows.Evidence". (The
+--      obligations' acting turns are effects whose tool calls the transport
+--      grants, so for them this is the request at the step, not an absence.) The /go-ahead/
 --      to start at all is @'Workflows.Evidence.consentFile'@, and the reason it
 --      is a file rather than a question is worth stating plainly: __a person's
 --      question is not a real gate when unattended.__ @--scripted@ answers a
@@ -97,24 +100,28 @@
 --      obligations, so the nine cannot disagree about what is being installed —
 --      which is the failure mode of a list worked item by item.
 --
---   5. __The removal is the tree's exemplar of structural read-only.__
---      @remove-service@'s inversion — \"do not perform this removal directly,
---      however, rather generate a script that I can run at a later time\" — is a
---      rule in Markdown and a /type/ here, and @doc\/design.md@ §7.2 row 51 names
---      it as the exemplar: every discovery question in 'removalRoster' is asked
---      at @text@, and @Agentic.Acp.permissionByCode@ grants write authority only
---      to an act at @receipt@. So the twelve questions that find out what to
---      remove __cannot remove anything__, whatever they are told, and the one act
---      writes a script. The skill's \"do not perform this removal directly\" is
---      not obeyed here; it is unavailable.
+--   5. __The removal's discovery is structurally read-only; its one act is
+--      not.__ @remove-service@'s inversion — \"do not perform this removal
+--      directly, however, rather generate a script that I can run at a later
+--      time\" — is a rule in Markdown, and @doc\/design.md@ §7.2 row 51 names
+--      this row as the exemplar: every discovery question in 'removalRoster' is
+--      asked at @text@, a consultation, and @Agentic.Acp.permissionByIntent@
+--      cancels every tool call a consultation asks for. So the twelve questions
+--      that find out what to remove __cannot remove anything__, whatever they
+--      are told, and the program's own argv removes nothing. The one act that
+--      writes the script is an effect, and the transport grants every tool call
+--      its turn asks for: that it writes a script and does not run the removal
+--      is its brief's instruction, not something the program prevents, and
+--      @--scratch@ sets its working directory without sandboxing it.
 --
 --   6. __The Nix edits the removal /is/ allowed are a separate authority.__
 --      @remove-service@ says \"you are entirely free, although, to remove
 --      declarations from the Nix files, but leave cleanup of the SOPS secrets to
 --      me\", which is a permission and an exception in one sentence. The
---      permission is the single @act@; the exception needs nothing, because
---      there is no @sops@ argv anywhere in this tree and the script the act
---      writes is told to leave the secrets to the operator by name.
+--      permission is the single @act@; the exception is that act's
+--      instruction: there is no @sops@ argv anywhere in this tree, so the
+--      program cannot touch the secrets, and the script the act writes is told
+--      to leave them to the operator by name.
 --
 -- == Three honest notes
 --
@@ -213,7 +220,7 @@ serviceDoc :: ServiceOp -> Text
 serviceDoc Install =
   "install-service: nine obligations as nine calls behind a consent file the run cannot create, then health receipts once you activate"
 serviceDoc Remove =
-  "remove-service: twelve read-only discovery questions, then one act that writes a script rather than running one"
+  "remove-service: twelve read-only discovery questions, then one act told to write a script rather than run one"
 
 -- | The page @wf help \<op\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -286,8 +293,8 @@ serviceHelp o =
         [wft|
         `skills/remove-service/SKILL.md` as a program: twelve read-only
         discovery questions — what the unit is, what it owns, what points at
-        it — and then exactly one act, which **writes a removal script rather
-        than running one**, and a build to show the configuration still holds
+        it — and then exactly one act, which is **told to write a removal
+        script rather than run one**, and a build to show the configuration still holds
         together without the service. The asymmetry with installing is
         deliberate: taking a service away is where a wrong answer costs the
         most.|]
@@ -333,14 +340,24 @@ serviceHelp o =
           asks whether your approved activation has landed: answer no and it
           ends with the edits in place and the remaining steps named; answer
           yes and it tests the service.
+        * That is a divergence from the nixos skill, which says "Fix and build
+          first, ask before activating": this row declares, and then asks you
+          to build *and* activate, so a declaration that does not build is
+          first found by your build, not by the run. (`service-remove` does
+          build, with the host's own driver as its gate.)
         * The two health receipts are commands, so "it came up" is an exit code.
           A unit that installed and did not start is reported as such.|]
       Remove ->
         [wft|
-        * **It writes a removal script; it does not remove.** The one act in the
-          program produces a file for you to read and run, which is why the
-          twelve discovery questions are worth paying for: their whole output is
-          a script whose every line you can check against what they found.
+        * **It writes a removal script; the program removes nothing.** The one
+          act in the program is told to produce a file for you to read and run,
+          which is why the twelve discovery questions are worth paying for:
+          their whole output is a script whose every line you can check against
+          what they found. The twelve are consultations, whose tool calls the
+          transport refuses, so they cannot remove anything. The act is an
+          acting turn, whose tool calls the transport grants: that it does not
+          run the removal itself is its instruction, and `--scratch` sets
+          where it works without sandboxing it.
         * Twelve read-only questions are its floor, and there is no arm in which
           fewer are asked. Discovery is not conditional here, because a removal
           script built from partial discovery is the failure this row exists to
@@ -472,9 +489,13 @@ housePreferences =
 --
 -- __What is carried and what is not.__ The prohibition on /decrypting/ is not in
 -- this text and is not in any prompt in this tree: there is no @sops@ argv in
--- "Workflows.Evidence", so it is a command that does not exist rather than a rule
--- a run is trusted with, and @doc\/design.md@ §7.4 row 26 rules that this policy
--- \"rides on the argv … never in prompt text\". What /is/ carried is the part that
+-- "Workflows.Evidence", so the program itself cannot decrypt, and
+-- @doc\/design.md@ §7.4 row 26 asks that this policy \"ride on the argv …
+-- never in prompt text\". That is a statement about the program, not about
+-- the obligations' acting turns: each is an effect whose tool calls the
+-- transport grants (@Agentic.Acp.permissionByIntent@), so nothing structural
+-- stops one from running @sops@. This prompt omits the prohibition; the
+-- acting turn is not prevented from breaking it. What /is/ carried is the part that
 -- is a positive instruction — declare the secret, and ask the owner for it at
 -- the step where it is needed — because that is a thing the acting turn has to
 -- do rather than refrain from.
@@ -672,9 +693,10 @@ removalSurfaces =
 -- __This roster is the exemplar.__ @doc\/design.md@ §7.2 row 51 says every
 -- discovery question here is @'Agentic.Raw.CodeText'@, and that is the whole
 -- mechanism of @remove-service@'s inversion: a reviewing question is asked at
--- @text@, and @Agentic.Acp.permissionByCode@ grants write authority only to an act
--- at @receipt@ — so none of these twelve /can/ remove anything, whatever a prompt
--- says to it. The one act in the run writes a script.
+-- @text@, a consultation, and @Agentic.Acp.permissionByIntent@ cancels every tool
+-- call a consultation asks for — so none of these twelve /can/ remove anything,
+-- whatever a prompt says to it. The one act in the run is told to write a
+-- script; it is an effect, so that it does no more is its instruction.
 --
 -- Three rungs: @'Workflows.Parties.reasoning'@ for the three surfaces where
 -- getting it wrong destroys something (the Nix declarations, the state, the
@@ -1162,7 +1184,7 @@ serviceTable = [SomeFn obligationFn, SomeFn serviceReportFn]
 -- ---------------------------------------------------------------------------
 
 -- | Install behind a gate the run cannot pass, or remove with questions that
--- cannot remove.
+-- cannot remove and one act told not to.
 --
 -- Three inputs, shared by both operations. @service@ is the service's name, and
 -- it names the consent file and the unit in Haskell; @domain@ is the virtual
@@ -1175,7 +1197,7 @@ serviceTable = [SomeFn obligationFn, SomeFn serviceReportFn]
 -- nine obligation calls in the skill's own order, the owner's answer that the
 -- approved activation has landed, and two health receipts read as three
 -- endings. At @Remove@: twelve read-only surface questions, one act that edits
--- the Nix declarations and writes a script it does not run, and the host's own
+-- the Nix declarations and is told to write a script, not run it, and the host's own
 -- driver as the gate. Eight endings in all — five at @Install@, two at
 -- @Remove@, and the VPS refusal, which is a different program — seven
 -- provenance lines, and __one__ 'serviceReportFn'.

@@ -15,7 +15,7 @@
 -- | @tests-and-verdicts.md@,                   | the five verdicts, and the policies that bind a unit inside  |
 -- | @working-policies.md@, @reviews.md@        | a program; the triage scale the judge holds findings to      |
 -- +--------------------------------------------+--------------------------------------------------------------+
--- | @skills\/wiggum\/resources\/git.md@         | the currency step ('currencyBrief') and its two exit-code    |
+-- | @skills\/wiggum\/resources\/git.md@         | the currency step ('currencyBrief') and its three exit-code  |
 -- |                                            | postconditions; the commit rules ('roundCommitStyle')        |
 -- +--------------------------------------------+--------------------------------------------------------------+
 -- | @skills\/wiggum\/resources\/fess-audit.md@  | 'wiggumCheckpointFn' — the final audit, over the whole       |
@@ -101,18 +101,22 @@
 --      refusal arm is the stop-and-escalate condition for requirements that
 --      turned out to be ambiguous.
 --
---   4. __\"Never submit or push the stack in the loop\" becomes a command that
---      does not exist.__ @SKILL.md@ (loop step 5), @resources\/git.md@ and
---      @resources\/working-policies.md@ all say it, because it is the one
---      irreversible thing an unattended loop could do, and all three now name it
---      as the human's step in the @halt@ skill's Hand-off. There is no push
---      argv reachable from this module, no @gh pr create@ and no @gt submit@: the currency step is local, and the prohibition is an
---      __absence__ rather than a rule a tired runner is trusted with. Grep this
---      file for @push@ and the answer is this paragraph, the briefs that forbid
---      it, and the report's hand-off that names it as the person's step. (The
---      acts that edit — the round, the currency step, the cleanup — are told not
---      to push; an act has write authority, so that half is a request, and the
---      absence of a push argv is the half that is structural.)
+--   4. __\"Never submit or push the stack in the loop\" is absent from the
+--      program's argv, and an instruction to its acting turns.__ @SKILL.md@
+--      (loop step 5), @resources\/git.md@ and @resources\/working-policies.md@
+--      all say it, because it is the one irreversible thing an unattended loop
+--      could do, and all three now name it as the human's step in the @halt@
+--      skill's Hand-off. There is no push argv reachable from this module, no
+--      @gh pr create@ and no @gt submit@, and every question at @text@, @flag@
+--      or @verdict@ is a consultation whose tool calls the transport cancels:
+--      so the program itself cannot publish, and grep this file for @push@ and
+--      the answer is this paragraph, the briefs that forbid it, and the
+--      report's hand-off that names it as the person's step. The acts that edit
+--      — the round, the currency step, the cleanup, the report — are effects,
+--      and @Agentic.Acp.permissionByIntent@ grants every tool call their turns
+--      ask for: nothing structural stops one of them running @git push@, and
+--      only its brief forbids it. @--scratch@ sets where they work; it does
+--      not sandbox them.
 --
 --   5. __The verifier is not the worker, and most of that is a type.__
 --      \"Verification comes from a separate evaluator, not from grading your own
@@ -149,14 +153,20 @@
 --      request is the frozen plan, which is what that file's context snapshot
 --      asks for first.
 --
---   8. __The currency step is held to two exit codes, and the second is the
---      property.__ @resources\/git.md@ tells the step to /abort/ a rebase whose
---      conflict would need a guess about intent, and an aborted rebase leaves a
---      clean tree — so @git diff --check@ alone would pass a branch that never
---      moved. After it, 'Workflows.Evidence.gitIsAncestor' asks the question
---      that file's step 6 proves with (\"@git merge-base --is-ancestor
---      \<remote\>\/\<base\> \<new-tip\>@ succeeds\"), and a no is its own
---      ending ('notCurrentNote').
+--   8. __The currency step is held to three exit codes.__ @git diff --check@
+--      first, for a marker left in the working tree. Then
+--      'Workflows.Evidence.gitOnBranch' (@git symbolic-ref HEAD@): a rebase
+--      stopped partway leaves @HEAD@ detached, and once its conflicted paths
+--      are @git add@ed — markers and all — @git diff --check@ (which compares
+--      the working tree with the index) is clean and the detached @HEAD@
+--      already descends from the base, so only this check sees it; a no is
+--      'stoppedNote'. Then 'Workflows.Evidence.gitIsAncestor', the question
+--      @resources\/git.md@ step 6 proves with (\"@git merge-base
+--      --is-ancestor \<remote\>\/\<base\> \<new-tip\>@ succeeds\"): the
+--      step is told to /abort/ a rebase whose conflict would need a guess about
+--      intent, an aborted rebase leaves a clean tree on the old base, and a no
+--      is 'notCurrentNote'. Each of the three was reproduced in a scratch
+--      repository.
 --
 -- == Five honest notes
 --
@@ -190,8 +200,8 @@
 -- is a fact about the repository and not about this program, so naming one
 -- would make the argv a lie half the time. What /is/ program-authored is the
 -- doctrine (@call resolveFn@, the same body both @stack@ rungs call) and the
--- two postconditions (@git diff --check@ and @git merge-base --is-ancestor@,
--- both exit codes). The row that runs the advancing command with a real argv is
+-- three postconditions (@git diff --check@, @git symbolic-ref HEAD@ and
+-- @git merge-base --is-ancestor@, all exit codes). The row that runs the advancing command with a real argv is
 -- @wf run stack@, and it is a program rather than a function, so it cannot be
 -- called from here.
 --
@@ -312,11 +322,13 @@ module Workflows.Wiggum
     baselineBrief,
     currencyBrief,
     markersBrief,
+    onBranchBrief,
     currentBrief,
     doneCriteriaBrief,
     continuationBrief,
     brokenBaseNote,
     conflictNote,
+    stoppedNote,
     notCurrentNote,
     notIndependentNote,
     doneNote,
@@ -381,8 +393,8 @@ worker = tool "wiggum-work"
 -- A @tool@ with no argv, and the module header says why: whether the advancing
 -- command is @gt restack@ or @git rebase@ is a fact about the repository. What
 -- is program-authored either side of it is the doctrine (@resolveFn@) and the
--- two postconditions (@'Workflows.Evidence.gitDiffCheck'@ and
--- @'Workflows.Evidence.gitIsAncestor'@).
+-- three postconditions (@'Workflows.Evidence.gitDiffCheck'@,
+-- @'Workflows.Evidence.gitOnBranch'@ and @'Workflows.Evidence.gitIsAncestor'@).
 restacker :: Party 'IsTool
 restacker = tool "wiggum-restack"
 
@@ -716,6 +728,15 @@ roundCommitStyle =
 -- (there is none when every observation was deferred or proved
 -- inapplicable)\"), which is where that role runs and where its commit belongs.
 -- @commitFn@ has no empty-tree arm, so the no-commit rule reaches it here.
+--
+-- __Kept in step with 'Workflows.Partner.cleanupCommitStyle'__, with one
+-- difference the language forces. @partner-cleanup@ reads the review's last
+-- line (@RESOLVED@ or @UNRESOLVED@) with a free decider and does not call
+-- @commitFn@ at all on an unresolved batch. Here the drain and the commit sit
+-- inside the checkpoint, a function body, which cannot branch; so the same
+-- rule reaches the commit step as this instruction, and the handoff carries
+-- the review to the done-criteria judge, for whom an unresolved Critical or
+-- High is a blocking finding.
 drainCommitStyle :: Text
 drainCommitStyle =
   [wft|
@@ -724,14 +745,19 @@ drainCommitStyle =
   folded into the work commits that came before it -- unless there are no
   code, test, or documentation changes because every observation was deferred
   or proven inapplicable. Then make NO commit, plan none, and say that none was
-  due. Commit only the cleanup changes and the removal of any tracked
-  observation files; do not add untracked observation files.
+  due. If the main agent's review below does not end with the line RESOLVED,
+  the batch is not complete: make NO commit, plan none, and say that the
+  review found it unresolved. Commit only the cleanup changes and the removal
+  of any tracked observation files; do not add untracked observation files.
 
   The message is of this shape:
 
     Address partner review observations
 
-    Resolve observations from <first timestamp> through <last timestamp>.|]
+    Resolve observations from <first timestamp> through <last timestamp>.
+
+  with the timestamps taken from the observation files listed below, as they
+  stood before the drain.|]
 
 -- | What the round's series receipt is introduced as.
 --
@@ -814,9 +840,11 @@ roundAccountBrief =
 -- guess about intent, abort (@gt abort@ or @git rebase --abort@) and stop\", and
 -- this brief says so. The old brief said to leave such a conflict marked and
 -- unresolved, and the program's only postcondition was @git diff --check@; an
--- aborted rebase passes that check. So the program now reads the ancestry
--- check after it ('currentBrief', 'notCurrentNote'), and an aborted rebase ends
--- in an escalation rather than in the checkpoint.
+-- aborted rebase passes that check, and so does a rebase stopped partway whose
+-- conflicted paths were @git add@ed. So the program now reads @git symbolic-ref
+-- HEAD@ and the ancestry check after it ('onBranchBrief', 'stoppedNote',
+-- 'currentBrief', 'notCurrentNote'), and either ends in an escalation rather
+-- than in the checkpoint.
 --
 -- A function of the base, which is tier 1: the run's base is spliced into the
 -- words before the 'Agentic.Builder.Program' exists, so the act is told which
@@ -886,7 +914,9 @@ currencyBrief trunk =
 -- a judgment a tired runner makes about its own rebase. @git diff --check@
 -- exits nonzero when a conflict marker or a whitespace error survives, so the
 -- answer is an exit code that no model authored — and the arm it selects is a
--- terminal. It is the first of two postconditions; 'currentBrief' is the second.
+-- terminal. It is the first of three postconditions, and the narrowest: it
+-- compares the working tree with the index, so a marker that was @git add@ed
+-- is invisible to it. 'onBranchBrief' and 'currentBrief' are the other two.
 markersBrief :: Text
 markersBrief =
   [wft|
@@ -894,18 +924,41 @@ markersBrief =
   marker or a whitespace error survived, which is the stop-and-escalate
   condition for a conflict that cannot be resolved without guessing intent.|]
 
+-- | What the on-branch flag's words say.
+--
+-- /Source:/ @skills\/wiggum\/resources\/git.md@ step 4's \"continue — @gt
+-- continue@ on Graphite, @git rebase --continue@ otherwise\" until the
+-- operation is finished, read by 'Workflows.Evidence.gitOnBranch' as an exit
+-- code — the binding both @stack@ rungs' conflict loop already reads.
+--
+-- __Why it is a postcondition of its own.__ A rebase stopped on a conflict
+-- whose paths were @git add@ed with their markers still in them, and never
+-- continued, passes @git diff --check@ (the index matches the tree) and passes
+-- @git merge-base --is-ancestor@ (the detached @HEAD@ is already on the new
+-- base), while the branch itself has not moved. Reproduced in a scratch
+-- repository; only @git symbolic-ref HEAD@ exits nonzero there.
+onBranchBrief :: Text
+onBranchBrief =
+  [wft|
+  Did the currency step finish its rewrite? `git symbolic-ref HEAD` exits 0
+  only when HEAD is a branch again. A nonzero exit means HEAD is detached: a
+  rebase or restack is still stopped partway, and the branch has not been
+  brought current.|]
+
 -- | What the ancestry flag's words say.
 --
 -- /Source:/ @skills\/wiggum\/resources\/git.md@ step 6, \"@git merge-base
 -- --is-ancestor \<remote\>\/\<base\> \<new-tip\>@ succeeds (the branch is
 -- current)\", read by 'Workflows.Evidence.gitIsAncestor' as an exit code.
 --
--- __Why it is a second flag and not a replacement.__ The two postconditions see
+-- __Why it is a third flag and not a replacement.__ The postconditions see
 -- different failures. An aborted rebase — what step 4 now demands when a
--- resolution would need a guess — leaves a clean tree that @git diff --check@
--- passes and a branch this check fails; a rebase stopped mid-way with markers
--- in the tree has @HEAD@ already on the new base, which this check passes and
--- @git diff --check@ fails. Dropping either would let one of them through.
+-- resolution would need a guess — leaves a clean tree on a branch, which
+-- @git diff --check@ and @git symbolic-ref HEAD@ pass and this check fails. A
+-- rebase stopped partway has @HEAD@ already on the new base, which this check
+-- passes: with unstaged markers @git diff --check@ fails it, and with its
+-- conflicted paths @git add@ed only @git symbolic-ref HEAD@ does. Dropping any
+-- one would let one of them through.
 currentBrief :: Text
 currentBrief =
   [wft|
@@ -1048,9 +1101,10 @@ handoffBrief =
 -- audit's range is the whole branch against its base, so \"whose range also
 -- covers every later fix or cleanup commit, and every commit a rewrite changed
 -- beyond a base shift\" holds by construction; the judge reads the findings.
--- And the ancestry half of currency is an exit code the program read before
--- this question could be reached ('currentBrief'), so the checkpoint states it
--- as a fact; the range-diff half is the currency act's own report, which the
+-- And the ancestry half of currency is two exit codes the program read before
+-- this question could be reached ('onBranchBrief', then 'currentBrief': @HEAD@
+-- is a branch, and the base is its ancestor), so the checkpoint states it as a
+-- fact; the range-diff half is the currency act's own report, which the
 -- handoff carries and the judge weighs.
 --
 -- __What the judge is not trusted with.__ The frozen plan arrives here as an
@@ -1092,8 +1146,11 @@ doneCriteriaBrief plan parity =
   - the branch is current with its base, locally, with range-diff and ancestry
     evidence -- or, where the project's own instructions gate that restack, the
     ancestry check is recorded and the restack is named as a person's step.
-    This run holds the ancestry half as an exit code it read before this
-    checkpoint, and you would not be reading this had it failed. The range-diff
+    This run holds the ancestry half as two exit codes it read before this
+    checkpoint: `git symbolic-ref HEAD` (HEAD is a branch, so no rebase is
+    stopped partway) and `git merge-base --is-ancestor` (the base is an
+    ancestor of HEAD); this checkpoint is reached only when both exited 0. The
+    range-diff
     is the currency step's own proof, which no receipt here carries and no later
     round of this run could produce: do not object for its absence alone, but
     do not treat it as shown either -- it stays a named verification gap;
@@ -1140,8 +1197,9 @@ frozenOr p
 -- /Source:/ @skills\/wiggum\/SKILL.md@'s loop, read at the granularity this
 -- program's amendment has. What the amendment produces is the next /handoff/
 -- and not the next commit: "Workflows.Escalation" amends with one
--- @'Agentic.Workflow.ask'@, and an ask has no write authority under
--- @Agentic.Acp.permissionByCode@ — so a trip here does not advance the tree,
+-- @'Agentic.Workflow.ask'@, and an ask is a consultation, whose tool calls
+-- @Agentic.Acp.permissionByIntent@ cancels — so a trip here does not advance
+-- the tree,
 -- and this brief says so rather than implying it does. (agent-cat's
 -- @'Agentic.Workflow.amendWith'@ could now make the amendment a call whose body
 -- acts; this program does not, and the module header says why.)
@@ -1289,9 +1347,9 @@ notIndependentNote =
 
 -- | The run's own transport, appended to whichever ending was reached.
 --
--- __Eight endings, eight lines, one statement about the run.__ The endings differ
+-- __Nine endings, nine lines, one statement about the run.__ The endings differ
 -- in /what happened/; they do not differ in /what this run was/, so the two facts
--- go on once, here, rather than eight times in eight notes that would then have
+-- go on once, here, rather than nine times in nine notes that would then have
 -- to be kept in step.
 --
 -- __Why an autonomous loop owes the reader this.__ Every clause of this loop's
@@ -1352,6 +1410,30 @@ conflictNote =
   settle. NOTHING WAS PUBLISHED and nothing in this loop can publish. Report the
   doctrine below, name every path still marked, say whether a rebase may still
   be in progress, and say what the resolution turns on.|]
+
+-- | The arm where the currency step left a rewrite stopped partway.
+--
+-- /Source:/ @skills\/wiggum\/resources\/git.md@ step 4 (resolve, @git add@,
+-- continue, never commit by hand mid-rebase; abort rather than guess) and
+-- @resources\/stop-and-escalate.md@'s rebase-conflict condition, read through
+-- 'onBranchBrief''s exit code. The not-current escalation, with its own
+-- provenance line because its cause and its next step differ: the operation is
+-- still in progress, so a person continues or aborts it.
+stoppedNote :: Text
+stoppedNote =
+  [wft|
+  Outcome: WORK BLOCKED, NOT CURRENT WITH THE BASE -- A REWRITE IS STILL
+  STOPPED. The rounds' work is committed and the currency step ran, and `git
+  symbolic-ref HEAD` then exited nonzero: HEAD is detached, so a rebase or
+  restack stopped partway and was neither continued to its end nor aborted.
+  `git diff --check` passed, which it does once the conflicted paths are `git
+  add`ed even with markers still in them, so do not read that as the conflict
+  being resolved. The branch has not been brought current. This is a
+  stop-and-escalate condition, and it is a human's to settle. NOTHING WAS
+  PUBLISHED and nothing in this loop can publish. Report the doctrine below,
+  say what the currency step reported, name the operation still in progress
+  and any path still marked, and name the skill's continue and abort commands
+  as the human's next step.|]
 
 -- | The arm where the branch did not come out current with its base.
 --
@@ -1436,8 +1518,8 @@ cannotJudgeNote =
 -- rule (\"for a reader who did not watch the run … plain words and full
 -- sentences rather than labels coined during the work\") and its list of
 -- human-owned steps are transcribed as far as a program can state them: the
--- report act names the steps and the evidence it was given, and takes none of
--- them — the program has no push, submit or rewrite argv to take one with. The
+-- report act names the steps and the evidence it was given, and is told to take
+-- none of them — the program has no push, submit or rewrite argv of its own. The
 -- shape is "Workflows.Report"'s — one act, a @{provenance}@ parameter the arms
 -- differ in, and the run's own artefact.
 wiggumReportBrief :: Text
@@ -1680,7 +1762,18 @@ loopCheckpointFn name rung trunk dir roster provenance plan =
             {listing}|]
             :> arg dir :> noArgs
         )
-      call_ commitFn (arg drained :> arg drainCommitStyle :> noArgs)
+      call_ commitFn
+        ( arg [wf|
+            The observation files, as listed before the drain:
+
+            {listing}
+
+            The main agent's review of the round:
+
+            {drained}|]
+            :> arg drainCommitStyle
+            :> noArgs
+        )
 
       -- The second conjunct, as the gate's own verdict rather than as a claim.
       suite <- ask (nixFlakeCheck) [wf|{suiteBrief}|] `answering` Verdict
@@ -1715,10 +1808,11 @@ loopCheckpointFn name rung trunk dir roster provenance plan =
 
           {suite}
 
-          The currency step's ancestry check: `git merge-base --is-ancestor
-          {trunk} HEAD` exited 0 before this checkpoint ran -- this checkpoint
-          is reached on no other arm. The currency step's range-diff is its own
-          report and is not among these receipts.
+          The currency step's ancestry check: `git symbolic-ref HEAD` and
+          `git merge-base --is-ancestor {trunk} HEAD` both exited 0 before
+          this checkpoint ran -- this checkpoint is reached on no other arm.
+          The currency step's range-diff is its own report and is not among
+          these receipts.
 
           The receipts:
 
@@ -1732,8 +1826,8 @@ loopCheckpointFn name rung trunk dir roster provenance plan =
 -- | The report every ending calls.
 --
 -- Two parameters, provenance first, for 'Workflows.Report.reportFn''s reason: it
--- is the thing a report must not omit, and it is the one argument the eight arms
--- differ in. Eight endings, eight provenance lines, __one__ report — so no ending
+-- is the thing a report must not omit, and it is the one argument the nine arms
+-- differ in. Nine endings, nine provenance lines, __one__ report — so no ending
 -- can quietly describe itself as another, and in particular a blocked run cannot
 -- come out reading like a finished one.
 --
@@ -1829,7 +1923,7 @@ verdictTrips :: Bound
 verdictTrips = atMost 2
 
 -- | The loop: one free gate, a probe, a baseline, two rounds, one currency step
--- with two postconditions, one checkpoint, one bounded verdict, eight endings.
+-- with three postconditions, one checkpoint, one bounded verdict, nine endings.
 --
 -- Four inputs the operator gives, and four the runner gives
 -- (@run.backends@, @run.engine@, @run.routes@, @run.sentinel@).
@@ -1855,10 +1949,11 @@ verdictTrips = atMost 2
 -- __Where the price comes from, top to bottom.__ One probe and one baseline
 -- flag; then one or two rounds, each an act, a called commit discipline, a
 -- receipt and an account; then a currency act, a called resolution doctrine and
--- two exit codes (@git diff --check@, then @git merge-base --is-ancestor@);
+-- three exit codes (@git diff --check@, @git symbolic-ref HEAD@, then
+-- @git merge-base --is-ancestor@);
 -- then the checkpoint's drain, commit, gate, three receipts, eleven stances and
 -- report; then a bounded three-way verdict over the handoff; then one report.
--- Five of the eight endings ask for nothing beyond the point they are reached
+-- Six of the nine endings ask for nothing beyond the point they are reached
 -- at, the shared-session one asks for nothing at all, and the
 -- two cheapest of the rest — an inherited sentinel and a red baseline — spend two
 -- consultations between them and change nothing.
@@ -1921,8 +2016,8 @@ wiggumProgram =
           -- work-side pin, it is in the list below, `judge` is one of `works`
           -- under every route table there is, and the predicate reduces to
           -- `not (sharesOneSession engine)`. `ci/workflows.sh` pins the
-          -- consequence: 36 paths and a ceiling of 49 since the currency step
-          -- gained its ancestry postcondition.
+          -- consequence: 38 paths and a ceiling of 50 since the currency step
+          -- gained its on-branch postcondition.
           --
           -- `ladderPins` and not `[opus]`, though the two compute the same answer
           -- here: it is the four names `wf list --json` reports under `pins` for
@@ -1985,33 +2080,40 @@ wiggumProgram =
 
                           if clean
                             then W.do
-                              current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
+                              onBranch <- passes gitOnBranch [wf|{onBranchBrief}|]
 
-                              if current
+                              if onBranch
                                 then W.do
-                                  handoff <- call (wiggumCheckpointFn trunk dir roster provenance plan) (arg first :> noArgs)
+                                  current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
 
-                                  judged <-
-                                    escalating
-                                      (reasoning (model "done-criteria"))
-                                      criteria
-                                      (reasoning (model "continuation"))
-                                      continuationBrief
-                                      handoff
-                                      verdictTrips
+                                  if current
+                                    then W.do
+                                      handoff <- call (wiggumCheckpointFn trunk dir roster provenance plan) (arg first :> noArgs)
 
-                                  case judged of
-                                    SettledOn final -> W.do
-                                      call_ wiggumReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
-                                      stop
-                                    UnsettledOn final -> W.do
-                                      call_ wiggumReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
-                                      stop
-                                    AbandonedOn final -> W.do
-                                      call_ wiggumReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                      judged <-
+                                        escalating
+                                          (reasoning (model "done-criteria"))
+                                          criteria
+                                          (reasoning (model "continuation"))
+                                          continuationBrief
+                                          handoff
+                                          verdictTrips
+
+                                      case judged of
+                                        SettledOn final -> W.do
+                                          call_ wiggumReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
+                                          stop
+                                        UnsettledOn final -> W.do
+                                          call_ wiggumReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
+                                          stop
+                                        AbandonedOn final -> W.do
+                                          call_ wiggumReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                          stop
+                                    else W.do
+                                      call_ wiggumReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
                                       stop
                                 else W.do
-                                  call_ wiggumReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
+                                  call_ wiggumReportFn (arg (onThisRun stoppedNote) :> arg resolved :> noArgs)
                                   stop
                             else W.do
                               call_ wiggumReportFn (arg (onThisRun conflictNote) :> arg resolved :> noArgs)
@@ -2031,33 +2133,40 @@ wiggumProgram =
 
                           if clean
                             then W.do
-                              current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
+                              onBranch <- passes gitOnBranch [wf|{onBranchBrief}|]
 
-                              if current
+                              if onBranch
                                 then W.do
-                                  handoff <- call (wiggumCheckpointFn trunk dir roster provenance plan) (arg second :> noArgs)
+                                  current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
 
-                                  judged <-
-                                    escalating
-                                      (reasoning (model "done-criteria"))
-                                      criteria
-                                      (reasoning (model "continuation"))
-                                      continuationBrief
-                                      handoff
-                                      verdictTrips
+                                  if current
+                                    then W.do
+                                      handoff <- call (wiggumCheckpointFn trunk dir roster provenance plan) (arg second :> noArgs)
 
-                                  case judged of
-                                    SettledOn final -> W.do
-                                      call_ wiggumReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
-                                      stop
-                                    UnsettledOn final -> W.do
-                                      call_ wiggumReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
-                                      stop
-                                    AbandonedOn final -> W.do
-                                      call_ wiggumReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                      judged <-
+                                        escalating
+                                          (reasoning (model "done-criteria"))
+                                          criteria
+                                          (reasoning (model "continuation"))
+                                          continuationBrief
+                                          handoff
+                                          verdictTrips
+
+                                      case judged of
+                                        SettledOn final -> W.do
+                                          call_ wiggumReportFn (arg (onThisRun doneNote) :> arg final :> noArgs)
+                                          stop
+                                        UnsettledOn final -> W.do
+                                          call_ wiggumReportFn (arg (onThisRun stillRemainsNote) :> arg final :> noArgs)
+                                          stop
+                                        AbandonedOn final -> W.do
+                                          call_ wiggumReportFn (arg (onThisRun cannotJudgeNote) :> arg final :> noArgs)
+                                          stop
+                                    else W.do
+                                      call_ wiggumReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
                                       stop
                                 else W.do
-                                  call_ wiggumReportFn (arg (onThisRun notCurrentNote) :> arg resolved :> noArgs)
+                                  call_ wiggumReportFn (arg (onThisRun stoppedNote) :> arg resolved :> noArgs)
                                   stop
                             else W.do
                               call_ wiggumReportFn (arg (onThisRun conflictNote) :> arg resolved :> noArgs)
@@ -2101,7 +2210,7 @@ wiggumHelp :: Text
 wiggumHelp =
   [wft|
   `skills/wiggum/SKILL.md` and its `resources/` as a program: two work rounds,
-  a local currency step held to two exit codes, a checkpoint audit, and a
+  a local currency step held to three exit codes, a checkpoint audit, and a
   bounded verdict against the skill's Definition of Done and done-criteria the
   run froze before it started. Five of its eight callees are other rows' own —
   the commit discipline, the refocus checkpoint, the partner cleanup round,
@@ -2144,7 +2253,9 @@ wiggumHelp =
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own, and `--scratch "$PWD"`, because every round edits your tree and the
-  scratch directory is the only place an acting turn may write.
+  scratch directory is where an acting turn works -- its working directory,
+  not a sandbox: the transport grants an acting turn's tool calls wherever
+  they point.
 
   **It refuses every `--session` run, flat.** Its judge and its workers are one
   serving model and no route table can separate them, so one shared pane means
@@ -2182,11 +2293,14 @@ wiggumHelp =
   * The verdict is bounded and three-way. *Done*, *still remains*, and *cannot
     judge* are three endings and not two, and the third is the one an operator
     should read hardest — it means the criteria as frozen could not be decided.
-  * The currency step is checked twice after it runs: `git diff --check` (no
-    conflict marker survived) and `git merge-base --is-ancestor <base> HEAD`
-    (the branch is current). A rebase the step aborted, because a conflict
-    would have needed a guess about intent, fails the second and ends the run
-    blocked for a person to settle. The range-diff the skill also asks for is
+  * The currency step is checked three times after it runs: `git diff --check`
+    (no conflict marker survived in the working tree), `git symbolic-ref HEAD`
+    (the rewrite finished: a rebase stopped partway, even with its conflicted
+    paths `git add`ed, leaves HEAD detached) and `git merge-base --is-ancestor
+    <base> HEAD` (the branch is current). A rebase left stopped fails the
+    second, and one the step aborted because a conflict would have needed a
+    guess about intent fails the third; either ends the run blocked for a
+    person to settle. The range-diff the skill also asks for is
     the step's own report, not a receipt: the judge does not treat it as shown,
     and the report names it as unverified.
   * No argv in the program pushes, submits, or rewrites published history,
@@ -2227,15 +2341,15 @@ wiggumHelp =
 -- first, so an overlap resolves here.
 --
 -- __The two rows that steer the run steer it down the two-round arm__ —
--- @billFresh 45@ against the ceiling of 49; the 49-fold paths need a
+-- @billFresh 46@ against the ceiling of 50; the 50-fold paths need a
 -- reviewer objection this table deliberately does not can.
 -- 'roundAccountBrief' answers with @WORK REMAINS@ on its last line, so
 -- 'Workflows.Deciders.saysComplete' says the work is not done and the __second__
 -- round runs; change that last line to @WORK COMPLETE@ and the run rehearses the
 -- one-round arm instead. Everything after it rides on the scripted defaults,
 -- which is reachability evidence — exactly what this gate claims, and no
--- more: a flag is @yes@, so the baseline is green, @git diff --check@ is clean
--- and the branch is current; a verdict is @APPROVE@, so the green gate passes
+-- more: a flag is @yes@, so the baseline is green, @git diff --check@ is clean,
+-- @HEAD@ is on a branch and the branch is current; a verdict is @APPROVE@, so the green gate passes
 -- and the done-criteria judge settles on its first reading — which is the
 -- @SettledOn@ arm, this program's WORK COMPLETE.
 --

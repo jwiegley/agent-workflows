@@ -243,7 +243,7 @@ payloadWriter = tool "expense-payload"
 -- question, and the flag stops being decorative.
 --
 -- It belongs to this module rather than to "Workflows.Deciders" for
--- @'Workflows.Git.Stack.commitLost'@'s reason: one caller, one owner.
+-- @'Workflows.Git.Stack.commitUnmatched'@'s reason: one caller, one owner.
 expenseUncertain :: (Decider, [Text])
 expenseUncertain = (AnyLineStartsWith, ["REVIEW:"])
 

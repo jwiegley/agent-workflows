@@ -141,7 +141,9 @@ step is the right one for that answer, then repair failing checks until
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own, and `--scratch "$PWD"`, because every repair trip edits your tree and
-the scratch directory is the only place an acting turn may write. Without it
+the scratch directory is where an acting turn works -- its working
+directory, not a sandbox: the transport grants an acting turn's tool calls
+wherever they point. Without it
 the loop repairs a copy in a temporary directory and reports success about
 it.
 
@@ -426,7 +428,8 @@ nothing, and commits nothing.
 `skills/restack/SKILL.md`, Graphite path, as a program: check that
 Graphite tracks the branch and that `gt trunk` is the base, record the
 stack and every tip, `gt get`, `gt restack` with rerere on, resolve
-every stop through the shared doctrine, prove nothing was lost, then
+every stop through the shared doctrine, prove every pre-run commit was
+carried, then
 `gt submit --stack --no-edit --no-interactive`.
 
 **Inputs.**
@@ -449,8 +452,9 @@ every stop through the shared doctrine, prove nothing was lost, then
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own, and `--scratch "$PWD"`, because the rewrite and the publish act on your
-history and the scratch directory is the only place an acting turn may
-write. A watched pane also works and is the choice to make when you want to
+history and the scratch directory is where an acting turn works -- its
+working directory, not a sandbox: the transport grants an acting turn's
+tool calls wherever they point. A watched pane also works and is the choice to make when you want to
 see a rewrite as it happens.
 
 ```sh
@@ -462,7 +466,9 @@ wf run stack --engine acp --adapter claude --require-pinned \
 
 **Rehearsal.** All three inputs named empty; the canned table puts the run
 on this rung's path, passes the base, settles both loops on the first trip
-and reports no commit lost, so the run walks the publishing arm end to end:
+and has `git cherry` find every pre-run commit (and, on the plain-git rung,
+the counterpart receipt say `counterpart`), so the run walks the publishing
+arm end to end:
 
 ```sh
 wf run stack --scripted --input-arg trunk= --input-arg tip= \
@@ -486,7 +492,10 @@ wf run stack --scripted --input-arg trunk= --input-arg tip= \
   abort command, and the run then reports the branch as not up to date.
 * The proof is read by deciders, not by a reader: the base must be an
   ancestor of HEAD and `git cherry` must find every pre-run commit, or
-  nothing is published. The proof covers the branch the run is on; the
+  nothing is published. A `+` from `git cherry` is not proof of loss — a
+  commit the rebase adjusted (its context lines changed) is reported the
+  same way — so that run ends NOT PROVEN INTACT and hands you the
+  range-diff to judge, as the skill's step 9 asks, before you publish. The proof covers the branch the run is on; the
   skill's per-branch range-diffs of every other moved branch are not taken.
 * There are two bounded loops: the conflicts, then `nix flake check` over the
   settled result. Either can run out, and each has its own ending that keeps
@@ -506,8 +515,9 @@ wf run stack --scripted --input-arg trunk= --input-arg tip= \
 Graphite does not track the branch, fetch, check the base, record the
 series and every tip, rebase the current branch with `--update-refs`,
 `--no-autostash` and rerere on, resolve every stop through the shared
-doctrine, prove nothing was lost, then push the current branch only —
-and only if it already has a remote counterpart — with
+doctrine, prove every pre-run commit was carried, then push the current
+branch only — and only if it already has a remote counterpart, meaning
+its upstream is `origin/<its own name>` and that ref exists — with
 `git push --force-with-lease --force-if-includes origin HEAD`.
 
 **Inputs.**
@@ -531,8 +541,9 @@ and only if it already has a remote counterpart — with
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own, and `--scratch "$PWD"`, because the rewrite and the publish act on your
-history and the scratch directory is the only place an acting turn may
-write. A watched pane also works and is the choice to make when you want to
+history and the scratch directory is where an acting turn works -- its
+working directory, not a sandbox: the transport grants an acting turn's
+tool calls wherever they point. A watched pane also works and is the choice to make when you want to
 see a rewrite as it happens.
 
 ```sh
@@ -544,7 +555,9 @@ wf run stack-rebase --engine acp --adapter claude --require-pinned \
 
 **Rehearsal.** All three inputs named empty; the canned table puts the run
 on this rung's path, passes the base, settles both loops on the first trip
-and reports no commit lost, so the run walks the publishing arm end to end:
+and has `git cherry` find every pre-run commit (and, on the plain-git rung,
+the counterpart receipt say `counterpart`), so the run walks the publishing
+arm end to end:
 
 ```sh
 wf run stack-rebase --scripted --input-arg trunk= --input-arg tip= \
@@ -558,6 +571,13 @@ wf run stack-rebase --scripted --input-arg trunk= --input-arg tip= \
   confirm, and never pushed by this run. The skill's choice of the
   local target when it is ahead, and its question when the two have
   diverged, are both a stop here.
+* The current branch is pushed only when its upstream is
+  `origin/<its own name>` and that ref exists, read from a
+  `git for-each-ref` receipt with `push.default` and
+  `remote.pushDefault` fixed on its command line, so your own push
+  settings cannot widen it. A branch made from `origin/main`, one whose
+  upstream is on another remote, and one with `origin/<its name>` but
+  no upstream set are all left for you to push.
 * The path is checked, not assumed: `gt parent` is asked first, and a branch
   that is not this row's path stops with nothing touched.
 * The rewrite is started by the program's argv and continued by the fixer
@@ -567,7 +587,10 @@ wf run stack-rebase --scripted --input-arg trunk= --input-arg tip= \
   abort command, and the run then reports the branch as not up to date.
 * The proof is read by deciders, not by a reader: the base must be an
   ancestor of HEAD and `git cherry` must find every pre-run commit, or
-  nothing is published. The proof covers the branch the run is on; the
+  nothing is published. A `+` from `git cherry` is not proof of loss — a
+  commit the rebase adjusted (its context lines changed) is reported the
+  same way — so that run ends NOT PROVEN INTACT and hands you the
+  range-diff to judge, as the skill's step 9 asks, before you publish. The proof covers the branch the run is on; the
   skill's per-branch range-diffs of every other moved branch are not taken.
 * There are two bounded loops: the conflicts, then `nix flake check` over the
   settled result. Either can run out, and each has its own ending that keeps
@@ -995,10 +1018,12 @@ wf run teams --scripted --input-arg problem= --input-arg context= --input-arg kn
 
 `skills/fix/SKILL.md` as a program: three cheap gates, the plan and the fix
 under the fix-all discipline, the confirmation-test promotion, the commit
-skill's discipline called as a function, a plain `git push`, the pull
-request, and the bot sweep over it, publishing through `gt` when Graphite
-tracks the branch. Three of its callees belong to other rows, so what it
-costs is largely what the toolbox under it costs.
+skill's discipline called as a function, then -- on a branch Graphite does
+not track -- a plain `git push`, the pull request, and the bot sweep over
+it. On a branch Graphite tracks the run commits the fix locally and ends in
+a hand-off: publishing it and opening the pull request are yours, with
+Graphite. Three of its callees belong to other rows, so what it costs is
+largely what the toolbox under it costs.
 
 **Inputs.**
 
@@ -1012,8 +1037,10 @@ costs is largely what the toolbox under it costs.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, because this row edits your tree and the scratch
-directory is the only place an acting turn may write. Without the flag the
-fix repairs a copy in a temporary directory.
+directory is where an acting turn works. It is the turn's working
+directory, not a sandbox: the transport grants an acting turn's tool calls
+wherever they point. Without the flag the fix works in a fresh temporary
+directory.
 
 ```sh
 wf run issue --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -1029,12 +1056,23 @@ wf run issue --scripted --input-arg issue=
 
 **Caveats.**
 
-* It commits, pushes with a plain `git push` (no force flag; a branch with
-  no upstream refuses, and the run stops there), and opens a pull request.
-* The bot sweep after it follows the bugbot skill: on a branch Graphite
-  tracks it commits with `gt modify --commit` and publishes with
-  `gt submit --no-stack --update-only --no-edit --no-interactive`, never
-  `git push`; a bot thread a human has joined is left open and listed.
+* On a branch Graphite does not track it commits, pushes with a plain `git
+  push` and opens a pull request. The push has no force flag and no refspec,
+  so where it goes is your repository's push configuration: with an
+  upstream it updates that branch; with none git refuses -- unless
+  `push.autoSetupRemote` (or `push.default=current`) is set, in which case it
+  creates the remote branch and publishes it. A refused push abandons the
+  run at that step, before the report, so no report is written and the
+  commits stay local.
+* On a branch Graphite tracks (`gt parent` names a parent) the run never
+  runs `git push` or `git pull --rebase`, which the bugbot and restack
+  skills forbid there because both bypass Graphite's branch metadata. The
+  fix skill names no publishing tool, so the run invents none: it commits
+  the fix locally and ends, and the report names publishing and opening the
+  pull request -- with `gt submit` -- as your step. No pull request exists
+  yet, so no bot sweep runs either.
+* The bot sweep, where it runs, follows the bugbot skill; a bot thread a
+  human has joined is left open and listed.
 * The three cheap gates are the reason the floor above is so far below the
   ceiling, and they decide before anything expensive is asked: an open pull
   request already addressing the issue is a `gh` receipt read by a decider for
@@ -1116,10 +1154,18 @@ wf run account-halt --scripted --input-arg scope= --input-arg push= --input-arg 
   halt commits: finished units, never a half-done one, which stays in
   the tree and is named in the report with the warning that it is lost
   if this machine goes away. The records are committed locally.
-* It pushes only with `push=yes`, and then only plainly. Submitting a
-  stack, a force-push of a restacked branch, any history rewrite,
-  `bugbot`, and any script left to run are named in the Hand-off and
-  never run.
+* It pushes only with `push=yes`, and then only plainly: `git push`
+  with no flag and no refspec, so your push configuration decides where
+  it goes. With an upstream it updates that branch. With none git
+  refuses -- unless `push.autoSetupRemote` (or `push.default=current`)
+  is set, and then it creates the remote branch and publishes it, which
+  is still the plain push the halt skill's "and push" authorizes. A
+  refused push (no upstream, or a remote that moved) abandons the run
+  at that step, before the report, so no Hand-off is written; the
+  commits and records stay local.
+* Submitting a stack, a force-push of a restacked branch, any history
+  rewrite, `bugbot`, and any script left to run are named in the
+  Hand-off and never run.
 * The remaining-scope plan goes where the work keeps its state: open
   `obr` children of the work's active issue, with their dependencies,
   when the project uses `obr`, otherwise the handoff file.
@@ -1318,15 +1364,17 @@ wf run partner-reviewer --scripted --input-arg commit= --input-arg observations=
 
 <!-- wf:begin partner-cleanup -->
 
-`branch · 2 to 12 over 4 paths`
+`branch · 2 to 12 over 6 paths`
 
 The consumer role of `skills/wiggum/resources/partner-review.md` as a
 program: the other half of the partnership. Two drain rounds, each
 behind a *free* test over a `find` receipt — bytes the answering model
 did not write. Each round's sub-agent fixes every Critical and High
-observation and may defer a valid Medium or Low one; then the commit
-discipline is called once, to make one cleanup commit, or none when
-every observation was deferred or proven inapplicable.
+observation and may defer a valid Medium or Low one, and the main
+agent's review of it ends RESOLVED or UNRESOLVED. Only a drained batch
+the review calls RESOLVED reaches the commit discipline, called once,
+to make one cleanup commit, or none when every observation was
+deferred or proven inapplicable.
 
 **Inputs.**
 
@@ -1361,12 +1409,17 @@ wf run partner-cleanup --scripted --input-arg commit= --input-arg observations=
   `find` over the observations directory comes back empty, so there is
   nothing to drain, nobody is consulted about the work, and the run says
   so.
-* It commits at most once. The decomposition is the commit discipline's,
-  called as a function, and is told to make no commit when the batch
-  changed no code, test or documentation because every observation was
-  deferred or proven inapplicable. The run holds no receipt of which
-  happened; its report says what the review implies, and `git log`
-  settles it.
+* It commits at most once, and only when the directory is empty and
+  the main agent's review ends with the line RESOLVED, read by a free
+  decider. An UNRESOLVED review — a Critical or High reported as
+  deferred, a file removed without a fix — ends the run with nothing
+  committed and the remaining items listed. The decomposition is the
+  commit discipline's, called as a function with the batch's filenames
+  (read before the drain) and the review, and is told to make no
+  commit when the batch changed no code, test or documentation because
+  every observation was deferred or proven inapplicable. The run holds
+  no receipt of which happened; its report says what the review
+  implies, and `git log` settles it.
 * A deferred Medium or Low observation becomes a follow-up issue in the
   skill, filed by the main agent. This program files nothing: the
   report names each deferral, with its title and summary, for you to
@@ -1882,11 +1935,16 @@ there is nothing to diagnose and the run says so.
   `./build system`; any name containing `vps` is the parked VPS, and the run
   refuses there (below); anything else, empty included, is a managed NixOS
   host, built with `./build build`. Both modes build without activating.
+  The driver argv is chosen from `host` alone and run in the run's working
+  directory, so `host` must name the machine whose checkout the run is
+  started in: nothing checks that the two agree.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, started in the directory the driver lives in,
 because the repair edits the host's declarations in your configuration tree
-and the scratch directory is the only place an acting turn may write.
+and the scratch directory is where an acting turn works -- its working
+directory, not a sandbox: the transport grants an acting turn's tool calls
+wherever they point.
 
 ```sh
 wf run nix-rebuild --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -1907,10 +1965,22 @@ wf run nix-rebuild --scripted --input-arg subject= --input-arg output= --input-a
   build driver approves, so the failure this run was about is not
   reproducible from here, and the report says that instead of
   manufacturing a cause.
-* **Nothing is activated.** Every build here is the driver's non-activating
-  mode, and the skill reserves a switch or any other activation for your
-  explicit approval. So the run ends at a build that passes or does not, and
-  what you activate, and when, stays yours.
+* **Nothing is activated by the program.** Every build here is the driver's
+  non-activating mode, and the skill reserves a switch or any other
+  activation for your explicit approval. So the run ends at a build that
+  passes or does not, and what you activate, and when, stays yours. The one
+  repair turn is an acting turn, and the transport grants its tool calls:
+  that it does not switch, build, or touch secrets or the lock is its
+  brief's instruction, not something the program prevents.
+* **The driver runs as it is, under a two-minute clock.** `./build build`
+  (or `./build system`) is run with the driver's own default lock behaviour
+  -- the skill names no lock flag, so none is passed -- and under the
+  runner's fixed 120-second command clock. A build, or a wait for the
+  `.nixos-build` lock, that outlasts the clock ends the run as a gap with
+  nothing diagnosed. A driver that refuses at once because it cannot get its
+  lock exits nonzero like a failed build, so the run diagnoses that error
+  rather than stopping as the skill's "report its error and stop" asks:
+  read the first failing line before trusting the diagnosis.
 * **On VPS the run refuses before anything runs.** The skill forbids
   evaluating or compiling the configuration locally there and prescribes a
   route this program cannot author — `prep vps` from Hera, or on VPS only
@@ -1953,11 +2023,16 @@ saying so.
   `./build system`; any name containing `vps` is the parked VPS, and the run
   refuses there (below); anything else, empty included, is a managed NixOS
   host, built with `./build build`. Both modes build without activating.
+  The driver argv is chosen from `host` alone and run in the run's working
+  directory, so `host` must name the machine whose checkout the run is
+  started in: nothing checks that the two agree.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, started in the directory the driver lives in,
 because the repair edits the host's declarations in your configuration tree
-and the scratch directory is the only place an acting turn may write.
+and the scratch directory is where an acting turn works -- its working
+directory, not a sandbox: the transport grants an acting turn's tool calls
+wherever they point.
 
 ```sh
 wf run nix-alert --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -1982,10 +2057,22 @@ wf run nix-alert --scripted --input-arg subject= --input-arg output= --input-arg
   collected by the run: which service an alert names is a reading of
   its labels, and an argv may never be built from an answer. The
   report says which of the two the diagnosis actually saw.
-* **Nothing is activated.** Every build here is the driver's non-activating
-  mode, and the skill reserves a switch or any other activation for your
-  explicit approval. So the run ends at a build that passes or does not, and
-  what you activate, and when, stays yours.
+* **Nothing is activated by the program.** Every build here is the driver's
+  non-activating mode, and the skill reserves a switch or any other
+  activation for your explicit approval. So the run ends at a build that
+  passes or does not, and what you activate, and when, stays yours. The one
+  repair turn is an acting turn, and the transport grants its tool calls:
+  that it does not switch, build, or touch secrets or the lock is its
+  brief's instruction, not something the program prevents.
+* **The driver runs as it is, under a two-minute clock.** `./build build`
+  (or `./build system`) is run with the driver's own default lock behaviour
+  -- the skill names no lock flag, so none is passed -- and under the
+  runner's fixed 120-second command clock. A build, or a wait for the
+  `.nixos-build` lock, that outlasts the clock ends the run as a gap with
+  nothing diagnosed. A driver that refuses at once because it cannot get its
+  lock exits nonzero like a failed build, so the run diagnoses that error
+  rather than stopping as the skill's "report its error and stop" asks:
+  read the first failing line before trusting the diagnosis.
 * **On VPS the run refuses before anything runs.** The skill forbids
   evaluating or compiling the configuration locally there and prescribes a
   route this program cannot author — `prep vps` from Hera, or on VPS only
@@ -2028,11 +2115,16 @@ activation only you approve, and the run ends saying so.
   `./build system`; any name containing `vps` is the parked VPS, and the run
   refuses there (below); anything else, empty included, is a managed NixOS
   host, built with `./build build`. Both modes build without activating.
+  The driver argv is chosen from `host` alone and run in the run's working
+  directory, so `host` must name the machine whose checkout the run is
+  started in: nothing checks that the two agree.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, started in the directory the driver lives in,
 because the repair edits the host's declarations in your configuration tree
-and the scratch directory is the only place an acting turn may write.
+and the scratch directory is where an acting turn works -- its working
+directory, not a sandbox: the transport grants an acting turn's tool calls
+wherever they point.
 
 ```sh
 wf run nix-integration --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -2052,10 +2144,22 @@ wf run nix-integration --scripted --input-arg subject= --input-arg output= --inp
 * An empty `output=` is not an empty diagnosis: the skill's example
   error stands in, and the run diagnoses *that*. Give the flag, or
   read the plan to see what you would otherwise be asking about.
-* **Nothing is activated.** Every build here is the driver's non-activating
-  mode, and the skill reserves a switch or any other activation for your
-  explicit approval. So the run ends at a build that passes or does not, and
-  what you activate, and when, stays yours.
+* **Nothing is activated by the program.** Every build here is the driver's
+  non-activating mode, and the skill reserves a switch or any other
+  activation for your explicit approval. So the run ends at a build that
+  passes or does not, and what you activate, and when, stays yours. The one
+  repair turn is an acting turn, and the transport grants its tool calls:
+  that it does not switch, build, or touch secrets or the lock is its
+  brief's instruction, not something the program prevents.
+* **The driver runs as it is, under a two-minute clock.** `./build build`
+  (or `./build system`) is run with the driver's own default lock behaviour
+  -- the skill names no lock flag, so none is passed -- and under the
+  runner's fixed 120-second command clock. A build, or a wait for the
+  `.nixos-build` lock, that outlasts the clock ends the run as a gap with
+  nothing diagnosed. A driver that refuses at once because it cannot get its
+  lock exits nonzero like a failed build, so the run diagnoses that error
+  rather than stopping as the skill's "report its error and stop" asks:
+  read the first failing line before trusting the diagnosis.
 * **On VPS the run refuses before anything runs.** The skill forbids
   evaluating or compiling the configuration locally there and prescribes a
   route this program cannot author — `prep vps` from Hera, or on VPS only
@@ -2138,6 +2242,11 @@ wf run service-install --scripted --input-arg service= --input-arg domain= --inp
   asks whether your approved activation has landed: answer no and it
   ends with the edits in place and the remaining steps named; answer
   yes and it tests the service.
+* That is a divergence from the nixos skill, which says "Fix and build
+  first, ask before activating": this row declares, and then asks you
+  to build *and* activate, so a declaration that does not build is
+  first found by your build, not by the run. (`service-remove` does
+  build, with the host's own driver as its gate.)
 * The two health receipts are commands, so "it came up" is an exit code.
   A unit that installed and did not start is reported as such.
 * Both rows edit a host's declarations, which is to say they edit *your
@@ -2155,8 +2264,8 @@ wf run service-install --scripted --input-arg service= --input-arg domain= --inp
 
 `skills/remove-service/SKILL.md` as a program: twelve read-only
 discovery questions — what the unit is, what it owns, what points at
-it — and then exactly one act, which **writes a removal script rather
-than running one**, and a build to show the configuration still holds
+it — and then exactly one act, which is **told to write a removal
+script rather than run one**, and a build to show the configuration still holds
 together without the service. The asymmetry with installing is
 deliberate: taking a service away is where a wrong answer costs the
 most.
@@ -2197,10 +2306,15 @@ wf run service-remove --scripted --input-arg service= --input-arg domain= --inpu
 
 **Caveats.**
 
-* **It writes a removal script; it does not remove.** The one act in the
-  program produces a file for you to read and run, which is why the
-  twelve discovery questions are worth paying for: their whole output is
-  a script whose every line you can check against what they found.
+* **It writes a removal script; the program removes nothing.** The one
+  act in the program is told to produce a file for you to read and run,
+  which is why the twelve discovery questions are worth paying for:
+  their whole output is a script whose every line you can check against
+  what they found. The twelve are consultations, whose tool calls the
+  transport refuses, so they cannot remove anything. The act is an
+  acting turn, whose tool calls the transport grants: that it does not
+  run the removal itself is its instruction, and `--scratch` sets
+  where it works without sandboxing it.
 * Twelve read-only questions are its floor, and there is no arm in which
   fewer are asked. Discovery is not conditional here, because a removal
   script built from partial discovery is the failure this row exists to
@@ -2603,15 +2717,16 @@ wf run translate-es --scripted --input-arg text=
 
 <!-- wf:begin nodered -->
 
-`branch · 15 to 17 over 4 paths`
+`branch · 13 to 15 over 3 paths`
 
 `skills/node-red/SKILL.md` as a program, and **the one row in the table whose
 world is one machine's**: three of the admin helper's five signatures as argv
 (`flows get`, `flow get`, `flow put`; the two `subflow` verbs are not used, so
 it cannot edit a subflow), six house-style seats over one fetched tab, one
-staged edit, and a single put that happens only through a validator. Two of
-its endings put nothing, and each is more useful than a failed put — an
-envelope that does not validate names its own defect.
+edit, and a single put that happens only through a validator that reads the
+very bytes the put sends. Two of its endings put nothing, and each is more
+useful than a failed put — an envelope that does not validate names its own
+defect.
 
 **Inputs.**
 
@@ -2623,8 +2738,12 @@ envelope that does not validate names its own defect.
   `_` and `-` — so a malformed one becomes a name nothing has: the plan
   prints `node-red-admin flow get <no valid flow id given>` and a rehearsal
   never reaches a command.
-* `node` — the node whose history is being explained, validated the same way
-  and with the same consequence.
+* `node` — the node whose history is being explained, validated against the
+  same rule before the program exists. A valid one adds the event-log query
+  for that node, and the put ending then says whether it fired in the last
+  day. An empty or malformed one means **no node is named**: the query is not
+  in the program at all, and the put ending says so instead of drawing any
+  conclusion about firing.
 * `scripts` — where the skill's Python lives, as argv. What a tilde becomes depends on your shell:
   write `"$HOME/…"` and it arrives the same either way.
 * `references` — the skill's reference files as an `--input-file`: the house
@@ -2632,7 +2751,7 @@ envelope that does not validate names its own defect.
   held to.
 
 **Transport.** Fine anywhere in the sense that matters — it fetches, reads,
-stages, validates and puts through the admin API rather than by editing files
+validates and puts through the admin API rather than by editing files
 of yours. An adapter of the run's own is the usual shape. What it does reach
 is a **live automation host**, so read the caveats before pointing it at one.
 
@@ -2645,8 +2764,9 @@ wf run nodered --engine acp --adapter claude --require-pinned \
 ```
 
 **Rehearsal.** All five inputs named empty, every question answered from the
-row's own canned table, consulting nobody — and, because two of them are
-validated, reaching no command at all:
+row's own canned table, consulting nobody — and reaching no command at all.
+With `node=` empty no node is named, so it walks the no-node put ending; add
+`--input-arg node=4f8a1c2d.9be03a` to rehearse the event-log arm:
 
 ```sh
 wf run nodered --scripted --input-arg request= --input-arg flow= --input-arg node= \
@@ -2665,15 +2785,24 @@ wf run nodered --scripted --input-arg request= --input-arg flow= --input-arg nod
   confirming refetch — it means one `node-red-admin flow get` by hand. A put
   the helper refused, a stale digest included, ends the run with the helper's
   own diagnostic: report it as a blocker rather than retrying.
-* The edited envelope is staged under `/tmp/nodered-<flow id>/`, in a private
-  directory the run does not remove; the report names it for you to remove.
-* One of the four endings is "the node had never fired in the last day", and
-  this host's own debugging rule reads that as an upstream problem — so the
-  report says the change may not be the fix rather than claiming a repair.
+* The edited envelope is never staged in a file: the validator reads it on
+  standard input (`validate_flow.py /dev/stdin`) and the put sends the same
+  words, so what was validated is what was put. `/dev/stdin` must be
+  readable on the host, as it is on Linux and macOS.
+* The report is written by an acting turn, and the transport grants that
+  turn's tool calls; that it changes nothing else is its instruction. The
+  program's own commands are the three admin signatures, the reads, the
+  validator and the put.
+* With a node named, one of the endings is "the node had never fired in the
+  last day", and this host's own debugging rule reads that as an upstream
+  problem — so the report says the change may not be the fix rather than
+  claiming a repair.
 * The narrow spread above is what a program looks like when almost nothing in
-  it is a judgment: four receipts, six seats, one edit, one validator, one put
-  and one refetch. The only spread is the put and its confirming refetch,
-  which only the arm that validated ever reaches.
+  it is a judgment: three receipts (four with a node), one tab, six seats,
+  one edit, one validator, one put and one refetch. The only spread is the
+  put and its confirming refetch, which only the arm that validated ever
+  reaches. The header prices the empty invocation, with no node named; a
+  node adds one receipt and one path.
 * The ids, the paths and the entity families are one machine's. This row is
   not portable and does not pretend to be.
 
@@ -3017,10 +3146,10 @@ refusing arm is reachable from a command line and from nowhere else.
 
 <!-- wf:begin wiggum -->
 
-`branch · 2 to 49 over 36 paths`
+`branch · 2 to 50 over 38 paths`
 
 `skills/wiggum/SKILL.md` and its `resources/` as a program: two work rounds,
-a local currency step held to two exit codes, a checkpoint audit, and a
+a local currency step held to three exit codes, a checkpoint audit, and a
 bounded verdict against the skill's Definition of Done and done-criteria the
 run froze before it started. Five of its eight callees are other rows' own —
 the commit discipline, the refocus checkpoint, the partner cleanup round,
@@ -3063,7 +3192,9 @@ background scheduler. Git cadence remains anchored to completed work.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own, and `--scratch "$PWD"`, because every round edits your tree and the
-scratch directory is the only place an acting turn may write.
+scratch directory is where an acting turn works -- its working directory,
+not a sandbox: the transport grants an acting turn's tool calls wherever
+they point.
 
 **It refuses every `--session` run, flat.** Its judge and its workers are one
 serving model and no route table can separate them, so one shared pane means
@@ -3101,11 +3232,14 @@ wf run wiggum --scripted --input-arg plan= --input-arg base= \
 * The verdict is bounded and three-way. *Done*, *still remains*, and *cannot
   judge* are three endings and not two, and the third is the one an operator
   should read hardest — it means the criteria as frozen could not be decided.
-* The currency step is checked twice after it runs: `git diff --check` (no
-  conflict marker survived) and `git merge-base --is-ancestor <base> HEAD`
-  (the branch is current). A rebase the step aborted, because a conflict
-  would have needed a guess about intent, fails the second and ends the run
-  blocked for a person to settle. The range-diff the skill also asks for is
+* The currency step is checked three times after it runs: `git diff --check`
+  (no conflict marker survived in the working tree), `git symbolic-ref HEAD`
+  (the rewrite finished: a rebase stopped partway, even with its conflicted
+  paths `git add`ed, leaves HEAD detached) and `git merge-base --is-ancestor
+  <base> HEAD` (the branch is current). A rebase left stopped fails the
+  second, and one the step aborted because a conflict would have needed a
+  guess about intent fails the third; either ends the run blocked for a
+  person to settle. The range-diff the skill also asks for is
   the step's own report, not a receipt: the judge does not treat it as shown,
   and the report names it as unverified.
 * No argv in the program pushes, submits, or rewrites published history,
@@ -3131,7 +3265,7 @@ wf run wiggum --scripted --input-arg plan= --input-arg base= \
 
 <!-- wf:begin wiggum-duet -->
 
-`branch · 2 to 56 over 36 paths`
+`branch · 2 to 57 over 38 paths`
 
 `wiggum`'s loop across two panes: the work in one, and in the other a
 five-seat review and the judge that holds the run to its frozen done-criteria.
@@ -3203,8 +3337,8 @@ wf run wiggum-duet --scripted --input-arg goal= --input-arg base= \
   and the gate pins the path count that says so.
 * Everything `wf help wiggum` says about the shared loop holds here too: the
   worker's testing rules and five verdicts, the triage that lets only medium
-  and low findings be deferred, the currency step's two exit codes (an
-  aborted rebase ends the run blocked), the range-diff left as an unverified
+  and low findings be deferred, the currency step's three exit codes (a
+  rebase left stopped or one aborted ends the run blocked), the range-diff left as an unverified
   report, the `halt` hand-off that closes every report, no push argv
   anywhere, and what a program cannot carry — state between runs, a PAL
   round, `obr`-tracked observations, a second probe.

@@ -66,7 +66,7 @@ module Workflows.Evidence
     gitShowCommit,
     gitPush,
     gitPushRestacked,
-    gitHasUpstream,
+    gitCounterpart,
     gitFetch,
     gitLocalAhead,
     gitRemoteDefault,
@@ -410,8 +410,13 @@ gitShowCommit rev =
 -- a plain push only, and a force-push or a submit must be named as well\"; and
 -- @skills\/fix\/SKILL.md@'s \"push the fixes\", which names no flag. No force
 -- flag of any kind, so a remote that moved refuses the push rather than losing
--- somebody else's work. A branch with no upstream refuses too: the push exits
--- nonzero and the act abandons the run, saying so.
+-- somebody else's work. No refspec either, so where it goes is the
+-- repository's push configuration: with an upstream, that branch; with none,
+-- git refuses — unless @push.autoSetupRemote@ (or @push.default=current@) is
+-- set, in which case it creates a remote branch of the same name, sets it as
+-- the upstream and publishes. A refusal is a nonzero exit, and at an @act@
+-- that abandons the run at once: no later statement, the report included,
+-- runs.
 gitPush :: Party 'IsTool
 gitPush = tool "git-push" `running` ("git", ["push"])
 
@@ -424,22 +429,56 @@ gitPush = tool "git-push" `running` ("git", ["push"])
 -- The remote is explicit, as the skill writes it. The branch is named by
 -- position: @HEAD@ as a refspec pushes the checked-out branch to the remote
 -- branch of the same name, and the branch's name is a receipt, which can never
--- become an argv. 'gitHasUpstream' is the counterpart test that must pass
+-- become an argv. 'gitCounterpart' is the counterpart test that must pass
 -- first.
 gitPushRestacked :: Text -> Party 'IsTool
 gitPushRestacked remote =
   tool "git-push-restacked"
     `running` ("git", ["push", "--force-with-lease", "--force-if-includes", remote, "HEAD"])
 
--- | @git rev-parse --verify --quiet \@{upstream}@ — does the current branch
--- have a remote counterpart? As an exit code: @0@ when it does.
+-- | @git -c push.default=simple -c remote.pushDefault=REMOTE for-each-ref
+-- --format=… refs\/heads\/@ — does the current branch already have
+-- @REMOTE\/\<its own name\>@ as its remote counterpart? One line for the
+-- checked-out branch, exactly @counterpart@ when it does; @none@, @gone …@ or
+-- @elsewhere …@ when it does not; nothing at all on a detached @HEAD@. Read by
+-- 'Workflows.Git.Stack.hasCounterpart'.
 --
 -- /Source:/ @skills\/restack\/SKILL.md@ step 10's \"only if it already has a
--- remote counterpart\". Asked as a flag, so a branch with none is an answer
--- and not an abandoned run.
-gitHasUpstream :: Party 'IsTool
-gitHasUpstream =
-  tool "git-has-upstream" `running` ("git", ["rev-parse", "--verify", "--quiet", "@{upstream}"])
+-- remote counterpart\", for the push 'gitPushRestacked' makes: @REMOTE HEAD@,
+-- which writes @REMOTE\/\<current branch\>@ whatever the upstream is.
+--
+-- __Why not @\@{upstream}@ or @\@{push}@.__ Both were tried in scratch
+-- repositories with a local bare remote. @\@{upstream}@ resolves for a branch
+-- made with @git checkout -b feature origin\/main@, whose push would create
+-- @origin\/feature@; @\@{push}@ resolves for a branch whose upstream is on a
+-- second remote, and under @push.default=current@ for a branch with no
+-- upstream at all. Here the two @-c@ settings fix what the user's own push
+-- configuration would otherwise decide: under @simple@, git's @%(push)@ is
+-- non-empty only when the upstream /is/ the remote-tracking ref of the same
+-- name on the push remote, and @remote.pushDefault@ makes that remote
+-- @REMOTE@ unless the branch names a @pushRemote@ of its own, which the
+-- @remotename@ test then reports as @elsewhere@. @%(push:track)@ says @gone@
+-- when the remote-tracking ref no longer exists. @push.autoSetupRemote@ plays
+-- no part in either this receipt or the explicit-refspec push. A branch that
+-- has @REMOTE\/\<name\>@ but no upstream configured is @none@: not proven to
+-- be its counterpart, so not pushed.
+--
+-- It exits @0@ in every case, so it is safe at @text@.
+gitCounterpart :: Text -> Party 'IsTool
+gitCounterpart remote =
+  tool "git-counterpart"
+    `running` ( "git",
+                [ "-c",
+                  "push.default=simple",
+                  "-c",
+                  "remote.pushDefault=" <> remote,
+                  "for-each-ref",
+                  "--format=%(if)%(HEAD)%(then)%(if)%(push)%(then)%(if:equals="
+                    <> remote
+                    <> ")%(push:remotename)%(then)%(if:equals=gone)%(push:track,nobracket)%(then)gone %(push:short)%(else)counterpart%(end)%(else)elsewhere %(push:remotename)%(end)%(else)none%(end)%(end)",
+                  "refs/heads/"
+                ]
+              )
 
 -- | @git fetch REMOTE@ — the plain-git restack's sync.
 --
@@ -527,12 +566,16 @@ gitIsAncestor :: Text -> Party 'IsTool
 gitIsAncestor base =
   tool "git-up-to-date" `running` ("git", ["merge-base", "--is-ancestor", base, "HEAD"])
 
--- | @git cherry HEAD TIP@ — the proof of no loss, as lines a decider can read.
+-- | @git cherry HEAD TIP@ — whether every pre-run commit was carried, as lines
+-- a decider can read.
 --
 -- /Source:/ @skills\/restack\/SKILL.md@ step 9's \"prove nothing was lost\".
 -- For every commit reachable from @TIP@ (the pre-run tip) and not from @HEAD@,
--- @git cherry@ prints @-@ when an equivalent patch exists in @HEAD@ and @+@ when
--- none does. So a @+@ line /is/ a lost commit.
+-- @git cherry@ prints @-@ when a patch-equivalent commit exists in @HEAD@ and
+-- @+@ when none does. No @+@ line is a proof that nothing was lost. A @+@ line
+-- is not a proof of loss: a patch id includes the diff's context lines, so a
+-- commit the rebase applied cleanly beside a change in the base is a @+@ too.
+-- See 'Workflows.Git.Stack.commitUnmatched'.
 gitCherry :: Text -> Party 'IsTool
 gitCherry tip = tool "git-cherry" `running` ("git", ["cherry", "HEAD", tip])
 

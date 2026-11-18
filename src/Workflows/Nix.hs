@@ -1,9 +1,9 @@
 -- |
 -- Module      : Workflows.Nix
 -- Description : The NixOS and nix-darwin hosts — three symptoms, one
---               diagnose-repair-build spine, a safety policy that is an absence
---               rather than a paragraph, and a refusal for the one host a local
---               build is forbidden on.
+--               diagnose-repair-build spine, a safety policy that is absent
+--               from the program's argv and stated to its one editing act, and
+--               a refusal for the one host a local build is forbidden on.
 --
 -- == The map: the skill -> this program
 --
@@ -22,7 +22,8 @@
 -- +-------------------------------------+--------------------------------------------------------------------+
 -- | its driver, VPS and activation      | 'hostKind' and 'hostDriver' over @'Workflows.Evidence.nixosBuild'@ |
 -- | bullets                             | and @'Workflows.Evidence.darwinBuild'@; the prohibitions as         |
--- |                                     | absences; VPS as a refusal before the program exists                |
+-- |                                     | absent argv and the repair act's brief; VPS as a refusal before     |
+-- |                                     | the program exists                                                  |
 -- +-------------------------------------+--------------------------------------------------------------------+
 -- | @agents\/nix-pro.md@ @## Search     | 'searchStrategy', and its closing rule as the gate                  |
 -- | Strategy@                           | ('Workflows.Parties.nixPro' is the addressee)                       |
@@ -77,16 +78,25 @@
 --      route ('vpsRefusalNote'): @wf plan nix-rebuild --input-arg host=vps@
 --      prints that program, and its cost is one consultation.
 --
---   6. __The prohibitions are absences.__ Never decrypt the SOPS secrets file;
---      never create, remove or seize the @.nixos-build@ lock; build through the
+--   6. __The prohibitions are absent from the program's own argv, and stated
+--      to its one acting turn.__ Never decrypt the SOPS secrets file; never
+--      create, remove or seize the @.nixos-build@ lock; build through the
 --      host's own driver; never fall back to a local @nixos-rebuild@; and never
 --      activate without the owner's approval. There is no @sops@ argv in
 --      "Workflows.Evidence", no @rm@, no @touch@, no @nixos-rebuild@, and the
---      only build commands are the two drivers at their non-activating modes —
---      so none of these is a rule a run is trusted with; each is a command that
---      does not exist. @doc\/design.md@ §7.4 row 26 rules that this policy
---      \"rides on the argv and on the question's addressee, never in prompt
---      text\".
+--      only build commands are the two drivers at their non-activating modes;
+--      and every question here at @text@, @flag@ or @verdict@ is a
+--      consultation, whose tool calls the ACP transport refuses
+--      (@Agentic.Acp.permissionByIntent@ grants only an effect). That much is
+--      structural. The repair act ('configurer') is an effect, and the
+--      transport grants every tool call its turn asks for: nothing but
+--      'repairPlanBrief' (\"Do not build, switch or activate anything\") keeps
+--      that turn from running @sops@, @nixos-rebuild@ or @.\/build switch@,
+--      and @--scratch@ sets its working directory without sandboxing it. So
+--      for the program these are commands that do not exist; for the acting
+--      turn they are instructions. @doc\/design.md@ §7.4 row 26 asks that this
+--      policy \"ride on the argv and on the question's addressee, never in
+--      prompt text\", and the acting turn is where it cannot yet.
 --
 --   7. __\"Confirm the outcome only after the approved activation\" is an ending,
 --      not a claim.__ This program never activates, so it cannot confirm that an
@@ -231,11 +241,16 @@ nixHelp r =
     `./build system`; any name containing `vps` is the parked VPS, and the run
     refuses there (below); anything else, empty included, is a managed NixOS
     host, built with `./build build`. Both modes build without activating.
+    The driver argv is chosen from `host` alone and run in the run's working
+    directory, so `host` must name the machine whose checkout the run is
+    started in: nothing checks that the two agree.
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own and `--scratch "$PWD"`, started in the directory the driver lives in,
   because the repair edits the host's declarations in your configuration tree
-  and the scratch directory is the only place an acting turn may write.
+  and the scratch directory is where an acting turn works -- its working
+  directory, not a sandbox: the transport grants an acting turn's tool calls
+  wherever they point.
 
   ```sh
   wf run {row} --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -253,10 +268,22 @@ nixHelp r =
   **Caveats.**
 
   {caveat}
-  * **Nothing is activated.** Every build here is the driver's non-activating
-    mode, and the skill reserves a switch or any other activation for your
-    explicit approval. So the run ends at a build that passes or does not, and
-    what you activate, and when, stays yours.
+  * **Nothing is activated by the program.** Every build here is the driver's
+    non-activating mode, and the skill reserves a switch or any other
+    activation for your explicit approval. So the run ends at a build that
+    passes or does not, and what you activate, and when, stays yours. The one
+    repair turn is an acting turn, and the transport grants its tool calls:
+    that it does not switch, build, or touch secrets or the lock is its
+    brief's instruction, not something the program prevents.
+  * **The driver runs as it is, under a two-minute clock.** `./build build`
+    (or `./build system`) is run with the driver's own default lock behaviour
+    -- the skill names no lock flag, so none is passed -- and under the
+    runner's fixed 120-second command clock. A build, or a wait for the
+    `.nixos-build` lock, that outlasts the clock ends the run as a gap with
+    nothing diagnosed. A driver that refuses at once because it cannot get its
+    lock exits nonzero like a failed build, so the run diagnoses that error
+    rather than stopping as the skill's "report its error and stop" asks:
+    read the first failing line before trusting the diagnosis.
   * **On VPS the run refuses before anything runs.** The skill forbids
     evaluating or compiling the configuration locally there and prescribes a
     route this program cannot author — `prep vps` from Hera, or on VPS only
@@ -386,9 +413,10 @@ nixHelp r =
 -- A @tool@ with __no__ argv, deliberately: which Nix files a repair touches is
 -- whatever the diagnosis says, and an @'Agentic.Workflow.act'@ at
 -- @'Agentic.Raw.CodeAck'@ is the only kind of answer the ACP transport grants
--- write authority to. Everything this module /can/ name as an argv is in
--- "Workflows.Evidence", and the things it deliberately cannot are in the module
--- header.
+-- write authority to (@Agentic.Acp.permissionByIntent@ grants every tool call
+-- of an effect's turn). Everything this module /can/ name as an argv is in
+-- "Workflows.Evidence"; the things it deliberately cannot are in the module
+-- header, and for this act they are its brief's instructions, not absences.
 configurer :: Party 'IsTool
 configurer = tool "nix-edit"
 

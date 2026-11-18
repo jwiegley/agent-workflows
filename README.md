@@ -1844,7 +1844,7 @@ not this table.
 | `skills/eliminate-dead-code` | `dead-code` | the mark, debate, act and verify phases, gated before anything is asked |
 | `skills/comment-audit` | `comments` | every comment checked against the tree, with a false-positive guard that is not the auditor |
 | `skills/productize` | `productize` | the deliverables as a roster priced before the first is written |
-| `skills/nixos` | `nix-rebuild`, `nix-alert`, `nix-integration` | three symptoms on a NixOS host — a failed build, an Alertmanager alert, a failing Home Assistant integration — over one diagnosis-and-verify spine |
+| `skills/nixos` | `nix-rebuild`, `nix-alert`, `nix-integration` | three symptoms on one of the hosts — a failed build, an Alertmanager alert, a failing Home Assistant integration — over one diagnose, repair and rebuild spine; activation stays the owner's |
 | `skills/install-service` | `service-install` | a service on the host, behind a consent file the run cannot create |
 | `skills/remove-service` | `service-remove` | read-only discovery, then a removal script written and not run |
 | `skills/expense-report` | `expense` | receipts to a spreadsheet, with the owner's answer as the loop's verdict |
@@ -1867,7 +1867,7 @@ not this table.
 
 Three skills are carried as shared code rather than rows: `skills/it-voice` as
 `Workflows.Rubrics.Voice`, `skills/journal` as `journalFn`, which `account-halt`
-calls, and the parent-history sentinel probe of `skills/parallel` as the
+calls when a journal is kept, and the parent-history sentinel probe of `skills/parallel` as the
 independence attestation in `Workflows.Rubrics.Discipline`.
 
 **What was removed, 2026-11-17.** The owner reorganized the corpus: every

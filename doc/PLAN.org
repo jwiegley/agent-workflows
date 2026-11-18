@@ -2,6 +2,38 @@
 #+SEQ_TODO: TODO DOING DRAFT WAIT DEFER NOTE | DONE CANCELED
 #+ISSUE_PREFIX: awork
 
+* TODO [#C] Command clock of 120 s ends long builds and CI watches as a gap
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-0i8
+:LABELS:   []
+:ISSUE_TYPE: bug
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+Agentic.Shell gives each command 120 seconds. autoresearch evaluations, the nix rows' ./build, and green-ci's gh pr checks --watch can exceed it; the run then ends as a transport gap, not a verdict. Needs a per-command or per-row timeout in agent-cat or runner configuration.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-0i8",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:57.623361Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
 * DONE [#C] Pin wf to an agent-cat release that has the native frontend
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
@@ -69,6 +101,38 @@ Operator goal tweak authorizes7200s per translation consultation only. Pin signe
 :ORIGINAL_SIZE: 0
 :END:
 
+* TODO [#D] restack step 8 and non-origin remotes in stack rows
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-43d
+:LABELS:   []
+:ISSUE_TYPE: feature
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+stack and stack-rebase do not repeat the sync when the base moved mid-run (skills/restack step 8), stack-rebase follows only the remote named origin and refuses a local target that is merely ahead, and a conflict during gt get abandons the run.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-43d",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:58.623892Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
 * DONE [#C] Add refocus workflow and automatic Wiggum focus checks
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
@@ -113,6 +177,70 @@ nix-config builds Hera's wf from this flake's agent-cat lock. Its 892b8fab put w
 
 Lock agent-cat at 6d93e5df with nix flake lock --override-input. The input still follows agent-cat main, so the next nix flake update agent-cat moves it as before. Do not take c90ce63, the later main commit that changes only agent-cat's tracker: it would split wf from the Pi extension again.
 
+* TODO [#D] review-heavy: probe each named agent, as the skill asks
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-6eh
+:LABELS:   []
+:ISSUE_TYPE: feature
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+skills/heavy-review says to probe once per agent type dispatched. review-heavy asks one sentinel probe of the default party; passes given to named agents (agents=) are not probed. The report and help disclose it.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-6eh",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:58.114221Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#D] Use amendWith to fold unrolled rounds into bounded revisions
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-9n3
+:LABELS:   []
+:ISSUE_TYPE: feature
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+agent-cat 5ead6b89 has amendWith (call fn ...). Gates.gate, Partner and the two Wiggum work rounds still unroll; their comments now say why. Restructuring would move prices and needs a design decision (relates to awork-bounded-rounds-former-emn).
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-9n3",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:56.875106Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
 * DONE [#C] Add a beginner hello-world translation workflow and README guide
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
@@ -151,7 +279,7 @@ wiggum unrolls K=2 rounds because a bounded revision's body reviews and amends a
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-08-20 Thu 09:32]
-:MODIFIED: [2026-08-20 Thu 09:32]
+:MODIFIED: [2026-11-17 Tue 19:23]
 :CREATED_BY: johnw
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
@@ -159,6 +287,20 @@ wiggum unrolls K=2 rounds because a bounded revision's body reviews and amends a
 :END:
 
 followups.md M3/L3: ~350 lines declared in defining tables or listed in the README but called by nothing. Each is a decision — wire it to the consumer the design promised (§7.2 #32's 'tail of every review rung' for suggestionsFn) or delete it and amend. The README should say 'built ahead' until then.
+
+** Comments
+
+#+begin_src json
+[
+  {
+    "id": 20,
+    "issue_id": "awork-dead-library-decisions-dcm",
+    "author": "johnw",
+    "text": "2026-11-17: Rubrics.Ladder (seeAlso) was deleted in eeaed7e because nothing called it. Still open: Workflows.Escalation exports and Report.suggestionsFn were not examined in this run.",
+    "created_at": "2026-11-18T03:23:04Z"
+  }
+]
+#+end_src
 
 * TODO [#D] Design-vs-built residue: commitFn call sites (§5 step 8), rubric colocation (69 of 129 wf blocks in flagship modules), conferGate sketch
 :PROPERTIES:
@@ -366,15 +508,17 @@ Remaining goal acceptance is blocked on user authorization for an isolated local
 
 followups.md M4: Evidence.hs's header claims every argv is reviewable in one place; Stack.hs:185-270 defines ten running parties locally and self-declares the debt. §7.4's git-surgeon cell also promised hunk-level staging argv that nothing carries — same decision, same file.
 
-* TODO [#D] green-web: the deferred fourth green rung (webfix), needs a Playwright running party in Evidence
+* DONE [#D] green-web: the deferred fourth green rung (webfix), needs a Playwright running party in Evidence
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-green-web-j61
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-08-20 Thu 09:32]
-:MODIFIED: [2026-08-20 Thu 09:32]
+:MODIFIED: [2026-11-17 Tue 19:22]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 19:22]
+:CLOSE_REASON: Obsolete: the webfix skill was removed from the corpus in nix 983877a2 (2026-11-13) and green-flaky/green-tree were removed with the rows that have no current skill (e835fbb); the green family is green-ci only.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1177,6 +1321,38 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 :ORIGINAL_SIZE: 0
 :END:
 
+* TODO [#E] Emacs client: per-workflow persona and timeout defaults
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-mq2
+:LABELS:   []
+:ISSUE_TYPE: feature
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+Pi's workflowPersonas and workflowTimeoutMs have no counterpart in emacs/wf.el. Optional parity with agent-cat 5ead6b89's Pi extension.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-mq2",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:58.351417Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
 * DONE [#B] Run translate-en-flow in the Linux build sandbox
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
@@ -1208,6 +1384,38 @@ This supersedes awork-u9a, which recorded the same change in 5b8b1dff, an unsign
     "depends_on_id": "wf-wn0",
     "type": "discovered-from",
     "created_at": "2026-10-30T06:23:21.192049Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#E] Prose rows print the Provenance label twice
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-n6t
+:LABELS:   []
+:ISSUE_TYPE: bug
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+proseReportFn prints 'Provenance:' and the notes passed to it repeat the label. Cosmetic; predates this run.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-n6t",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:58.855339Z",
     "created_by": "johnw",
     "metadata": "{}",
     "thread_id": ""
@@ -1447,6 +1655,102 @@ Update workflow catalogue gates for descriptor-v2 input objects while retaining 
 :END:
 
 Replace the concrete broad model ladder in the beginner example with the deep-thinker symbolic routing profile and update generated help.
+
+* TODO [#C] Gate fixers asked for text cannot edit under --engine acp
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-vyn
+:LABELS:   []
+:ISSUE_TYPE: bug
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+Gates.gate asks its fixer for a text answer; the ACP transport grants write authority only to an act. In the nix rows, service-remove and the stack conflict loop, repair trips after the first cannot change the tree unless run in a pane. Pre-existing design; found while aligning the rows.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-vyn",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:57.884259Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#D] Read and publish partner observations as obr issues
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-wmp
+:LABELS:   []
+:ISSUE_TYPE: feature
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+skills/wiggum/resources/partner-review.md publishes observations as obr issues labelled partner-observation; partner-reviewer, partner-cleanup and the Wiggum rows read files under doc/observations only. The limit is stated in their help.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-wmp",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:57.173805Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#D] agent-cat: a whole-answer decider for the sentinel probe
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-wss
+:LABELS:   []
+:ISSUE_TYPE: feature
+:CREATED:  [2026-11-17 Tue 19:22]
+:MODIFIED: [2026-11-17 Tue 19:22]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+skills/parallel requires the probe reply to be exactly PARENT_HISTORY_ABSENT. Deciders.historyAbsent reads the last non-empty line because agent-cat's Decider has no whole-answer equality. Needs an agent-cat change; then review-heavy, wiggum and wiggum-duet can tighten with no path change.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-wss",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T03:22:57.390052Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
 
 * TODO [#D] Taskmaster regeneration fails against the current agent-cat HEAD
 :PROPERTIES:

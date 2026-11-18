@@ -838,7 +838,7 @@ nothingToDrainNote =
 -- rule that the reviewing partner may react to the cleanup commit.
 --
 -- __It claims no commit.__ What this arm holds is the @find@ receipt that the
--- directory is empty and the last round's review; the commit step after it
+-- directory is empty and the review of every round that ran; the commit step after it
 -- ('cleanupCommitStyle') was told to make one commit, or none when the batch
 -- changed nothing, and there is no receipt of which it did. It is reached only
 -- when every review's last line was @RESOLVED@ ('reviewResolved'). So the note says
@@ -873,9 +873,10 @@ notDrainedNote =
   Outcome: OBSERVATIONS REMAIN. Both rounds this run was given have been spent
   and `find` still lists observation files in the directory. NOTHING WAS
   COMMITTED: this workflow's rule is at most one commit, for a completed
-  batch, and the batch is not complete. Name every file still standing, say what the
-  last round said about each, and say what the next run would have to start
-  with.|]
+  batch, and the batch is not complete. Name every file still standing, say what
+  each round's review below said about it, list every deferred Medium or Low
+  finding from either round as an issue still to be filed, and say what the
+  next run would have to start with.|]
 
 -- | The main agent's review said the batch is resolved: its last non-empty line
 -- is exactly @RESOLVED@ ('mainReviewBrief' dictates it).
@@ -938,9 +939,10 @@ cleanupCommitStyle =
 
   with the timestamps taken from the filenames the batch actually held, which
   are listed below as they stood before the drain. The main agent's review of
-  the last round is below as well: what it says was fixed, deferred or
-  inapplicable is what this commit resolves, and its count of changes decides
-  whether one is due.|]
+  every round that ran is below as well: what they say was fixed, deferred or
+  inapplicable is what this commit resolves, and their combined changes decide
+  whether one is due -- a later round that changed nothing does not undo an
+  earlier round's fixes.|]
 
 -- ---------------------------------------------------------------------------
 -- The functions
@@ -1001,7 +1003,8 @@ cleanupRoundFn =
 -- always the @find@ receipt, so every ending reports the
 -- directory's own bytes rather than somebody's count of them. The third is
 -- whatever that ending has to show — the defect document at the reviewing role,
--- the round's review at the draining one — and the arms differ in the first.
+-- the review of every round that ran at the draining one — and the arms differ
+-- in the first.
 partnerReportFn :: Fn '[ 'CodeText, 'CodeText, 'CodeText] 'CodeAck
 partnerReportFn =
   function
@@ -1092,7 +1095,19 @@ partnerProgram role =
 
                       if left
                         then W.do
-                          call_ partnerReportFn (arg (stated notDrainedNote) :> arg final :> arg second :> noArgs)
+                          call_ partnerReportFn
+                            ( arg (stated notDrainedNote)
+                                :> arg final
+                                :> arg [wf|
+                                    The main agent's review of the first round:
+
+                                    {first}
+
+                                    The main agent's review of the second round:
+
+                                    {second}|]
+                                :> noArgs
+                            )
                           stop
                         else W.do
                           -- Both rounds' reviews, each by its own last line,

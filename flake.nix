@@ -9,7 +9,7 @@
     # source makes `nix build` reproducible; `cabal.project` keeps local
     # iteration fast.
     agent-cat = {
-      url = "github:jwiegley/agent-cat/5ead6b89498e59a75fa595a7b341eb0ae413f678";
+      url = "github:jwiegley/agent-cat/ab4a08a506649f5d43c23d8b57182719b3c678c7";
       flake = false;
     };
   };
@@ -56,6 +56,7 @@
               buildTarget = "lib:agentic lib:examples lib:bisim-support lib:verification";
               buildFlags = (old.buildFlags or [ ]) ++ [
                 "test:engine-api-test"
+                "test:engine-decisions-test"
                 "test:runtime-contract-test"
                 "test:tui-model-test"
               ];

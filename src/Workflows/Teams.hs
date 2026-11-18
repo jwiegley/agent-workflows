@@ -576,7 +576,7 @@ teamsTable = [SomeFn teamsReportFn]
 -- __Where the price comes from.__ One question per chosen angle, one advocate,
 -- one review, one act — the angles plus three, so thirteen for the whole menu —
 -- and the branch adds a path without adding a question because
--- 'Agentic.Workflow.decide' asks nobody. @wf cost teams@ prints that before the
+-- 'Agentic.Workflow.matches' asks nobody. @wf cost teams@ prints that before the
 -- first token, at whatever @angles@ it is given.
 teamsOver :: Text -> Roster -> Text -> Program
 teamsOver subject roster selection = defining teamsTable W.do

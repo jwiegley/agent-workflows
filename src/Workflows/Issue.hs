@@ -31,7 +31,7 @@
 --   1. __Three cheap gates decide whether any expensive work happens.__
 --      @doc\/design.md@ §7.2 row 20 is this sentence, and the three are: an open
 --      pull request already addressing the issue
---      ('Workflows.Deciders.openPullRequest', a @'Agentic.Workflow.decide'@ over
+--      ('Workflows.Deciders.openPullRequest', a @'Agentic.Workflow.matches'@ over
 --      a @gh@ receipt, zero questions); whether the issue is still live at all
 --      (one flag, because that one /is/ a judgment); and whether a confirmation
 --      test is waiting in @test\/todo@ (an exit code, decided by @test -f@ and

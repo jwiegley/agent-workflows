@@ -327,7 +327,7 @@ result-*
 > words so that neither is diagnosed twice.
 
 > **[Amendment, 2026-11-17 — the pin is now a revision in the URL.]**
-> `flake.nix` names agent-cat as `github:jwiegley/agent-cat/<rev>` (5ead6b89,
+> `flake.nix` names agent-cat as `github:jwiegley/agent-cat/<rev>` (ab4a08a5,
 > the tip of agent-cat's branch `handoff/translate-en-20261023`), so
 > `nix flake update agent-cat` alone re-locks the same commit. Moving the pin
 > means editing the revision in `flake.nix` and then updating the lock.
@@ -520,7 +520,7 @@ early as possible**:
 | tier | mechanism | costs | when |
 |---|---|---|---|
 | 1 | ordinary Haskell over a `taking`/`input` `Text`, before the `Program` exists | **zero questions, zero paths** | the fact is in the invocation: which languages the diff touches, which rung, which roster |
-| 2 | `decide` over a receipt | zero questions, one path | the fact exists only after the world ran something |
+| 2 | `matches` over a receipt | zero questions, one path | the fact exists only after the world ran something |
 | 3 | an asked flag | one question, one path | the fact is a judgment |
 
 ### 6.1 `review` — the ladder *(rows: `review-quick`, `review-deep`, `review-sec`, `review-heavy`)*
@@ -552,7 +552,7 @@ reviewLadder tier =
       -- TIER 2. The independence sentinel, in ONE spelling where three files
       -- carry three, and a terminal the compiler will not let the author drop.
       probe       <- ask noHistoryProbe [wf|{sentinelBrief}|]
-      independent <- decide lastNonEmptyLineIs probe ["NO-HISTORY"]
+      independent <- matches lastNonEmptyLineIs probe ["NO-HISTORY"]
       when independent $ W.do
 
         -- hlint, clippy, ruff, mypy, bandit, shellcheck, statix, deadnix,
@@ -569,7 +569,7 @@ reviewLadder tier =
         -- `deep-review`'s completeness gate as a free decider over the fold's
         -- own fence labels, and a total two-armed branch whose shared tail is
         -- one function both arms call.
-        whole <- decide containsLine found (map fenceOpen roster)
+        whole <- matches containsLine found (map fenceOpen roster)
         if whole
           then W.do call_ reportFn (arg found :> arg facts :> arg (tierName tier) :> noArgs); stop
           else W.do call_ reportFn (arg found :> arg facts :> arg incompleteLabel :> noArgs); stop
@@ -678,7 +678,7 @@ commitProgram rung = taking (input "scope" noInputs) \scope ->
     case gated of
       Settled tree -> W.do
         after <- ask (tool "tree" `running` gitRevParseTree) [wf|{treeBrief}{before}|]
-        same  <- decide containsLine after [unchangedMarker]
+        same  <- matches containsLine after [unchangedMarker]
         when same $ when (rungPushes rung) $ W.do
           act (tool "push" `running` gitPushLease) [wf|{pushBrief}|]
           act (tool "pr"   `running` ghPrCreate)   [wf|{prBrief}|]
@@ -720,7 +720,7 @@ fessAudit = taking (input "change" noInputs) \change ->
     -- manufacturing a sin.
     findings <- documentPanel (withEvidence fessRoster changeV evidence) changeV
 
-    attested <- decide lastNonEmptyLineIs evidence ["NO-HISTORY"]
+    attested <- matches lastNonEmptyLineIs evidence ["NO-HISTORY"]
     if attested
       then W.do call_ fessReportFn (arg findings :> arg evidence :> arg verifiedIndependence   :> noArgs); stop
       else W.do call_ fessReportFn (arg findings :> arg evidence :> arg unverifiedIndependence :> noArgs); stop
@@ -796,7 +796,7 @@ stackProgram rung = taking (input "trunk" (input "agents" noInputs)) \trunk agen
             -- STEP 9. The proof: a `git range-diff` receipt read against the
             -- step-1 handle by a decider that costs nothing.
             proof  <- ask (tool "range" `running` gitRangeDiff) [wf|{proofBrief}{baseline}{tree}|]
-            intact <- decide containsLine proof ["=  "]
+            intact <- matches containsLine proof ["=  "]
             when intact $ when (rungSubmits rung) $
               act (tool "submit" `running` gtSubmitStack) [wf|{submitBrief}{proof}|]
           Unsettled tree  -> W.do ask_ (tool "report") [wf|{stillRedBrief}{tree}|]
@@ -902,7 +902,7 @@ the cell.
 |---:|---|:-:|---|
 | 1 | `alexey` | F | `review`, rung `alexey`: one lens from `alexeyGears`, principles composed *before* stance (the file's own Conflict rule as composition order); the two 290-line references are `--input-file`, not prompt bulk |
 | 2 | `assess` | F | `pr-threads`, mode `assess`: the read-only arm; its and/or across three `-pro` agents becomes tier-1 roster selection |
-| 3 | `bankruptcy` | F | `commit-bankruptcy`: `gitRevParseTree` before and after, `decide containsLine`, `call_ commitFn`; the postcondition it states and never checks becomes the gate |
+| 3 | `bankruptcy` | F | `commit-bankruptcy`: `gitRevParseTree` before and after, `matches containsLine`, `call_ commitFn`; the postcondition it states and never checks becomes the gate |
 | 4 | `breakdown` | F | `org-tasks`, rung `breakdown`; `[ATOMIC]`, `[AMBIGUOUS]` and no-expertise are three deciders and three arms |
 | 5 | `bugbot-stack` | F | `green`, scope `stack`: `gtLs` receipt enumerates, `call_ botSweepFn` per PR with the exclusion policy as an *argument* rather than a quoted paragraph; an exhausted sweep yields the partial tally |
 | 6 | `bugbot` | F | `green` (`botSweepFn`). The `gh api graphql` inventory is bound once, so a mid-run comment structurally cannot enter; per item `revisingOn (atMost 2)` settling on an `isResolved: true` receipt |
@@ -945,7 +945,7 @@ the cell.
 | 38 | `partner-collaborator` | T | `partner` (`ideas=on`): two panels over one commit — the defect panel with a different engine per member, and the idea panel as `drawing 3` on one lateral party, which is what "three wild ideas" *means* |
 | 39 | `partner-reviewer` | F | `partner` (`ideas=off`). Ends an ~85 % duplication that has **already drifted** — a differing Category enum, a typo on one side |
 | 40 | `prepare-with` | F | `claude-md`, rung `advise`: the `$ARGUMENTS` roster becomes a Haskell table; the eight negative rules become a `fess`-style auditor over the draft rather than eight rules nothing checks |
-| 41 | `process-checklist` | T | `checklist`: outer `revisingOn` whose settle test is `decide containsLine ["- [ ] "]` inverted — **zero questions per trip** where the prose spends a full re-read. Ten md lines with the highest structure-to-prose ratio in the corpus; the wave-1 warm-up |
+| 41 | `process-checklist` | T | `checklist`: outer `revisingOn` whose settle test is `matches containsLine ["- [ ] "]` inverted — **zero questions per trip** where the prose spends a full re-read. Ten md lines with the highest structure-to-prose ratio in the corpus; the wave-1 warm-up |
 | 42 | `productize` | T | Twenty-one deliverables as a roster priced at 21 before it starts; each a receipt; the five "use web search" cells become one search question **per language present**, not per deliverable |
 | 43 | `proofread` | F | `prose`, strength `strict`: the five prohibitions become a second-model diff auditor; the per-file count is the receipt, not a claim |
 | 44 | `push` | F | `commit-push`: `call_ commitFn` then two acts. It costs exactly `commit` + 2 — a number, where today it is a sentence |
@@ -1112,7 +1112,7 @@ each is recorded rather than absorbed:
    under it costs. The `minFold` of 2 is the refusal to start.
 2. **§7.4 row 1's structure was right and its `revisingOn` sits in one place.** The
    row is K unrolled rounds (K = 2), each `call_ roundFn`, the second entered
-   behind `decide saysComplete` over the first round's own last line — exactly as
+   behind `matches saysComplete` over the first round's own last line — exactly as
    that cell says, and *not* a five-`call_` revision body. What the bounded
    `revisingOn` turned out to bound is the **done-criteria verdict** over the
    handoff, at `atMost 2`, with `Workflows.Escalation`'s three arms as the three

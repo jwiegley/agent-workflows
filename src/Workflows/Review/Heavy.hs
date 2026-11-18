@@ -107,7 +107,7 @@
 --
 -- __\"Every named block arrived\" is not decidable by the four pure deciders.__
 -- @'Agentic.Workflow.ContainsLine'@ takes its needle list __disjunctively__
--- (@Agentic.Text.runDecider@: @any … ws@), so @decide ContainsLine found (map
+-- (@Agentic.Text.runDecider@: @any … ws@), so @matches ContainsLine found (map
 -- fenceOpen roster)@ would say \"at least one block\" where the design's sketch
 -- reads \"all of them\". The construction used instead is the foundation's own
 -- and is exact: the synthesis is /asked/ to account for the blocks and to answer

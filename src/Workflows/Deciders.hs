@@ -21,7 +21,7 @@
 --
 -- Each of those is a __pure test on text already in hand__, and in the corpus
 -- each costs a model call — or worse, is a thing a model is asked to report
--- about itself. @'Agentic.Workflow.decide'@ asks nothing and costs nothing in
+-- about itself. @'Agentic.Workflow.matches'@ asks nothing and costs nothing in
 -- any fold, so writing one where an asked flag stood is __one fewer question on
 -- every path, the same number of paths, and the same rung__.
 --
@@ -40,7 +40,7 @@
 -- |      | input, before the @Program@     |                     | which roster                              |
 -- |      | exists                          |                     |                                           |
 -- +------+---------------------------------+---------------------+-------------------------------------------+
--- | 2    | 'Agentic.Workflow.decide', over | zero questions,     | the fact exists only after the world ran  |
+-- | 2    | 'Agentic.Workflow.matches', over | zero questions,     | the fact exists only after the world ran  |
 -- |      | a receipt                       | one path            | something: a sentinel, a head oid, a gate |
 -- +------+---------------------------------+---------------------+-------------------------------------------+
 -- | 3    | an asked flag                   | one question        | the fact is a judgment                    |
@@ -234,7 +234,7 @@ judgeIsElsewhere routes engine judgePin workPins =
 --
 -- Each is a @(Decider, [needle])@ pair, spelled once. A workflow writes
 --
--- > ok <- uncurry decide saysDone status
+-- > ok <- uncurry matches saysDone status
 --
 -- and nothing spells a needle twice. The pair is the unit because a decider
 -- without its needles is half a test, and the corpus's own drift was exactly
@@ -562,7 +562,7 @@ noOpenDecisions = (AnyLineStartsWith, ["NO OPEN DECISIONS"])
 -- adds is the check the critic cannot argue with: a banned phrase at the head of
 -- a line is there or it is not.
 --
--- __Two readings this decider depends on.__ 'Agentic.Workflow.decide' trims a
+-- __Two readings this decider depends on.__ 'Agentic.Workflow.matches' trims a
 -- line, drops leading decoration (@*@, @_@, a backquote, a space, a full stop)
 -- and folds case on both sides, so an Org heading @* In conclusion@ is caught.
 -- And @prose-johnw@ asks for one paragraph per line, so a line's start is a

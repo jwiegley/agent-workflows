@@ -54,7 +54,7 @@
 --      workflow that calls the function\". So a loop whose per-trip work is a
 --      fixed pipeline is expressible as a revision; a loop whose trips must
 --      /branch/ on a receipt — drain or stop, approve or escalate — is still K
---      unrolled rounds, each a @call_@ behind a 'Agentic.Workflow.decide' on
+--      unrolled rounds, each a @call_@ behind a 'Agentic.Workflow.matches' on
 --      the previous round's receipt, with @costSummary@ reporting min 1 round,
 --      max K, over K+1 paths. 'gate' below keeps the one-question amendment:
 --      its repair is one question, and nothing here was restructured when the
@@ -106,7 +106,7 @@ import Agentic.Workflow
     amend,
     ask,
     confirm,
-    decide,
+    matches,
     revising,
     wf,
     wft,
@@ -126,7 +126,7 @@ import Data.Text (Text)
 -- The pair travels together because a decider without its needles is half a
 -- test, and this is the only place the two are ever separated.
 tested :: (KnownIx h s) => (Decider, [Text]) -> V h 'CodeText -> Rhs s 'CodeFlag
-tested (d, needles) v = decide d v needles
+tested (d, needles) v = matches d v needles
 
 -- | A command's exit code, as a flag.
 --

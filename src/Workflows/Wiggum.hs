@@ -1244,7 +1244,7 @@ continuationBrief =
 -- one conversation, and 'Agentic.Workflow.sharesOneSession' reads it — in
 -- ordinary Haskell, before the 'Agentic.Builder.Program' exists. That is
 -- "Workflows.Deciders"' __tier 1__: zero questions and zero paths, because the
--- arm not taken is not in the term. A 'Agentic.Workflow.decide' could not have
+-- arm not taken is not in the term. A 'Agentic.Workflow.matches' could not have
 -- done it — a decider reads a @V h 'CodeText'@, a name bound in scope, and an
 -- input is a define — and it would have been the more expensive answer anyway.
 --

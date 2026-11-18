@@ -44,7 +44,7 @@
 --      new Git commit history\" — and then has no way to test it. Here the tree
 --      the run must end at is a program __input__ (tier 1: the fact is in the
 --      invocation), the tree it did end at is a __receipt__, and the comparison
---      is a 'Agentic.Workflow.decide' that costs zero questions and adds one
+--      is a 'Agentic.Workflow.matches' that costs zero questions and adds one
 --      path. See 'treeNeedle' for why the baseline is an input and not a second
 --      receipt.
 --
@@ -386,7 +386,7 @@ commitTable = [SomeFn commitFn]
 -- spelling of the bankruptcy skill's postcondition is two @git rev-parse@ receipts
 -- and a comparison — and it is not writable, because no Haskell function may
 -- look at an answer: a receipt is a handle, and
--- @'Agentic.Workflow.decide'@'s needles are literal program text by design (a
+-- @'Agentic.Workflow.matches'@'s needles are literal program text by design (a
 -- needle a model could author is a test a model chooses). The fact is in the
 -- invocation, so it belongs in the invocation: tier 1, zero questions, and
 -- @plan@ prints the needle it will test for.
@@ -441,7 +441,7 @@ commitProgram rung =
           -- The bankruptcy skill's postcondition, actually tested: zero questions,
           -- one path, and the needle is visible in `plan` before the run.
           ended <- ask (gitRevParse "HEAD^{tree}") [wf|{treeBrief}|]
-          intact <- decide LastNonEmptyLineIs ended [treeNeedle tree]
+          intact <- matches LastNonEmptyLineIs ended [treeNeedle tree]
           if intact
             then ask_ (tool "write-report") [wf|
                 {committedBrief}

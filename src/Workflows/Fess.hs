@@ -58,7 +58,7 @@
 --      absent, run the audit but report that its independence was not
 --      verified.\" That is a two-armed conditional written in Markdown, which
 --      means it is a hope. Here it is a probe, a zero-question
---      'Agentic.Workflow.decide' over the probe's own answer, and a total
+--      'Agentic.Workflow.matches' over the probe's own answer, and a total
 --      @if@ whose two arms call __one__ 'fessReportFn' with a different
 --      @{provenance}@ argument — so a report that did not establish
 --      independence cannot come out claiming it, and the two arms cannot drift
@@ -346,7 +346,7 @@ fessTable = [SomeFn fessReportFn]
 --
 -- __Where the price comes from.__ Three receipts, one probe, eleven stances, one
 -- report — and the branch adds a path without adding a question, because
--- 'Agentic.Workflow.decide' asks nobody. That is the whole bill, and
+-- 'Agentic.Workflow.matches' asks nobody. That is the whole bill, and
 -- @wf cost fess@ prints it before the first token, which is the thing no
 -- Markdown file in the corpus can do for an audit that fans out eleven ways.
 fessAudit :: Parameterized

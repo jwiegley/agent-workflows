@@ -27,7 +27,7 @@ exists now is `wf list` and [What replaces what](#what-replaces-what) below.
 
 Service mode connects the Emacs client of this repository to an agent-cat
 workflow manager. The
-[agent-cat getting-started guide](https://github.com/jwiegley/agent-cat/blob/5ead6b89498e59a75fa595a7b341eb0ae413f678/doc/getting-started.md),
+[agent-cat getting-started guide](https://github.com/jwiegley/agent-cat/blob/ab4a08a506649f5d43c23d8b57182719b3c678c7/doc/getting-started.md),
 linked here at the revision `flake.nix` pins and `doc/getting-started.md` in an
 agent-cat checkout of that revision, creates the manager with
 `agentic-run --manager init`, starts it and writes its client profile.
@@ -415,7 +415,7 @@ runner must provide the
 shared `frontend` preparation service and read-only `frontend-io` queries.
 An older runner is refused rather than falling back to an unreviewed launch.
 agent-cat `main` provides both, so the `agentic-run` of agent-cat `main` serves
-local mode. The agent-cat revision that `flake.nix` pins (5ead6b89, on
+local mode. The agent-cat revision that `flake.nix` pins (ab4a08a5, on
 agent-cat's branch `handoff/translate-en-20261023`) also provides both, so the
 `wf` of the Nix package of this repository serves local mode, and so does a `wf`
 that Cabal builds through `cabal.project` while `../agent-cat` is on that pinned
@@ -1965,7 +1965,7 @@ nix build .#default    # the same pinned build, named. `nix build` above is this
 ```
 
 > **The pin is a revision in the flake URL.** `flake.nix` names agent-cat as
-> `github:jwiegley/agent-cat/5ead6b89…`, the tip of agent-cat's branch
+> `github:jwiegley/agent-cat/ab4a08a5…`, the tip of agent-cat's branch
 > `handoff/translate-en-20261023`, and `flake.lock` records that same commit.
 > agent-cat `main` is not a substitute: it lacks `amendWith`, which
 > `Workflows.TranslateEn` uses, so this repository does not build against it.
@@ -2046,7 +2046,7 @@ of 24".
    inventories under `doc/research/` are the audit trail.
 2. **Decide as early as possible.** A fact that is in the invocation is decided
    in ordinary Haskell before the `Program` exists (zero questions, zero paths);
-   a fact that only exists after the world ran something is a `decide` over a
+   a fact that only exists after the world ran something is a `matches` over a
    receipt (zero questions, one path); only a judgment is an asked flag. See
    `Workflows.Deciders`.
 3. **Every argv lives in `Workflows.Evidence`.** That is the one module where the

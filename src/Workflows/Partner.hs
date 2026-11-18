@@ -121,7 +121,7 @@
 -- cell reads \"the drain loop is @revisingOn@ settled by an @ls@ receipt read by
 -- a decider\". It is still not writable, for one of the two reasons this note
 -- used to give. A bounded revision's review clause is a __verdict__ question, so
--- a @'Agentic.Workflow.decide'@ — which yields a flag — cannot be one; that
+-- a @'Agentic.Workflow.matches'@ — which yields a flag — cannot be one; that
 -- stands. The other reason — that a revision's amendment had to be a single
 -- question, so a per-round pipeline (assign the batch, then review what came
 -- back) could not stand in it — is __no longer true__: agent-cat's
@@ -131,7 +131,7 @@
 -- different places — commit once the directory is empty, report and stop when it
 -- is not — and a revision's trips cannot branch. So the replacement is still the
 -- one "Workflows.Gates" names: K unrolled rounds, each a @call_@ behind a
--- @decide@ on the previous round's receipt. K is 2 here, which is the consumer
+-- @matches@ on the previous round's receipt. K is 2 here, which is the consumer
 -- role's own two rescans, and the design's \"zero questions per trip\" survives
 -- intact — it is the /decider/ that is free, in either spelling. Converting
 -- would also need a verdict-valued review (a @running@ tool asked at

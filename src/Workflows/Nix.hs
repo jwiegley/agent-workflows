@@ -551,7 +551,7 @@ activateStep ParkedVps = deployStep ParkedVps
 -- __Tier 1, where @doc\/design.md@ §7.1 row 15 says tier 2__, and this is the one
 -- deviation this module makes from the design. That row reads \"the labels route
 -- by @anyLineStartsWith@ at zero cost\", which is a
--- @'Agentic.Workflow.decide'@ — zero questions and __one path__. But a decider
+-- @'Agentic.Workflow.matches'@ — zero questions and __one path__. But a decider
 -- reads a /handle/, and the alert here is an /input/: a define, available to
 -- ordinary Haskell before the @Program@ is built. So the same routing is free of
 -- paths as well as of questions, and "Workflows.Deciders"' own house rule —

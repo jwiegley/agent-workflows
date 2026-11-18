@@ -1027,7 +1027,7 @@ hardcodedAddressGrep fs =
 --
 -- __Asked as a flag, and that is a deviation worth naming.__ @doc\/design.md@
 -- §7.4 row 13 writes this as @containsLine \"DCE-BEGIN\"@, and a
--- @'Agentic.Workflow.decide'@ needs a receipt to read — but @grep@ exits @1@ for
+-- @'Agentic.Workflow.matches'@ needs a receipt to read — but @grep@ exits @1@ for
 -- \"no match\", which is the /good/ outcome here, and a @text@ ask on a nonzero
 -- exit abandons the run. So the sweep is a flag over an exit code, exactly as
 -- the @$sweeps@ note above requires: the answer is @yes@ when a marker is still
@@ -1253,7 +1253,7 @@ filesHeaded paths = tool "files" `running` ("tail", ["-n", "+1"] <> paths)
 -- ('Workflows.EliminateDeadCode.analyzers').
 --
 -- @-1@ keeps the receipt one name per line whatever @ls@ is writing to, which
--- is the shape @'Agentic.Workflow.decide'@ at @'Agentic.Workflow.ContainsLine'@
+-- is the shape @'Agentic.Workflow.matches'@ at @'Agentic.Workflow.ContainsLine'@
 -- (exact line equality) can test.
 --
 -- Safe to ask at @text@ for @'fileContents'@'s reason and with the same useful

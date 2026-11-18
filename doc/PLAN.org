@@ -671,15 +671,16 @@ Red-before-green prompt/data-flow regressions; unchanged normal19 graph, strict 
 ]
 #+end_src
 
-* DOING [#B] Align workflows with the current AI skills and agent-cat
+* DONE [#B] Align workflows with the current AI skills and agent-cat
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56
 :LABELS:   []
 :ISSUE_TYPE: epic
 :CREATED:  [2026-11-17 Tue 14:34]
-:MODIFIED: [2026-11-17 Tue 19:32]
+:MODIFIED: [2026-11-17 Tue 20:56]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:56]
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -749,6 +750,19 @@ Effect on the units:
 "Is translate-en the result of the work we did in ~/work/translation/translate-tool/agent-workflows? I want that work brought into agent-workflows mainline, as a replacement of translate-en if they are not the same thing."
 
 Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, clean, no stash; 54ca322 is an ancestor of work/skills-alignment, which carries 15 later translate commits. They are the same work; no replacement is needed. Added done-criterion: at the end of the run local `main` is fast-forwarded to the finished work branch (main bee7b61 is its ancestor), so translate-en is on mainline locally; pushing main is John's step, named in the hand-off.
+
+** Close Reason
+
+Completed. Evidence per criterion, at f076247 on work/skills-alignment (20 commits over 9d4baed):
+- Units: every child issue closed with its commits and checks; U-J closed by John's revision; the taskmaster driver fix in U-K not done, on evidence (awork-yfn).
+- Gates at f076247 (logs ~/Products/agent-workflows/final-*.log, summary final-gates.txt): build 0 GHC warnings; ci/workflows.sh "46 workflow(s) pinned, 0 failed"; ci/cookbook.sh "46 row(s) documented, 0 failed"; cabal tests refocus-flow PASS, translate-en-flow PASS; ci/translate-en.sh PASS; ci/emacs.sh "4 pass(es) over 6 file(s), 0 failed" (fixture, adapters and vectors from the pinned agent-cat clone); ci/taskmaster.sh PASS in a tree beside the pinned clone (FAILS in this checkout because ~/src/agent-cat is on main, which lacks amendWith: environment); nix build .#default exit 0 with wf, wf-taskmaster-stage, wf-translate-stage.
+- No deleted corpus file presented as live: checked by the final audit across help, blurbs, README, cookbook and the two-sessions guide; retired sources are marked retired in library haddocks (598d6fd).
+- translate-en: TranslateEn.hs differs from 9d4baed only in help text; tools/wf-translate-stage, test/translate*, assets unchanged; pin unchanged; its gate passes.
+- Audits (fess-auditor, fresh no-history dispatch, sentinel probe PASS): 1 over e835fbb+a17aa66 (fixed 98a16f9); 2a over 3ae0e53, 667298c, 0e1e61a (fixed 4ad533d); 2b over db01f2b, eeaed7e, ec7130c (fixed a00855b); final over ec7130c..22faa97 (one High, fixed 73a1010); confirming over 73a1010 (no blocking; fixed 27839cb); last over 27839cb (no blocking; fixed f076247). f076247 itself is a 40-line prompt and comment fix checked by the gates and not separately audited: the audit loop was stopped there by rule. No finding refuted; one limited and stated (autoresearch evaluation output not kept).
+- No critical or high finding outstanding. Deferred, filed: awork-9n3, awork-wmp, awork-wss, awork-0i8, awork-vyn, awork-6eh, awork-mq2, awork-43d, awork-n6t, awork-qss; awork-yfn open.
+- Branch current: origin/handoff/translate-en-20261023 (9d4baed) is an ancestor of HEAD after a fresh fetch; no restack, so no range-diff. origin/main (bee7b61) is an ancestor too.
+- PAL adversarial round: SKIPPED, PAL MCP not available in this session.
+- Local main fast-forwarded to the branch tip; nothing pushed.
 
 ** Comments
 
@@ -830,6 +844,27 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
     "author": "johnw",
     "text": "Handoff 2026-11-17 19:32 PST (clock read). HEAD 7fa86e5. fess audit 2a (3ae0e53, 667298c, 0e1e61a) and 2b (db01f2b, eeaed7e, ec7130c) returned: gates reproduced by both (builds warning-free, 45/46 pinned 0 failed, cookbook, both tests). OPEN FINDINGS BEING FIXED (all verified-by-reproduction by the auditors; none refuted): 2a: HIGH autoresearch mutable-path validation (., :/, .autoresearch) + subdirectory-blind scope gate; MED invalid baseline not blocking, logs discarded, judge sees no diff, stray-arm wording, empty objective; MED false 'different serving model' claims (system-baseline, prose-johnw) and CPU-sample ordering claim; MED qanda bound off by one, owner's last answer not passed, briefing vs one-per-round; MED-LOW markdownCopy can overwrite the source; LOW dead citations, resolve caveats. 2b: HIGH stack-rebase pushes when @{upstream} exists though no origin counterpart; HIGH issue runs git push + gh pr create on a Graphite branch and claims no-upstream refuses (false under push.autoSetupRemote); MED-HIGH Wiggum currency passes during a stopped rebase (needs gitOnBranch); MED git cherry '+' reported as lost; MED 'absence' claims overstated where an act exists, permissionByCode citations stale; MED nodered validated bytes != put bytes, stale staging dir, placeholder node id gives a false 'never fired'; MED partner-cleanup commits blind to its review; LOW wording items. RUNNING (all no git in tree, report inline): (1) wg-ua/tree at cda726a: comment-only provenance sweep; (2) wg-autoresearch/tree at 7fa86e5: fixes for 2a; (3) wg-resolve/tree at 7fa86e5: fixes for 2b. Integrate each by patch against its base with git apply --3way, then build, regenerate cookbook, all gates, commit as audit-fix commits (not re-audited individually), then the FINAL fess audit over cda726a..HEAD plus these fixes, then ancestry check, close child issues, fast-forward local main. Attempt counts: none. Refocus checkpoint 19:23, next deadline 20:15. PAL SKIPPED. No open question.",
     "created_at": "2026-11-18T03:32:39Z"
+  },
+  {
+    "id": 23,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 20:07 PST (clock read). HEAD 22faa97 on work/skills-alignment. Commits since 9d4baed: e835fbb, a17aa66, 3ae0e53, 98a16f9, 667298c, 0e1e61a, db01f2b, eeaed7e, ec7130c, cda726a, 7fa86e5, 598d6fd (provenance sweep, comment-only), 4ad533d (fixes for audit 2a), a00855b (fixes for audit 2b), 22faa97 (wording + closed units). All child issues closed with evidence except U-J (closed by revision). Audits: 1 (e835fbb+a17aa66) fixed in 98a16f9; 2a (3ae0e53, 667298c, 0e1e61a) fixed in 4ad533d; 2b (db01f2b, eeaed7e, ec7130c) fixed in a00855b; refuted findings: none; limited-and-stated: autoresearch evaluation output not kept. RUNNING: final gates at 22faa97 (results ~/Products/agent-workflows/final-gates.txt, logs final-*.log); FINAL fess audit over ec7130c..22faa97 (fess-auditor fresh dispatch, probe PASS; range = every commit after the last audited work commit). Branch currency: origin/handoff/translate-en-20261023 (9d4baed) is an ancestor of HEAD after a fresh fetch; no restack needed, so no range-diff; origin/main bee7b61 is an ancestor too. NEXT: act on the final audit (fix blocking findings; medium/low may be deferred to issues with a note); then fast-forward local main to HEAD (git branch -f is not needed: git fetch . work/skills-alignment:main, main not checked out elsewhere - verify with git worktree list); remove integrated worktrees (git worktree remove for wg-*); final report with the halt Hand-off (push work/skills-alignment and main to origin; agent-cat main vs handoff line; ~/src/agent-cat checkout on main breaks local cabal builds and ci/taskmaster.sh; nix-config pin of agent-workflows). Refocus check now: goal unchanged; next deadline 21:05. PAL adversarial round: SKIPPED, PAL MCP not available in this session. No open question.",
+    "created_at": "2026-11-18T04:07:57Z"
+  },
+  {
+    "id": 24,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 20:28 PST (clock read). HEAD 73a1010 on work/skills-alignment. FINAL fess audit (range ec7130c..22faa97, fess-auditor fresh dispatch, probe PASS) returned: (a)-(t) settled except (s) not settled (HIGH: partner-cleanup two-round path ignored round one's review) and (g) limited-and-stated; low findings: cookbook 'only place' sentences, serving-model wording in qanda/translate, empty score file, evaluate spellings, counterpart refspec case, 'forty-two' count, README issue note. ALL FIXED in 73a1010 (partner-cleanup 6->7 paths, ceiling 12). Gates at 22faa97: ALL PASS (final-gates.txt: translate, emacs, workflows 46/0, cookbook 46/0, tests, taskmaster in sibling-of-pinned-clone tree, nix build). RUNNING: gates at 73a1010 (final-gates.txt overwritten); confirming fess audit of 73a1010 alone (range = the one commit after the final audit). NEXT: if the confirming audit has no blocking finding: fast-forward local main (git fetch . work/skills-alignment:main after checking git worktree list shows main checked out nowhere), remove wg-* worktrees with git worktree remove after git -C <ns>/tree reset --hard (all integrated), close awork-l56 with the evidence per criterion, flush + PLAN.org-only commit, final report with Hand-off. Refuted findings in this run: none. Deferred (non-blocking, filed): awork-9n3, awork-wmp, awork-wss, awork-0i8, awork-vyn, awork-6eh, awork-mq2, awork-43d, awork-n6t, awork-qss; awork-yfn stays open. Refocus checkpoint 20:10, next deadline 21:05. PAL adversarial round: SKIPPED (PAL MCP not available). No open question.",
+    "created_at": "2026-11-18T04:28:06Z"
+  },
+  {
+    "id": 25,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 20:42 PST (clock read). HEAD 27839cb on work/skills-alignment. Confirming fess audit of 73a1010: no blocking finding; commit gate correct in all 7 arms; medium/low prose findings (report on the round-one-unresolved arm given the wrong review; single-review wording; score haddocks; one qanda phrase) ALL FIXED in 27839cb. Gates at 73a1010: all seven PASS. RUNNING: gates at 27839cb (final-gates.txt, last line = commit); last narrow fess audit of 27839cb alone. STOP RULE for the audit loop: this is the last audit; if it raises only medium/low findings they are fixed if trivial and otherwise filed and noted, and no further audit is run (auditing fixes of fixes loops). NEXT: fast-forward local main; remove wg-* worktrees; close awork-l56; PLAN.org-only commit; final report. Refocus check now: goal unchanged, no scope creep (the last three commits are audit fixes only); next deadline 21:45. PAL SKIPPED. No open question.",
+    "created_at": "2026-11-18T04:42:15Z"
   }
 ]
 #+end_src

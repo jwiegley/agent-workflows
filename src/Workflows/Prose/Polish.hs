@@ -308,12 +308,18 @@ proseHelp Transcript =
     instruction into a table the run was given. Empty is legal and is the
     general shape.
   * `markdown` — the Markdown copy, which the skill writes "only when asked".
-    Empty asks for none, and the file keeps its format: a plain-text transcript
-    stays plain text, with paragraph breaks. A path asks for the copy there.
-    The word `yes` asks for it beside the source, as `<name>.md` with the
-    source's extension dropped — or `<name>.cleaned.md` when the source already
-    ends in `.md`, so the copy never overwrites it. The choice is made before
-    the run starts, and `wf plan --raw` prints where the copy will go.
+    Empty, `no`, `n` or `false` (in any letter case) asks for none, and the
+    file keeps its format: a plain-text transcript stays plain text, with
+    paragraph breaks. `yes`, `y` or `true` asks for it beside the source, as
+    `<name>.md` with the source's extension dropped — or `<name>.cleaned.md`
+    when the source already ends in `.md` (in any case), so the copy never
+    overwrites it. Anything else is a path, and the copy goes there — unless
+    that path is the source itself (compared without `./`, doubled slashes,
+    `.` segments or letter case), or cannot be told apart from it without
+    reading the disk (one absolute and the other relative, or a `..` segment
+    in either): then the copy goes beside the source, and the run is told why.
+    A link to the source is not detected. The choice is made before the run
+    starts, and `wf plan --raw` prints where the copy will go.
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own and `--scratch "$PWD"`, because the cleaned transcript is written back to
@@ -349,8 +355,8 @@ proseHelp Johnw =
   [wft|
   `skills/johnw/SKILL.md` as a program: new writing in the owner's own voice,
   drafted by one party and then held to the skill's own self-review — its
-  fourteen-item checklist and its NEVER lists — by a critic on a *different
-  serving model*, revising under a bound. A free check over the settled draft
+  fourteen-item checklist and its NEVER lists — by a critic pinned to a
+  *different primary model*, revising under a bound. A free check over the settled draft
   then catches a banned opening, closing or sentence starter at the start of a
   line, even where the critic approved.
 
@@ -414,7 +420,10 @@ proseFamilyCaveat =
   * The check is made by somebody who did not write the prose, which is the
     whole of what this family adds to the corpus files it carries. Under one
     shared `--session` that party is the party that wrote it: the run keeps its
-    shape, produces the same document, and loses the guarantee.|]
+    shape, produces the same document, and loses the guarantee. The checker is
+    pinned to a different primary model from the writer's, but the fail-over
+    ladders share models, so a fail-over can put both on one model; the run's
+    trace records which model answered each question.|]
 
 -- ---------------------------------------------------------------------------
 -- The places an input is given a meaning before the program exists
@@ -441,35 +450,88 @@ transcriptFile p
 -- it never overwrites the source.\"
 --
 -- __Tier 1__: the first argument is the transcript input and the second the
--- @markdown@ input, both as given. Empty is no copy — the skill's default. The
--- word @yes@ is \"also write a Markdown copy\", named by the rule above. Any
--- other value is the second path argument, used as given — except a path equal
--- to the source's own, which would overwrite it and is read as @yes@ instead,
--- because \"it never overwrites the source\" is the rule the naming exists for.
+-- @markdown@ input, both as given; 'copyPlan' does the reading and this is its
+-- path. See 'copyPlan' for the rule.
 --
 -- >>> markdownCopy "talk.txt" ""
 -- Nothing
--- >>> markdownCopy "notes/talk.txt" "yes"
+-- >>> markdownCopy "talk.txt" "No"
+-- Nothing
+-- >>> markdownCopy "notes/talk.txt" "Yes"
 -- Just "notes/talk.md"
 -- >>> markdownCopy "notes/talk.md" "yes"
 -- Just "notes/talk.cleaned.md"
+-- >>> markdownCopy "talk.MD" "y"
+-- Just "talk.cleaned.md"
 -- >>> markdownCopy "talk.txt" "out/talk.md"
 -- Just "out/talk.md"
+-- >>> markdownCopy "./talk.txt" "talk.txt"
+-- Just "./talk.md"
+-- >>> markdownCopy "talk.txt" "/home/me/talk.txt"
+-- Just "talk.md"
 markdownCopy :: Text -> Text -> Maybe Text
-markdownCopy source asked
-  | T.null wanted = Nothing
-  | wanted == "yes" || wanted == file = Just beside
-  | otherwise = Just wanted
+markdownCopy source asked = fst <$> copyPlan source asked
+
+-- | Where the copy goes and, when the path the operator gave was not used, the
+-- sentence that says why.
+--
+-- __The words.__ Read case-insensitively: @yes@, @y@ and @true@ ask for the
+-- copy beside the source; @no@, @n@, @false@ and the empty string ask for none
+-- (the skill's default). Anything else is the second path argument.
+--
+-- __The one rule the naming exists for: never the source.__ Paths are compared
+-- lexically — @.\/@ prefixes, repeated slashes and @.@ segments dropped — and
+-- without regard to letter case, because the owner's file systems are
+-- case-insensitive and @talk.MD@ and @talk.md@ are one file there. A beside-copy
+-- that would be the source (the source already ends in @.md@, in any case) is
+-- @\<name\>.cleaned.md@. A given path that is the source under that comparison
+-- is replaced by the beside-copy. And a given path that cannot be told apart
+-- from the source lexically — one absolute and the other relative, or either
+-- with a @..@ segment — is replaced the same way, because telling them apart
+-- needs the file system and this is decided before the program exists. Each
+-- replacement is said, in the rewrite's own instruction ('copyRule'). A
+-- symbolic or hard link to the source is not seen by any of this.
+copyPlan :: Text -> Text -> Maybe (Text, Maybe Text)
+copyPlan source asked
+  | word `elem` ["", "no", "n", "false"] = Nothing
+  | word `elem` ["yes", "y", "true"] = Just (beside, Nothing)
+  | not (comparable file wanted) =
+      Just
+        ( beside,
+          Just ("The path given for the copy, `" <> wanted <> "`, cannot be told apart from the source `" <> file <> "` without reading the file system (one is absolute and the other relative, or one has a `..` segment), so the copy goes beside the source instead.")
+        )
+  | pathKey wanted == pathKey file =
+      Just
+        ( beside,
+          Just ("The path given for the copy, `" <> wanted <> "`, is the source itself, `" <> file <> "`, and the copy never overwrites the source, so it goes beside the source instead.")
+        )
+  | otherwise = Just (wanted, Nothing)
   where
     wanted = T.strip asked
+    word = T.toCaseFold wanted
     file = transcriptFile source
     (dir, name) = T.breakOnEnd "/" file
     stem = case T.breakOnEnd "." name of
       (pre, _) | T.length pre > 1 -> T.dropEnd 1 pre
       _ -> name
+    plain = dir <> stem <> ".md"
     beside
-      | ".md" `T.isSuffixOf` name = dir <> stem <> ".cleaned.md"
-      | otherwise = dir <> stem <> ".md"
+      | pathKey plain == pathKey file = dir <> stem <> ".cleaned.md"
+      | otherwise = plain
+
+-- | A path for comparison: absolute or not, its segments with empty and @.@
+-- segments dropped, case-folded. Lexical only.
+pathKey :: Text -> (Bool, [Text])
+pathKey p = ("/" `T.isPrefixOf` p, [T.toCaseFold seg | seg <- T.splitOn "/" p, not (T.null seg), seg /= "."])
+
+-- | Whether two paths can be compared by 'pathKey' alone: both absolute or
+-- both relative, and neither with a @..@ segment.
+comparable :: Text -> Text -> Bool
+comparable a b =
+  fst ka == fst kb && ".." `notElem` snd ka && ".." `notElem` snd kb
+  where
+    ka = pathKey a
+    kb = pathKey b
 
 -- | The re-read the fidelity check reads: the source, and the copy beside it
 -- when one was asked for.
@@ -485,18 +547,21 @@ rereadOf file (Just copy) = filesHeaded [file, copy]
 -- | What the rewrite is told about the Markdown copy.
 --
 -- /Source:/ the skill's paragraph quoted at 'markdownCopy', split at the one
--- fact the invocation settles: whether a copy was asked for.
-copyRule :: Maybe Text -> Text
+-- fact the invocation settles: whether a copy was asked for — and, when the
+-- path given for it was replaced, 'copyPlan''s sentence saying why.
+copyRule :: Maybe (Text, Maybe Text) -> Text
 copyRule Nothing =
   [wft|
   No Markdown copy was asked for: write none. The source file keeps its format
   -- a plain-text transcript stays plain text, with paragraph breaks.|]
-copyRule (Just copy) =
+copyRule (Just (copy, why)) =
   [wft|
   A Markdown copy WAS asked for. After rewriting the source in place, keeping
   its format, also write the same cleaned text as Markdown to `{copy}`, adding
   no headings, labels or commentary. The source is always rewritten in place;
-  the copy is in addition to it, never instead of it.|]
+  the copy is in addition to it, never instead of it.{replaced}|]
+  where
+    replaced = maybe "" (\w -> " " <> w <> " Say so in your reply.") why
 
 -- | The voice guide a @prose-johnw@ run drafts under.
 --
@@ -897,9 +962,10 @@ proofreadCleanNote :: Text
 proofreadCleanNote =
   [wft|
   Provenance: the corrections were made in place, `git diff` was then taken as a
-  receipt, and the five prohibitions of this workflow were put to a party pinned
-  to a serving model the corrector did not use -- which read the diff
-  and APPROVED. The per-file count in the report below comes from the diff and
+  receipt, and the five prohibitions of this workflow were put to a party that
+  did not do the editing, pinned to its own primary model -- a fail-over can
+  land it on the corrector's, and the run's trace records which model answered
+  -- which read the diff and APPROVED. The per-file count in the report below comes from the diff and
   not from the corrector.|]
 
 -- | Where it objected.
@@ -928,8 +994,9 @@ smoothSettledNote =
   [wft|
   Provenance: the rewrite was reviewed for RESTRAINT -- did any sentence change
   what it meant, or lose the motion, the emotion or the power of the original --
-  by a party pinned to a serving model the rewriter did not use, and it
-  approved. "Do not change it overmuch" was measured rather than requested.|]
+  by a party that did not write it, pinned to a different primary model from
+  the rewriter's (a fail-over can put both on one model; the run's trace
+  records which answered), and it approved. "Do not change it overmuch" was measured rather than requested.|]
 
 smoothUnsettledNote :: Text
 smoothUnsettledNote =
@@ -955,9 +1022,10 @@ transcriptFaithfulNote =
   [wft|
   Provenance: the transcript was read as a `cat` receipt -- spliced as data,
   never fused with the rules beside it -- rewritten in place, and re-read from
-  disk. Both versions were then put to a party pinned to a serving model the
-  rewriter did not use, which was asked whether they are the same words,
-  and APPROVED. The structure changed and the wording did not.|]
+  disk. Both versions were then put to a party that did not do the rewrite,
+  pinned to its own primary model (a fail-over can land it on the rewriter's;
+  the run's trace records which model answered), which was asked whether they
+  are the same words, and APPROVED. The structure changed and the wording did not.|]
 
 transcriptDriftedNote :: Text
 transcriptDriftedNote =
@@ -982,10 +1050,12 @@ johnwCleanNote :: Text
 johnwCleanNote =
   [wft|
   Provenance: the draft was held to the johnw skill's self-review checklist and
-  its banned lists by a party pinned to a serving model the drafter did not
-  use, and it approved; a free check then found no line opening with a banned
-  opener, closer or sentence starter. Give the draft verbatim, then one line
-  saying the voice was checked by a reader who did not write it.|]
+  its banned lists by a party that did not write the draft, pinned to a
+  different primary model from the drafter's (a fail-over can put both on one
+  model; the run's trace records which answered each), and it approved; a
+  free check then found no line opening with a banned opener, closer or
+  sentence starter. Give the draft verbatim, then one line saying the voice
+  was checked by a reader who did not write it.|]
 
 johnwSlopNote :: Text
 johnwSlopNote =
@@ -1136,8 +1206,9 @@ proseProgram Transcript =
     -- Tier 1: the file, and whether a Markdown copy goes beside it and where.
     -- Both are argv and defines; neither is a question or a path.
     let file = transcriptFile path
-        copy = markdownCopy path markdown
-        copying = copyRule copy
+        planned = copyPlan path markdown
+        copy = fst <$> planned
+        copying = copyRule planned
         references = referenceNote
      in defining proseTable W.do
           -- The transcript, as bytes, spliced as its own chunk.

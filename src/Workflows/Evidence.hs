@@ -148,6 +148,8 @@ module Workflows.Evidence
     gitRestorePaths,
     gitCleanPaths,
     gitDiffSaved,
+    gitDiffPaths,
+    contractUnmet,
 
     -- * The clock
     utcNow,
@@ -1269,7 +1271,7 @@ filePresent path = tool "file-present" `running` ("test", ["-f", path])
 -- \"evaluation command: the exact command, data, settings, and metric
 -- extraction method\", \"mutable files: the small, reviewable set of paths that
 -- may change\" and \"outputs: an approved directory … separate from files
--- reverted between experiments\". Ten argv, every one built in Haskell from the
+-- reverted between experiments\". Twelve argv, every one built in Haskell from the
 -- run's inputs or from a literal in "Workflows.Autoresearch", before the
 -- 'Agentic.Builder.Program' exists — so @wf plan autoresearch --raw@ prints each
 -- of them, and a command that changed is a program that changed.
@@ -1278,7 +1280,7 @@ filePresent path = tool "file-present" `running` ("test", ["-f", path])
 -- restore, the clean and the stage take the operator's declared mutable paths
 -- as their whole pathspec after @--@, so none of them can reach a path outside
 -- that set; 'makeDirectory', 'scoreTaken' and 'gitDiffSaved' write only under
--- the run's own output directory. None of the ten is an @rm@, a @reset@, a
+-- the run's own output directory. None of the twelve is an @rm@, a @reset@, a
 -- branch @checkout@, a commit or a push: the skill's \"never reset or switch
 -- the user's working tree … or rewrite history to discard an experiment\" is
 -- an absence, not a rule.
@@ -1384,9 +1386,9 @@ collate = tool "collate" `running` ("cat", [])
 makeDirectory :: Text -> Party 'IsTool
 makeDirectory dir = tool "make-directory" `running` ("mkdir", ["-p", dir])
 
--- | @git status --porcelain --untracked-files=all -- . ':(exclude)P'…@ — every
--- change __outside__ the given paths, as bytes; nothing at all when there is
--- none.
+-- | @git status --porcelain --untracked-files=all -- ':\/' ':(exclude)P'…@ —
+-- every change in the __whole repository__ outside the given paths, as bytes;
+-- nothing at all when there is none.
 --
 -- /Source:/ @skills\/autoresearch\/SKILL.md@'s Scope gate: \"only approved
 -- mutable files changed; protected files and protocol remain intact\".
@@ -1397,11 +1399,21 @@ makeDirectory dir = tool "make-directory" `running` ("mkdir", ["-p", dir])
 -- its directory, so an excluded directory cannot hide a new file beside it.
 -- Ignored files are invisible to @git status@ and therefore to this receipt;
 -- "Workflows.Autoresearch"' help says so.
+--
+-- __Why @:\/@ and not @.@.__ @.@ is the directory the run was started in, so
+-- a run started below the top of the checkout could not see an edit anywhere
+-- else in it. @:\/@ is git's top-level magic: the whole working tree, from any
+-- subdirectory. The excludes keep plain @:(exclude)@ magic, which is relative
+-- to the current directory exactly as the mutable paths and the output
+-- directory are (the restore, the clean and the stage below read them the same
+-- way). Tested in a scratch repository from a subdirectory: an edit at the top
+-- level is listed, an edit to the excluded path is not, and a file at the top
+-- level with the same name as an excluded one is still listed.
 gitStatusOutside :: [Text] -> Party 'IsTool
 gitStatusOutside ps =
   tool "git-status-outside"
     `running` ( "git",
-                ["status", "--porcelain", "--untracked-files=all", "--", "."]
+                ["status", "--porcelain", "--untracked-files=all", "--", ":/"]
                   <> map (":(exclude)" <>) ps
               )
 
@@ -1443,7 +1455,12 @@ gitRestorePaths ps = tool "git-restore-paths" `running` ("git", ["restore", "--w
 -- pathspec is the declared mutable set, and the run that uses it started from a
 -- tree with nothing untracked outside its output directory (its first gate), so
 -- the only untracked files under those paths are the run's own. Ignored files
--- are kept: there is no @-x@.
+-- are kept: there is no @-x@. The paths are refused in Haskell, before the
+-- program exists, when one could make this argv reach further than the
+-- operator meant: the whole tree (@.@, the root, an empty path), a @..@
+-- segment, an absolute path, pathspec magic or a glob, or the run's own output
+-- directory — whose saved patches a clean over it would delete. See
+-- "Workflows.Autoresearch"'s @mutablePath@.
 gitCleanPaths :: [Text] -> Party 'IsTool
 gitCleanPaths ps = tool "git-clean-paths" `running` ("git", ["clean", "-fdq", "--"] <> ps)
 
@@ -1457,6 +1474,32 @@ gitCleanPaths ps = tool "git-clean-paths" `running` ("git", ["clean", "-fdq", "-
 -- @git diff@; the record says so.
 gitDiffSaved :: Text -> [Text] -> Party 'IsTool
 gitDiffSaved file ps = tool "git-diff-saved" `running` ("git", ["diff", "--output=" <> file, "--"] <> ps)
+
+-- | @git diff -- P…@ — a candidate's change against the verified best, over the
+-- declared mutable paths only, as a receipt.
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@ @## Experiment loop@ step 4:
+-- \"Confirm the diff changes only the intended variable and leaves the fixed
+-- protocol intact.\" The same pathspec as 'gitDiffSaved', so the judge reads
+-- the bytes the preserved patch holds. Read-only; new untracked files are not
+-- in a @git diff@, and the brief that introduces it says so.
+gitDiffPaths :: [Text] -> Party 'IsTool
+gitDiffPaths ps = tool "git-diff-paths" `running` ("git", ["diff", "--"] <> ps)
+
+-- | @false@ — the gate of an experiment contract that is missing a field.
+--
+-- /Source:/ @skills\/autoresearch\/SKILL.md@: \"Ask a focused question when
+-- a missing field affects safe execution or comparability\" and \"if the
+-- project lacks a usable evaluator or repeatable score, stop and resolve that
+-- setup first\". Which fields are missing is decided in Haskell before the
+-- program exists; this is the argv a run with one missing gets in place of
+-- 'gitTracked', so the world says no for nothing and the run stops before it
+-- writes anything. It is a separate party rather than an empty
+-- 'operatorCommand' so that @wf plan --raw@ names it for what it is. Asked as a
+-- flag, it is answered @yes@ by a @--scripted@ run like every flag, which is
+-- what keeps the all-empty rehearsal walking the loop the gate prices.
+contractUnmet :: Party 'IsTool
+contractUnmet = tool "contract-unmet" `running` ("false", [])
 
 -- ---------------------------------------------------------------------------
 -- The gates

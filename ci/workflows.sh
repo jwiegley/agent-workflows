@@ -199,12 +199,16 @@ inputsFor() {
     # sentence an absent guidance earns, both defines decided in Haskell.
     resolve) ins=(--input-arg guidance= --input-arg agents=) ;;
     # Controlled experiments. None of the four shapes a roster, and each empty
-    # one is read in Haskell: `objective=` empty is the sentence a run with no
-    # metric earns (no gain can be ruled real), `evaluate=` empty is the argv
-    # `false` (the baseline fails and the run stops, saying why), `mutable=`
-    # empty is a path no repository tracks (the run stops before its
-    # baseline), and `hypotheses=` empty means the hypothesis party forms its
-    # own. `--scripted` runs no command, so this gate rehearses the loop.
+    # one is read in Haskell: `objective=`, `evaluate=` or `mutable=` empty is a
+    # contract with a field missing, which keeps the LOOP's shape and turns its
+    # contract gate's argv into `false` (a live run stops there, saying which
+    # field), and `hypotheses=` empty means the hypothesis party forms its own.
+    # So the empty invocation this gate prices is the real two-experiment loop.
+    # A NON-empty unsafe `mutable=` (`.`, `..`, absolute, pathspec magic,
+    # `.autoresearch`) or an `evaluate=` naming a mutable path is refused
+    # before the program exists -- a one-`cat` program at 1 path -- and is not
+    # reachable from here. `--scripted` runs no command and answers every flag
+    # yes, so this gate rehearses the loop.
     autoresearch)
       ins=(--input-arg objective= --input-arg evaluate= --input-arg mutable= --input-arg hypotheses=)
       ;;
@@ -630,24 +634,33 @@ pin taskmaster           branch       46      22
 # be a fifth way to end, which is a design decision.
 pin resolve             branch        5       8
 
-# Controlled experiments (`Workflows.Autoresearch`). Three precondition endings
-# -- a dirty tree, an untracked mutable path, a red baseline (which is also
-# where an empty `evaluate=` ends, since empty is `false`) -- then experiment
-# one's six endings. A scope rejection closes the run; the other five (failed,
-# recheck failed, kept, reverted, inconclusive) each enter experiment two, whose
-# six endings all close it: 3 + 1 + 5 x 6 = 34 paths. The ceiling is the
-# longest path: eight consultations before the first candidate (clean-start
-# receipt, tracked flag, output directory, score reset, baseline, revision,
-# baseline score, protocol), fourteen in experiment one's reverting arms
-# (hypothesis, change, reset, scope, evaluation, score, recheck, score, judge,
-# join, saved patch, restore, clean, record) and sixteen in experiment two's
-# (the same thirteen, then the close's staged diff, tree and package):
-# 8 + 14 + 16 = 38. The floor, 2, is the dirty tree. Most of those
-# consultations are commands, not models. Two experiments is the design: a
-# third would multiply the continuing arms by six again.
-#   fold distribution: 2, 3, 6, 18, 27, 28, 29, 30 (x3), 31 (x2), 32 (x3),
-#                      33 (x6), 34, 35 (x4), 36 (x4), 38 (x4)
-pin autoresearch        branch       34      38
+# Controlled experiments (`Workflows.Autoresearch`). Four precondition endings
+# -- a dirty tree; the contract gate (an empty `objective=`, `evaluate=` or
+# `mutable=`, whose gate is then `false`, or an untracked mutable path); a red
+# baseline; a baseline that exited 0 and wrote no score (a free test of its
+# score receipt) -- then experiment one's six endings. A scope rejection closes
+# the run; the other five (failed, recheck failed, kept, reverted,
+# inconclusive) each enter experiment two, whose six endings all close it:
+# 4 + 1 + 5 x 6 = 35 paths. The ceiling is the longest path: eight
+# consultations before the first candidate (clean-start receipt, contract gate,
+# output directory, score reset, baseline, revision, baseline score, protocol),
+# sixteen in experiment one's reverting arms (hypothesis, change, diff, reset,
+# join, scope, evaluation, score, recheck, score, judge, join, saved patch,
+# restore, clean, record) and eighteen in experiment two's (the same fifteen,
+# then the close's staged diff, tree and package): 8 + 16 + 18 = 42. The floor,
+# 2, is the dirty tree. Most of those consultations are commands, not models.
+# Two experiments is the design: a third would multiply the continuing arms by
+# six again.
+#
+# 34 -> 35 paths and 38 -> 42 on 2026-11-17: the unscored-baseline ending (+1
+# path, no consultation: the test is free), and the candidate's `git diff` and
+# its join onto the evidence (+2 per experiment), which is how the judge sees
+# the hypothesis and the diff the skill's step 4 asks it to confirm. A scope
+# rejection's arm also takes a second `git status` and a join (+2) to name the
+# edits it leaves in place, which moves no ceiling.
+#   fold distribution: 2, 3, 6, 8, 22, 32, 33, 34 (x2), 35 (x3), 36 (x2),
+#                      37 (x6), 38 (x3), 39 (x4), 40 (x4), 42 (x4)
+pin autoresearch        branch       35      42
 
 # A machine's read-only baseline (`Workflows.SystemBaseline`), from
 # `skills/system-analysis/SKILL.md` steps 1-2. It contains no `act` at all, so
@@ -1433,6 +1446,38 @@ else
 
   note "wiggum-duet: row 4 refuses in the gate's own words; row 7, and a rung on the judge's pane, never start; row 6 runs"
 fi
+
+# ---------------------------------------------------------------------------
+# `autoresearch`'s tier-1 refusal, which the empty invocation above never builds
+# ---------------------------------------------------------------------------
+#
+# The loop above prices the row with every input empty, which is the
+# two-experiment loop (see `inputsFor`). An unsafe NON-empty `mutable=` -- the
+# whole tree, a `..` segment, an absolute path, pathspec magic, the run's own
+# output directory -- and an `evaluate=` that names a mutable path are refused
+# in Haskell before the program exists, and the row is then one `cat` that
+# echoes why. Each of those is held here to that shape: one path, no model,
+# the refusal's own first words, and a scripted run that exits 0 having put
+# only the echo.
+for spell in "mutable=." "mutable=./" "mutable=.." "mutable=/etc/hosts" \
+  "mutable=:/" "mutable=:!src" "mutable=src/*.py" "mutable=.autoresearch" \
+  "mutable=.AUTORESEARCH/x" "mutable=-rf" "evaluate=python3 src/train.py"; do
+  case "$spell" in
+    mutable=*) refusedIns=(--input-arg objective=o --input-arg "evaluate=python3 bench/score.py" --input-arg "$spell" --input-arg hypotheses=) ;;
+    *) refusedIns=(--input-arg objective=o --input-arg "$spell" --input-arg mutable=src --input-arg hypotheses=) ;;
+  esac
+  "$wf" plan autoresearch "${refusedIns[@]}" > "$work/ar-refused.plan" 2>&1
+  got=$(field "$work/ar-refused.plan" cost | sed -n 's/.*over \([0-9][0-9]*\) path.*/\1/p')
+  [ "$got" = 1 ] || bad autoresearch "the refusal at $spell: paths" 1 "$got"
+  "$wf" run autoresearch --scripted "${refusedIns[@]}" +RTS -N8 -RTS < /dev/null > "$work/ar-refused.run" 2>&1
+  code=$?
+  [ "$code" = 0 ] || bad autoresearch "the refusal at $spell: scripted exit" 0 "$code"
+  grep -q "REFUSED: no experiment was set up" "$work/ar-refused.run" \
+    || bad autoresearch "the refusal at $spell: wording" "REFUSED: no experiment was set up" "absent"
+  put=$(grep -cE '^  (consult|effect) ' "$work/ar-refused.run")
+  [ "$put" = 0 ] || bad autoresearch "the refusal at $spell: models asked or acts put" 0 "$put"
+done
+note "autoresearch: every unsafe mutable path, and an evaluator naming one, is refused at 1 path with no model asked"
 
 # ---------------------------------------------------------------------------
 

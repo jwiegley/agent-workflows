@@ -108,13 +108,19 @@
 -- the whole walkthrough so far, and each putting __one__ decision — the next
 -- open one — to the owner, as the skill's \"one by one\" asks. The bound is
 -- three answers (@atMost 2@: an answer, a fold, an answer, a fold, an answer).
--- An agenda of more than three decisions therefore runs out of rounds and ends
--- @NOT SETTLED@, with the decisions made so far recorded and the rest named as
--- open; the next run is given that record. What is gained is a bound —
+-- An answer folds into the record only when a fold follows it, and the run
+-- settles only on an approving answer, which must come after the record holds
+-- every decision — so __at one decision per round, at most two decisions can
+-- reach @DECIDED@__: rounds one and two answer them and round three approves.
+-- A third decision answered in round three is that round's objection, which no
+-- fold follows: the run ends @NOT SETTLED@, with the two decisions recorded,
+-- the third answer unfolded and in the run's trace, and the rest named as open;
+-- the next run is given that record. What is gained is a bound —
 -- @wf cost qanda@ is a finite number over any agenda, where one ask per
 -- decision would price differently for every file — and what is lost is the
 -- guarantee that a long agenda finishes in one run. The owner may answer more
--- than the decision put to him in one answer, and the fold records it.
+-- than the decision put to him in one answer, and the fold records it, so an
+-- owner who settles several decisions in one line can settle more than two.
 --
 -- __And the person is 'Workflows.Parties.owner', not @person \"operator\"@.__ The
 -- design cell writes the latter; "Workflows.Parties" rules that there is exactly
@@ -222,8 +228,20 @@ briefingBrief =
 
   on the first line, then one line saying what you looked at, and nothing else.
 
-  Otherwise, write it as a document, in the agenda's own order, one section per
-  decision:
+  Otherwise, write the walkthrough in the same three parts every later version
+  of it has, because this document is what the owner reads in the first
+  round:
+
+  1. DECIDED. Nothing yet: say so in one line.
+  2. NEXT. The ONE decision to put to the owner first -- usually the one the
+     others depend on -- with one line saying why it comes first, presented
+     in full as below. This is the only decision he is asked in the first
+     round.
+  3. STILL OPEN. Every other decision, in the agenda's own order, prepared in
+     full as below now, under a line saying that these are not being asked
+     yet and will be put to him one at a time in later rounds.
+
+  Each decision, in NEXT or STILL OPEN, is prepared as:
 
   - the decision, restated in one sentence as a choice between named options;
   - the background: what in this project makes this a question at all, and what
@@ -236,10 +254,6 @@ briefingBrief =
     part that makes a walkthrough useful, because it turns a preference into a
     question of fact;
   - what you do not know, and what would settle it.
-
-  Then, at the end, one line naming which decision should be settled FIRST and
-  why -- usually the one the others depend on. That is the one the owner is
-  asked first: the walkthrough puts the decisions to him one at a time.
 
   Two things you must not do. Do not collapse a real choice into a
   recommendation and present the rest as detail: if one option is obviously
@@ -263,9 +277,10 @@ walkBrief :: Text
 walkBrief =
   [wft|
   Here is the walkthrough as it stands. Decisions you have already made are
-  recorded in it, in your own words; the next open decision -- one decision --
-  is presented with its background, its options and the trade-offs between
-  them. The decisions are put to you one at a time: answer that one.
+  recorded under DECIDED, quoting your answers; the one decision under NEXT is
+  presented with its background, its options and the trade-offs between them.
+  The decisions are put to you one at a time: answer that one. Anything under
+  STILL OPEN is prepared for a later round and is not being asked yet.
 
   Read it and answer with exactly one of these, on its own last line:
 
@@ -314,8 +329,10 @@ foldBrief =
      decided, because an earlier decision usually removes options from a later
      one. If his answer changed what a later decision even is, say so here.
 
-  3. STILL OPEN, AND WHAT I OWE YOU. The remaining agenda items by name; any
-     question of his you could not answer, and what would answer it; and any
+  3. STILL OPEN, AND WHAT I OWE YOU. The remaining agenda items, each with the
+     background already prepared for it, updated in the light of what he has
+     decided; any question of his you could not answer, and what would answer
+     it; and any
      consequence of a decision he has taken that he may not have intended --
      stated once, plainly, without relitigating it.
 
@@ -336,18 +353,23 @@ supportBrief =
   conversation and you have no view on what the right choices are.
 
   One question: does every line the record presents as DECIDED correspond to
-  something the owner actually said?
+  something the walkthrough shows the owner saying?
 
-  Go line by line through the DECIDED section. For each entry, find the owner's
-  own words in the walkthrough that settle it. Then:
+  You are given the walkthrough only. The owner's answers reached it through
+  the turn that folded them in, which quotes him; his answers as he typed them
+  are in the run's trace, not here, so you cannot check a quotation against
+  them, and you must not invent one. Go line by line through the DECIDED
+  section. For each entry, find the words the walkthrough attributes to him
+  that settle it. Then:
 
   - for each entry you cannot support, write a line beginning exactly
 
       UNSUPPORTED: <the entry, and what is missing>
 
-    -- an option recorded as chosen where he only asked a question about it, a
-    reason attributed to him that reads like the author's, a decision that
-    appears in DECIDED without ever having been presented to him;
+    -- an option recorded as chosen with no words of his quoted for it, or
+    where the quoted words only ask a question about it; a reason attributed to
+    him that reads like the author's; a decision that appears in DECIDED
+    without ever having been presented to him;
   - for each entry that is his, say nothing. Silence is the pass.
 
   Then one closing line: how many DECIDED entries there are, and how many you
@@ -379,7 +401,7 @@ decidedNote =
   Outcome: DECIDED. The owner approved the walkthrough, which means every
   decision on the agenda is settled and the record of it is his. Report the
   record as the decision log for this agenda: one entry per decision, the option
-  taken, and his own reason. Then the consequences the walkthrough named that
+  taken, and his reason as the walkthrough he approved quotes it. Then the consequences the walkthrough named that
   nobody has acted on yet, which are the next run's work and not this one's.|]
 
 -- | The arm where the rounds ran out.
@@ -388,10 +410,13 @@ openNote =
   [wft|
   Outcome: NOT SETTLED. The walkthrough's rounds ran out with the owner still
   answering, so the document below is the one the last round produced and his
-  final answer objected to -- no round was spent folding in that last answer. Do
-  NOT present the agenda as decided. Report, in this order: the decisions the
-  record does support, his outstanding answer verbatim, and the agenda items
-  still open. The next run is given this record and the same agenda.|]
+  final answer objected to -- no round was spent folding in that last answer,
+  and it is NOT in the document below: it is in this run's trace, where the
+  owner can read it. Do NOT present the agenda as decided, and do not guess at
+  that answer. Report, in this order: the decisions the record does support; a
+  line saying that his last answer was not folded in and is in the run's
+  trace; and the agenda items still open, including the one he was answering.
+  The next run is given this record and the same agenda.|]
 
 -- | The arm where the owner walked away.
 withdrawnNote :: Text
@@ -423,7 +448,9 @@ qandaReportBrief =
   Then, from the walkthrough and the audit below and nothing else:
 
   - the decisions, one entry each: the decision, the option taken, and the
-    owner's own reason in his own words;
+    owner's reason as the walkthrough quotes him -- his answers as he typed
+    them are in the run's trace, not here, so quote the walkthrough and do not
+    reconstruct them;
   - every agenda item that is still open, by name, and what it is waiting on;
   - the consequences the walkthrough named that nobody has acted on -- these are
     work, and they are the reason a decision record is worth writing down;
@@ -652,9 +679,17 @@ qandaHelp =
   * The background is produced **before** the first question, which is the whole
     of what this row adds: a walkthrough that researches as it goes asks the
     owner to wait, and asks the third question with more context than the first.
-  * One decision per round, and the rounds are bounded at three answers. A
-    longer agenda ends with what was settled and what was not, and the next run
-    is given that record; you may settle more than one decision in an answer.
+  * One decision per round, and the rounds are bounded at three answers. The
+    approval needs a round of its own, after the record holds every decision,
+    so at one decision per answer at most TWO decisions can end DECIDED: rounds
+    one and two answer them and round three approves. An agenda of three or
+    more ends NOT SETTLED with what was settled and what was not, and your last
+    answer -- which no round folded in -- is in the run's trace, not the
+    record; the next run is given the record. You may settle more than one
+    decision in an answer, and then more can end DECIDED.
+  * The record and its audit see the walkthrough, which quotes your answers as
+    the folding turn transcribed them; your answers as typed are in the run's
+    trace.
   * There is an ending for a person who walks away, and it is not a failure: an
     empty answer ends the run with nothing presented as agreed.
   * The skill's fallback for a harness with no Q&A interface — every question
@@ -698,7 +733,11 @@ qandaScript =
   where
     briefed =
       [wft|
-      ## 1. Whether the ingest queue is shared or per-tenant
+      ## DECIDED
+      Nothing yet.
+
+      ## NEXT: whether the ingest queue is shared or per-tenant
+      First, because the retention and the alerting decisions both depend on it.
       Background: today one queue serves everybody, and one slow tenant delays
       the rest.
       Options: (a) a queue per tenant -- isolation, and N times the connection
@@ -710,8 +749,9 @@ qandaScript =
       rather than a preference.
       Not known: whether any tenant contract mentions isolation.
 
-      Settle this one first: the retention and the alerting decisions both
-      depend on it.|]
+      ## STILL OPEN (prepared; not asked yet)
+      - Retention: (a) per-tenant windows; (b) one window for everybody.
+      - Alerting thresholds: (a) queue depth; (b) consumer lag.|]
 
     folded =
       [wft|

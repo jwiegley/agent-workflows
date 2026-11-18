@@ -637,12 +637,21 @@ wf run resolve --scripted --input-arg guidance= --input-arg agents=
 * "Do not commit" is an absence: no command in this row commits, continues
   or advances the operation, and the resolving turn is told not to. It is
   checked only as far as a receipt can check it — a turn that committed
-  leaves nothing staged, and that ending is reported as not resolved. A turn
-  that committed and then staged something else would pass.
-* A resolution identical to HEAD stages nothing against it, so it is
-  reported under the nothing-staged ending too. That outcome is almost
-  always the incoming side discarded, which is the failure the skill exists
-  to prevent; the report says to check which.
+  usually leaves nothing staged, and that ending is reported as not
+  resolved. A turn that committed and then staged something else would pass.
+* The staged check is weak. A stopped merge, rebase, cherry-pick or
+  `stash pop` has already staged every change that applied cleanly, so
+  "something is staged" is nearly always true before the resolving turn
+  starts; what shows that the conflicted paths were added is the empty
+  unmerged list. A conflicted path resolved to exactly HEAD's content — the
+  incoming side discarded, the failure the skill exists to prevent — is
+  therefore reported as resolved whenever anything else is staged; read the
+  staged diff of each conflicted path before finishing the operation.
+* Nothing checks that the operation is still in progress: `git stash pop`
+  leaves no state that says so, so no one check is right for all four. A
+  turn that ran `git merge --abort` (or a sibling) leaves no marker, nothing
+  unmerged and nothing staged, and is reported under the nothing-staged
+  ending, whose report names abort as one of its causes.
 * The marker sweep reads every tracked file, not only the paths that were in
   conflict, because a command's arguments cannot come from an earlier
   receipt. A repository that keeps conflict markers in a test fixture reports
@@ -1424,7 +1433,10 @@ wf run prose-proofread --scripted --input-arg scope=
 * The check is made by somebody who did not write the prose, which is the
   whole of what this family adds to the corpus files it carries. Under one
   shared `--session` that party is the party that wrote it: the run keeps its
-  shape, produces the same document, and loses the guarantee.
+  shape, produces the same document, and loses the guarantee. The checker is
+  pinned to a different primary model from the writer's, but the fail-over
+  ladders share models, so a fail-over can put both on one model; the run's
+  trace records which model answered each question.
 
 <!-- wf:end prose-proofread -->
 
@@ -1474,7 +1486,10 @@ wf run prose-smooth --scripted --input-arg text=
 * The check is made by somebody who did not write the prose, which is the
   whole of what this family adds to the corpus files it carries. Under one
   shared `--session` that party is the party that wrote it: the run keeps its
-  shape, produces the same document, and loses the guarantee.
+  shape, produces the same document, and loses the guarantee. The checker is
+  pinned to a different primary model from the writer's, but the fail-over
+  ladders share models, so a fail-over can put both on one model; the run's
+  trace records which model answered each question.
 
 <!-- wf:end prose-smooth -->
 
@@ -1504,12 +1519,18 @@ only when you ask for one.
   instruction into a table the run was given. Empty is legal and is the
   general shape.
 * `markdown` — the Markdown copy, which the skill writes "only when asked".
-  Empty asks for none, and the file keeps its format: a plain-text transcript
-  stays plain text, with paragraph breaks. A path asks for the copy there.
-  The word `yes` asks for it beside the source, as `<name>.md` with the
-  source's extension dropped — or `<name>.cleaned.md` when the source already
-  ends in `.md`, so the copy never overwrites it. The choice is made before
-  the run starts, and `wf plan --raw` prints where the copy will go.
+  Empty, `no`, `n` or `false` (in any letter case) asks for none, and the
+  file keeps its format: a plain-text transcript stays plain text, with
+  paragraph breaks. `yes`, `y` or `true` asks for it beside the source, as
+  `<name>.md` with the source's extension dropped — or `<name>.cleaned.md`
+  when the source already ends in `.md` (in any case), so the copy never
+  overwrites it. Anything else is a path, and the copy goes there — unless
+  that path is the source itself (compared without `./`, doubled slashes,
+  `.` segments or letter case), or cannot be told apart from it without
+  reading the disk (one absolute and the other relative, or a `..` segment
+  in either): then the copy goes beside the source, and the run is told why.
+  A link to the source is not detected. The choice is made before the run
+  starts, and `wf plan --raw` prints where the copy will go.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, because the cleaned transcript is written back to
@@ -1543,7 +1564,10 @@ wf run prose-transcript --scripted --input-arg transcript= --input-arg vocabular
 * The check is made by somebody who did not write the prose, which is the
   whole of what this family adds to the corpus files it carries. Under one
   shared `--session` that party is the party that wrote it: the run keeps its
-  shape, produces the same document, and loses the guarantee.
+  shape, produces the same document, and loses the guarantee. The checker is
+  pinned to a different primary model from the writer's, but the fail-over
+  ladders share models, so a fail-over can put both on one model; the run's
+  trace records which model answered each question.
 
 <!-- wf:end prose-transcript -->
 
@@ -1555,8 +1579,8 @@ wf run prose-transcript --scripted --input-arg transcript= --input-arg vocabular
 
 `skills/johnw/SKILL.md` as a program: new writing in the owner's own voice,
 drafted by one party and then held to the skill's own self-review — its
-fourteen-item checklist and its NEVER lists — by a critic on a *different
-serving model*, revising under a bound. A free check over the settled draft
+fourteen-item checklist and its NEVER lists — by a critic pinned to a
+*different primary model*, revising under a bound. A free check over the settled draft
 then catches a banned opening, closing or sentence starter at the start of a
 line, even where the critic approved.
 
@@ -1611,7 +1635,10 @@ wf run prose-johnw --scripted --input-arg brief= --input-arg voice=
 * The check is made by somebody who did not write the prose, which is the
   whole of what this family adds to the corpus files it carries. Under one
   shared `--session` that party is the party that wrote it: the run keeps its
-  shape, produces the same document, and loses the guarantee.
+  shape, produces the same document, and loses the guarantee. The checker is
+  pinned to a different primary model from the writer's, but the fail-over
+  ladders share models, so a fail-over can put both on one model; the run's
+  trace records which model answered each question.
 
 <!-- wf:end prose-johnw -->
 
@@ -2299,9 +2326,17 @@ wf run qanda --scripted --input-arg decisions= --input-arg context=
 * The background is produced **before** the first question, which is the whole
   of what this row adds: a walkthrough that researches as it goes asks the
   owner to wait, and asks the third question with more context than the first.
-* One decision per round, and the rounds are bounded at three answers. A
-  longer agenda ends with what was settled and what was not, and the next run
-  is given that record; you may settle more than one decision in an answer.
+* One decision per round, and the rounds are bounded at three answers. The
+  approval needs a round of its own, after the record holds every decision,
+  so at one decision per answer at most TWO decisions can end DECIDED: rounds
+  one and two answer them and round three approves. An agenda of three or
+  more ends NOT SETTLED with what was settled and what was not, and your last
+  answer -- which no round folded in -- is in the run's trace, not the
+  record; the next run is given the record. You may settle more than one
+  decision in an answer, and then more can end DECIDED.
+* The record and its audit see the walkthrough, which quotes your answers as
+  the folding turn transcribed them; your answers as typed are in the run's
+  trace.
 * There is an ending for a person who walks away, and it is not a failure: an
   empty answer ends the run with nothing presented as agreed.
 * The skill's fallback for a harness with no Q&A interface — every question
@@ -2779,37 +2814,51 @@ human gate on pushes, submits, and destructive or irreversible actions.
 
 <!-- wf:begin autoresearch -->
 
-`branch · 2 to 38 over 34 paths`
+`branch · 2 to 42 over 35 paths`
 
 `skills/autoresearch/SKILL.md` as a program: a baseline and two sequential
 experiments over ONE evaluation command, fixed for the whole run, with each
 candidate kept or reverted by gates rather than by a claim. The baseline, each
 evaluation and each recheck are the command's own exit codes; the recheck is
-a second run of the same command; scope is `git status` over everything
-outside the mutable paths, decided for nothing; and the one judgment -- is
-the gain real -- goes to a party that wrote no patch. A kept candidate is
-staged in the index; a reverted one is restored over the mutable paths only,
-its patch saved under `.autoresearch/`. Nothing is committed or pushed.
+a second run of the same command; scope is `git status` over the whole
+repository outside the mutable paths, decided for nothing; and the one
+judgment -- is the gain real, and does the candidate's diff change only what
+its hypothesis names -- goes to a party that wrote no patch. A kept candidate
+is staged in the index; a reverted one is restored over the mutable paths
+only, its patch saved under `.autoresearch/`. Nothing is committed or pushed.
 
 **Inputs.**
 
 * `objective` -- the goal and the metric: the primary score, whether higher
   or lower is better, the minimum meaningful improvement, the noise rule, and
   any constraints. `--input-file objective=program.md` is the natural
-  spelling. Empty means no metric, and no gain can then be ruled real.
+  spelling. Required: empty stops the run at its contract gate, before the
+  baseline, saying so.
 * `evaluate` -- the evaluation command, split on whitespace and run without a
   shell, so quoting, pipes and redirects mean nothing: a command that needs
   them is a script you commit and name here. It must write its score to
-  `.autoresearch/score` (overwriting it) and exit 0 on success. Empty is
-  `false`, so the baseline fails and the run stops, saying why.
+  `.autoresearch/score` (overwriting it) and exit 0 on success; anything else
+  it writes to that file -- log lines, runtime, seeds -- is kept with the
+  score. Required: empty stops the run at its contract gate. It may not name
+  a mutable path, or a path under one: the evaluator is part of the fixed
+  protocol, so a mutable entry point (a `train.py` that prints its own score)
+  must be run by a wrapper that is not mutable.
 * `mutable` -- the declared mutable paths, whitespace-separated, each tracked
-  by git. Everything else is protected. Empty stops the run before its
-  baseline.
+  by git, relative to the directory the run starts in. Everything else is
+  protected. Required: empty stops the run at its contract gate. The grammar:
+  `./` prefixes, doubled slashes and `.` segments are dropped, and then a
+  path is refused if it is empty (`.` or the root), has a `..` segment, is
+  absolute, starts with `:`, `-`, `!` or `^`, contains any of `* ? [ ] : \`,
+  or is `.autoresearch` or lies under it (in any letter case). A refused path
+  -- or an `evaluate` that names a mutable path -- is refused before the run
+  exists: the row becomes one `cat` that prints why and asks no model.
 * `hypotheses` -- optional: hypotheses you want tried, in order.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own, and `--scratch "$PWD"`, because the experimenter edits your tree and
-every command runs in the scratch directory.
+every command runs in the scratch directory. Start it in any directory of the
+checkout: the mutable paths and `.autoresearch/` are relative to it, and both
+tree checks cover the whole repository.
 
 ```sh
 wf run autoresearch --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -2818,7 +2867,9 @@ wf run autoresearch --engine acp --adapter claude --require-pinned --scratch "$P
 ```
 
 **Rehearsal.** Every input named empty, answered from the row's own table,
-consulting nobody and running no command; it walks two kept experiments:
+consulting nobody and running no command; the canned contract gate passes, so
+it walks two kept experiments (a live run with these inputs stops at that
+gate):
 
 ```sh
 wf run autoresearch --scripted --input-arg objective= --input-arg evaluate= \
@@ -2836,17 +2887,37 @@ wf run autoresearch --scripted --input-arg objective= --input-arg evaluate= \
   where it stands. If that happens mid-experiment the candidate's edits are
   still in the mutable paths: `git restore --worktree -- <paths>` and
   `git clean -fdq -- <paths>` put back the verified best.
-* Start from a clean tree (only `.autoresearch/` may be untracked) or the run
-  stops before its baseline. The evaluation must write only to ignored paths
-  or under `.autoresearch/`: anything else it leaves is a change outside the
-  mutable paths, and rejects the next candidate.
+* The evaluation's own output is not kept. The skill asks for "the command,
+  exit status, full non-secret logs, observed metric, runtime"; an exit-code
+  gate carries no output, and a question that kept the output would abandon
+  the run on a nonzero exit with the candidate's edits unreverted. What is
+  kept is the exit status (as the gate's outcome) and the score file whole,
+  so have the evaluation write its logs and runtime there, or run the command
+  by hand.
+* A baseline that exits 0 but writes no score stops the run before any
+  candidate, as one that fails does. A candidate's missing score is ruled a
+  failed run by the judge.
+* Start from a clean tree (only `.autoresearch/` may be untracked, anywhere in
+  the repository) or the run stops before its baseline. The evaluation must
+  write only to ignored paths or under `.autoresearch/`: anything else it
+  leaves is a change outside the mutable paths, and rejects the next
+  candidate.
 * The verified best lives in the index. A candidate that stages, commits or
   stashes defeats the revert; the experimenter's brief forbids it, but no
   command can prevent it.
 * Scope is what `git status` can see. Ignored files are invisible to it, and
-  a candidate that changes one is not detected.
-* A candidate rejected for scope ends the run: its edits outside the mutable
-  paths are left for you, because nothing here may touch them.
+  a candidate that changes one is not detected. The checks on `mutable` and
+  `evaluate` are lexical: a symlink, an absolute spelling of a path inside the
+  repository, or a command that reads a mutable file it does not name is not
+  caught by them.
+* The skill's scope rule is "Reject the candidate and undo only its
+  unauthorized edits." This row does the reverse, deliberately: a candidate
+  rejected for scope ends the run, its edits inside the mutable paths are
+  reverted as for any rejected candidate, and its edits outside them are LEFT
+  IN PLACE, named in the report for you to inspect and undo. Every command
+  here that writes is bounded by the mutable paths, and one that could
+  restore paths outside them could also erase work that is not the
+  candidate's.
 * The judge is a different addressee on a different serving rung, but under
   `--session` every question shares one pane; run it with `--engine acp` for
   a judge that has not read the experimenter's turn.
@@ -2863,8 +2934,8 @@ The opening of `skills/system-analysis/SKILL.md` as a program: a machine's
 read-only baseline for battery drain, heat, fan noise, sluggishness, CPU or
 memory pressure. Fixed probes produce every receipt; a diagnosis separates
 measured symptoms from suspected causes under the skill's report contract;
-a second party on another serving model checks every number in it against
-the receipts; and the report comes back as the run's text result.
+a second party, pinned to another primary model, checks every number in it
+against the receipts; and the report comes back as the run's text result.
 
 **Inputs.**
 
@@ -2913,11 +2984,15 @@ wf run system-baseline --scripted --input-arg symptom=
   is a transport gap and the run ends without a report. On a Mac without a
   battery the power-source receipt shows AC only.
 * The longer sample is taken only when a triage reading judges that a
-  candidate persists. The probes take about ten seconds and the longer
-  sample about seventy more; the run's own terminal and agent appear in
-  both.
+  candidate persists. The first sample starts only after every probe has
+  answered and takes about ten seconds; the longer sample takes about
+  seventy more. The run's own terminal and agent appear in both.
+* The diagnosis and the audit are pinned to different primary models, but
+  their fail-over ladders share models: if a primary is unavailable, both
+  can be answered by one model. The run's header lists each pin's
+  alternates, and the trace records which model answered each question.
 * The receipts — process names, power settings, memory figures — are sent to
-  the three serving models that read them, the audit's among them. No
+  the serving models that read them, the audit's among them. No
   process arguments, environments or serials are collected.
 
 <!-- wf:end system-baseline -->

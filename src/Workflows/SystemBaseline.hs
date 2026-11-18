@@ -13,15 +13,16 @@
 -- |                                              | operator's @symptom@, read in Haskell by 'symptomOf'       |
 -- +----------------------------------------------+------------------------------------------------------------+
 -- | step 2, \"Take the cheapest useful           | the rest of 'baselineProbes' (power settings, thermal      |
--- | baseline\"                                   | warnings, memory pressure), then the CPU sample on its own |
+-- | baseline\"                                   | warnings, memory pressure), then the CPU sample, ordered   |
+-- |                                              | after them by reading their receipts                       |
 -- +----------------------------------------------+------------------------------------------------------------+
 -- | step 2, \"If a candidate persists, extend to | a triage reading whose last line is a sentinel, a free     |
 -- | about a minute rather than drawing a         | decider over it ('candidatePersists'), and the longer      |
 -- | conclusion from a spike\"                    | @top@ on one arm only                                      |
 -- +----------------------------------------------+------------------------------------------------------------+
 -- | the description's \"Separate measured        | the diagnosis is written under two fixed headings, and a   |
--- | symptoms from suspected causes\"             | party on another serving model checks every number in it   |
--- |                                              | against the receipts                                       |
+-- | symptoms from suspected causes\"             | party pinned to another primary model checks every number  |
+-- |                                              | in it against the receipts                                 |
 -- +----------------------------------------------+------------------------------------------------------------+
 -- | \"## Report contract\", items 1–5            | 'diagnosisBrief', verbatim in its five items               |
 -- +----------------------------------------------+------------------------------------------------------------+
@@ -78,7 +79,10 @@
 --   4. __Fact is separated from inference by somebody else.__ The diagnosis is
 --      a @'Workflows.Parties.reasoning'@ question; its audit is a
 --      @'Workflows.Parties.lateral'@ one, whose primary serving model is a
---      different one, given the diagnosis /and/ the receipts. Its answer is a
+--      different one, given the diagnosis /and/ the receipts. The two
+--      fail-over ladders share models, so a fail-over can put both on one; the
+--      trace records which model answered each question, and 'sourcedNote'
+--      says so rather than claiming more. Its answer is a
 --      verdict, so @'Agentic.Workflow.caseVerdict'@ has three arms the compiler
 --      makes the author write, and each carries its own provenance line. That is
 --      a sourcing gate — a party that did not write the claims checks each one
@@ -99,14 +103,14 @@
 -- rather than run raw. Sleep inhibitors and battery health are therefore
 -- __unmeasured__ in this row, and the diagnosis brief says to name them so.
 --
--- == Deviations from the design note, recorded rather than absorbed
+-- == Deviations from the row's first sketch, recorded rather than absorbed
 --
---   * __One input, not two.__ The note proposed @symptom@ and @hypothesis@; this
+--   * __One input, not two.__ The sketch had @symptom@ and @hypothesis@; this
 --     row takes @symptom@ only, as commissioned. An article's claimed signature
 --     can be written into @symptom@, and the diagnosis brief carries the skill's
 --     \"Treat an article's diagnosis as a hypothesis\".
 --   * __The extension is a sentinel and a free decider, not an asked flag.__
---     The note wrote @persists <- ask … \`answering\` Flag@. No literal needle
+--     The sketch wrote @persists <- ask … \`answering\` Flag@. No literal needle
 --     over @top@'s output can measure persistence — the deciders compare lines,
 --     not numbers — so the judgment is still one question; but its answer is a
 --     short reading whose last line is @EXTEND@ or @ENOUGH@, and
@@ -115,9 +119,9 @@
 --   * __The audit brief is this module's own__, not a generic half factored out
 --     of the prose sourcing brief this row was modelled on: that brief carried
 --     an it-voice register check, which is about prose and not about a
---     machine, and the commission did not edit other rows' modules. That brief
---     has since been retired with its row, so this one now stands alone.
---   * __The report is the typed result__, as the note proposed: a writer
+--     machine. That brief has since been retired with its row, so this one
+--     stands alone.
+--   * __The report is the typed result__, as the sketch had it: a writer
 --     question in each arm puts the provenance first and answers. No file is
 --     written.
 {-# LANGUAGE BlockArguments #-}
@@ -169,7 +173,9 @@ import Prelude
 -- these seven. The CPU sample is __not__ in this panel: it is the measurement,
 -- and step 2 says \"Run expensive probes sequentially when their load would
 -- contaminate CPU, disk, or power measurements\", so it is asked on its own,
--- after these have answered.
+-- and its words splice the panel's receipts: the interpreter starts questions
+-- that read no earlier answer together, and reading the panel's is what makes
+-- the sample wait until every probe has answered.
 baselineProbes :: [(Text, Party 'IsTool)]
 baselineProbes =
   [ ("clock", localNow),
@@ -383,9 +389,9 @@ baselineSourcingBrief =
 
 -- | What the report is assembled through.
 --
--- /Source:/ the @## Report contract@'s \"Return a concise report\", and the
--- writer rule that an objection is not a licence to rewrite the text it is
--- about.
+-- /Source:/ the @## Report contract@'s \"Return a concise report\", and
+-- the writer rule that an objection is not a licence to
+-- rewrite the text it is about.
 baselineReportBrief :: Text
 baselineReportBrief =
   [wft|
@@ -435,8 +441,10 @@ shortNote =
 sourcedNote :: Text
 sourcedNote =
   [wft|
-  A second party, pinned to a different serving model from the diagnosis's,
-  checked every number in the diagnosis against the receipts and approved.|]
+  A second party, pinned to a different primary model from the diagnosis's,
+  checked every number in the diagnosis against the receipts and approved.
+  The two parties' fail-over ladders share models, so a fail-over can have put
+  both on one; the run's trace records which model answered each.|]
 
 -- | The audit objected.
 objectedNote :: Text
@@ -466,7 +474,7 @@ provenanceOf window audit = T.intercalate "\n\n" [receiptsNote, window, audit]
 --
 -- Three parameters, in the order the body reads them: the provenance first, for
 -- "Workflows.Report"'s reason; then the audit, a @'Agentic.Workflow.Verdict'@
--- for @narrativeWriteFn@'s reason — a verdict interpolates, so the objecting
+-- for one reason — a verdict interpolates, so the objecting
 -- arm splices the audit's own objection lines rather than a paraphrase; then
 -- the diagnosis.
 --
@@ -525,8 +533,17 @@ systemBaselineProgram =
                   let prompt = probePrompt label
               ]
 
-          -- The measurement, on its own, after the probes have finished.
-          sample <- ask topSample [wf|{sampleBrief}|]
+          -- The measurement, on its own, after the probes have finished. Its
+          -- words splice `facts`, and that is load-bearing: questions that
+          -- read no earlier answer start together, so without the splice the
+          -- sample would run while the probes do. `top` does not read its
+          -- standard input, where the words go.
+          sample <- ask topSample [wf|
+              {sampleBrief}
+
+              Taken after these probes had answered:
+
+              {facts}|]
 
           -- One reading, and a free test over its last line.
           triage <- ask (broad (model "triage")) [wf|
@@ -653,7 +670,7 @@ systemBaselineProgram =
 
 systemBaselineDoc :: Text
 systemBaselineDoc =
-  "system-analysis steps 1-2: fixed read-only macOS probes, measured symptoms against suspected causes, an audit on another engine, no remediation"
+  "system-analysis steps 1-2: fixed read-only macOS probes, measured symptoms against suspected causes, an audit pinned to another model, no remediation"
 
 -- | The canned replies a @--scripted@ run answers from, keyed by prefix.
 --
@@ -826,8 +843,8 @@ systemBaselineHelp =
   read-only baseline for battery drain, heat, fan noise, sluggishness, CPU or
   memory pressure. Fixed probes produce every receipt; a diagnosis separates
   measured symptoms from suspected causes under the skill's report contract;
-  a second party on another serving model checks every number in it against
-  the receipts; and the report comes back as the run's text result.
+  a second party, pinned to another primary model, checks every number in it
+  against the receipts; and the report comes back as the run's text result.
 
   **Inputs.**
 
@@ -876,10 +893,14 @@ systemBaselineHelp =
     is a transport gap and the run ends without a report. On a Mac without a
     battery the power-source receipt shows AC only.
   * The longer sample is taken only when a triage reading judges that a
-    candidate persists. The probes take about ten seconds and the longer
-    sample about seventy more; the run's own terminal and agent appear in
-    both.
+    candidate persists. The first sample starts only after every probe has
+    answered and takes about ten seconds; the longer sample takes about
+    seventy more. The run's own terminal and agent appear in both.
+  * The diagnosis and the audit are pinned to different primary models, but
+    their fail-over ladders share models: if a primary is unavailable, both
+    can be answered by one model. The run's header lists each pin's
+    alternates, and the trace records which model answered each question.
   * The receipts — process names, power settings, memory figures — are sent to
-    the three serving models that read them, the audit's among them. No
+    the serving models that read them, the audit's among them. No
     process arguments, environments or serials are collected.
   |]

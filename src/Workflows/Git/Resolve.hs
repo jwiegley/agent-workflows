@@ -34,21 +34,29 @@
 --      (@'Workflows.Evidence.gitConflictMarkers'@, an exit code) and no path is
 --      still unmerged (@'Workflows.Evidence.gitUnmerged'@ again, read by the
 --      same decider).
---   3. __\"@git add@ the results\" is a receipt.__
---      @'Workflows.Evidence.gitStagedNames'@ lists what is staged against
---      @HEAD@, and @'Workflows.Deciders.somethingStaged'@ reads it.
+--   3. __\"@git add@ the results\" is, in the main, item 2's second receipt__:
+--      @git add@ is what clears a path's unmerged stages. A third receipt,
+--      @'Workflows.Evidence.gitStagedNames'@, lists what is staged against
+--      @HEAD@, and @'Workflows.Deciders.somethingStaged'@ reads it — but a
+--      stopped merge, rebase, cherry-pick or @stash pop@ has already staged
+--      every change that applied cleanly (tested in a scratch repository for
+--      all four), so \"something is staged\" is nearly always true and only
+--      its absence is evidence of anything.
 --   4. __\"Do not commit\" is an absence.__ No argv in this module commits,
---      continues or advances the operation; the one acting turn is told not
---      to; and a turn that committed anyway leaves nothing staged, which is
---      the fourth ending and is reported as not resolved.
+--      continues or advances the operation, and the one acting turn is told
+--      not to. A turn that committed anyway, or that ran @--abort@, usually
+--      leaves nothing staged, which is the fourth ending and is reported as
+--      not resolved; nothing here checks that the operation is still in
+--      progress, because @git stash pop@ leaves no state that says so.
 --
 -- Four endings after the resolution, and exactly one of them is a success.
 -- Each calls the same 'resolveReportFn' one provenance line apart, so a run
 -- whose checks failed cannot come out reading like one whose checks passed.
 --
--- == Departures from the design, recorded
+-- == Departures from the row's first sketch, recorded
 --
--- @research\/new-rows.md@ §2.2 sketched this row; three things differ.
+-- The row was first sketched with a branch after each receipt; three things
+-- differ.
 --
 --   * __The three closing receipts are all taken before the first branch.__
 --     The sketch branched after each. Taking all three first costs at most two
@@ -69,8 +77,9 @@
 --
 -- And one honest limit the sketch named and this row keeps: \"do not commit\"
 -- is checked only as \"something is staged\". A turn that committed and then
--- staged something else would pass, and a resolution identical to @HEAD@
--- stages nothing and is reported as not resolved. Comparing @HEAD@ before and
+-- staged something else would pass, and a conflicted path resolved to exactly
+-- @HEAD@'s content is caught only when nothing else is staged — which, during
+-- an operation that staged its clean changes, it rarely is. Comparing @HEAD@ before and
 -- after would need a receipt as a decider's needle, which is a receipt
 -- becoming program text — the one thing this language does not allow. Both are
 -- in the help.
@@ -190,8 +199,10 @@ stagedBrief :: Text
 stagedBrief =
   [wft|
   What is staged against HEAD after the resolving turn, as `git diff --cached
-  --name-status` reports it. A resolution that was added and not committed
-  appears here; one that was committed does not.|]
+  --name-status` reports it. It includes the changes the stopped operation
+  staged itself, so it lists something whether or not a resolution was added;
+  a resolution that was committed, or an operation that was aborted, usually
+  leaves it empty.|]
 
 -- | The report's own shape.
 --
@@ -226,9 +237,14 @@ resolvedNote :: Text
 resolvedNote =
   [wft|
   Outcome: RESOLVED AND STAGED, NOT COMMITTED. No conflict marker was found in
-  any tracked file, `git ls-files --unmerged` is empty, and `git diff --cached`
-  lists the staged resolution. Those are receipts rather than a reading. The
-  operation is still stopped; finishing it is the operator's step.|]
+  any tracked file, `git ls-files --unmerged` is empty -- every conflicted path
+  was marked resolved -- and `git diff --cached` lists something staged. Those
+  are receipts rather than a reading. What they do not show: the staged list
+  includes the changes the operation itself staged when it stopped, so it is
+  not evidence that each resolution kept the incoming side; and no receipt
+  shows that the operation is still in progress. Nothing in this run
+  continued it; finishing it is the operator's step, after checking each
+  resolved path in the staged diff.|]
 
 -- | The marker sweep found one.
 markersNote :: Text
@@ -253,10 +269,14 @@ unstagedNote :: Text
 unstagedNote =
   [wft|
   Outcome: NOT RESOLVED -- NOTHING STAGED. No marker remains and no path is
-  unmerged, but nothing is staged against HEAD. Either the resolution was
-  committed, which the skill forbids, or every conflict was resolved to exactly
-  HEAD's content, which would discard the incoming side. Check the history and
-  say which; do not describe this run as finished.|]
+  unmerged, but nothing is staged against HEAD -- not even the changes the
+  operation staged when it stopped. Either the resolution was committed, which
+  the skill forbids; or the operation was aborted (`git merge --abort`,
+  `git rebase --abort` and their siblings put HEAD and the index back, which
+  also leaves nothing staged); or every change, the conflicts included, came
+  out as exactly HEAD's content, which would discard the incoming side. Check
+  the history and whether the operation is still in progress, and say which;
+  do not describe this run as finished.|]
 
 -- ---------------------------------------------------------------------------
 -- Tier 1: the two inputs, read before the program exists
@@ -488,12 +508,21 @@ resolveHelp =
   * "Do not commit" is an absence: no command in this row commits, continues
     or advances the operation, and the resolving turn is told not to. It is
     checked only as far as a receipt can check it — a turn that committed
-    leaves nothing staged, and that ending is reported as not resolved. A turn
-    that committed and then staged something else would pass.
-  * A resolution identical to HEAD stages nothing against it, so it is
-    reported under the nothing-staged ending too. That outcome is almost
-    always the incoming side discarded, which is the failure the skill exists
-    to prevent; the report says to check which.
+    usually leaves nothing staged, and that ending is reported as not
+    resolved. A turn that committed and then staged something else would pass.
+  * The staged check is weak. A stopped merge, rebase, cherry-pick or
+    `stash pop` has already staged every change that applied cleanly, so
+    "something is staged" is nearly always true before the resolving turn
+    starts; what shows that the conflicted paths were added is the empty
+    unmerged list. A conflicted path resolved to exactly HEAD's content — the
+    incoming side discarded, the failure the skill exists to prevent — is
+    therefore reported as resolved whenever anything else is staged; read the
+    staged diff of each conflicted path before finishing the operation.
+  * Nothing checks that the operation is still in progress: `git stash pop`
+    leaves no state that says so, so no one check is right for all four. A
+    turn that ran `git merge --abort` (or a sibling) leaves no marker, nothing
+    unmerged and nothing staged, and is reported under the nothing-staged
+    ending, whose report names abort as one of its causes.
   * The marker sweep reads every tracked file, not only the paths that were in
     conflict, because a command's arguments cannot come from an earlier
     receipt. A repository that keeps conflict markers in a test fixture reports

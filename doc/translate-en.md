@@ -42,6 +42,9 @@ In Pi, the command tail supplies `file` and the multiline body supplies `text`:
 
 The normal input editor can request the other input. Leave it empty. The command
 tail is not a shell command, so a path containing spaces needs no shell quotation.
+Text typed on the command line after the workflow name is taken as `file`, never
+as `text`: a passage given there is refused at preparation, because the
+workflow accepts exactly one input. Put pasted text in the message body.
 The existing project trust and interactive approval requirements remain in force.
 
 For isolated native execution, use the paired agent-cat Pi extension and map this
@@ -231,10 +234,26 @@ has not been verified here; it is still not an OS sandbox.
 
 ## Artifacts
 
-The typed Pi result contains the final English translation followed by separate
-quality notes and an absolute artifact path. Default delivery excludes individual
-reviews, intermediate drafts, and back-translations, which remain inspectable in
-the native run artifacts.
+The run's typed result contains the final English translation followed by
+separate quality notes and an absolute artifact path. Default delivery excludes
+individual reviews, intermediate drafts, and back-translations, which remain
+inspectable in the native run artifacts.
+
+A Pi session does not display that result. When a local `/wf` run ends, the
+agent-cat Pi extension at the pinned revision adds one entry to the session,
+`agent-cat RUN_ID: succeeded translate-en`, with the bill and a `run store:`
+directory, and nothing more. Read the result from that directory:
+
+```sh
+jq -r '.result.value' RUN_STORE/runtime/result.json
+```
+
+Run stores are kept under the extension's state directory, `runs/` beneath
+`$AGENT_CAT_STATE_DIR`. The last line of the result is the bundle's path.
+
+`/wf` passes no `--scratch`, so the bundle of a Pi run is written beneath a
+fresh `wf-NUMBER` directory in the system temporary directory. The operating
+system clears that area in time: copy the three files out to keep them.
 
 The saved bundle contains:
 

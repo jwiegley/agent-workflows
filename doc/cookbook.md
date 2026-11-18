@@ -1698,12 +1698,14 @@ wf run productize --scripted --input-arg paths= --input-arg scope=
 
 Three rows, one invocation shape — which is what makes them one family. Each
 runs the host's own build driver as the receipt, then diagnoses, repairs and
-verifies, and all three price identically: choosing between them is choosing
+rebuilds — activation stays the owner's — and all three price identically: choosing between them is choosing
 which failure you are describing, and the price is not part of that choice.
 
 **Inputs, shared.** `subject` is what is wrong. `output` is the failing output,
 whose default carries the error the source file hard-codes. `host` is the
-machine, and it decides the build flags; empty is the unconstrained default.
+machine, and it decides which driver runs: `./build system` on Hera and Clio,
+`./build build` elsewhere and when empty, and no build at all for VPS, where
+the skill forbids a local one and the row reports what to run instead.
 
 ### `nix-rebuild`
 
@@ -1711,35 +1713,39 @@ machine, and it decides the build flags; empty is the unconstrained default.
 
 `branch · 2 to 9 over 8 paths`
 
-`skills/nixos/SKILL.md` and `commands/nix-rebuild.md` as a program: the
-host's own build driver run as the receipt, then diagnose, repair and
-verify with the same command. Here **the failure is the subject**, so an
-approving baseline means there is nothing to diagnose and the run says
-so.
+`skills/nixos/SKILL.md`'s failed-build case as a program — above all
+"`./build system` fails on Hera or Clio": the host's own driver run as
+the receipt, without activating anything, then diagnose from its first
+failing line and your log, repair, and rebuild with the same command.
+Here **the failure is the subject**, so an approving baseline means
+there is nothing to diagnose and the run says so.
 
 **Inputs.**
 
-* `subject` — what is wrong, in your own words. It is the subject of the
-  diagnosis and rides into every question, and empty is legal — the run is
-  then about whatever the build driver's own output says.
-* `output` — the failing output. `--input-file output=build.log` is the
-  natural spelling, because a build log is a file and its contents are what
-  the diagnosis reads. An empty one falls back to the error the source file
-  hard-codes, which is a default worth knowing about: it means a run given no
-  log is still diagnosing *something*.
-* `host` — the machine, which decides the build flags. Empty is the
-  unconstrained default. This is tier-1 — it changes an argv and a define,
-  never a question — so the numbers above hold either way.
+* `subject` — what you were doing when the build failed, in your own
+  words. It rides into the diagnosis, and empty is legal — the run is
+  then about whatever the driver's own output says.
+* `output` — the build log, where you have one. `--input-file
+  output=build.log` is the natural spelling, and it is worth giving:
+  the driver's verdict carries only its first nonblank line of error
+  output, and the skill says to diagnose from the first *real* error
+  in the log. Empty is legal, and the diagnosis then says it rests on
+  one line.
+* `host` — the machine, which decides the build driver before the program
+  exists. `hera` or `clio` is a nix-darwin checkout, built with
+  `./build system`; any name containing `vps` is the parked VPS, and the run
+  refuses there (below); anything else, empty included, is a managed NixOS
+  host, built with `./build build`. Both modes build without activating.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
-own and `--scratch "$PWD"`, because the repair edits the host's declarations
-in your configuration tree and the scratch directory is the only place an
-acting turn may write.
+own and `--scratch "$PWD"`, started in the directory the driver lives in,
+because the repair edits the host's declarations in your configuration tree
+and the scratch directory is the only place an acting turn may write.
 
 ```sh
 wf run nix-rebuild --engine acp --adapter claude --require-pinned --scratch "$PWD" \
-   --input-arg subject='vulcan will not switch after the Grafana bump' \
-   --input-file output=build.log --input-arg host=vulcan
+   --input-arg subject='./build system fails after the flake update' \
+   --input-file output=build.log --input-arg host=hera
 ```
 
 **Rehearsal.** All three inputs named empty, every question answered from the
@@ -1755,14 +1761,23 @@ wf run nix-rebuild --scripted --input-arg subject= --input-arg output= --input-a
   build driver approves, so the failure this run was about is not
   reproducible from here, and the report says that instead of
   manufacturing a cause.
-* The receipt is the host's own build driver, run as a command, and the
-  verification at the end is that same command again. So "it is fixed" is an
-  exit code rather than a claim, and a repair that did not take is reported as
-  not having taken.
+* **Nothing is activated.** Every build here is the driver's non-activating
+  mode, and the skill reserves a switch or any other activation for your
+  explicit approval. So the run ends at a build that passes or does not, and
+  what you activate, and when, stays yours.
+* **On VPS the run refuses before anything runs.** The skill forbids
+  evaluating or compiling the configuration locally there and prescribes a
+  route this program cannot author — `prep vps` from Hera, or on VPS only
+  the prebuilt route its runbook documents — so `host=vps` builds a
+  one-step program that reports exactly that. `wf plan nix-rebuild --input-arg
+  host=vps` shows it.
+* The gate's repair trips are text: they propose a correction and re-run the
+  driver against the tree the one repair turn edited. A trip that needs a
+  second edit ends the run still failing, with the proposal in the report.
 * All three rungs price the same. Choosing between them is choosing which
-  failure you are describing, and the price is not part of that choice — which
-  is also why there is no bare `nix` row: a family with no cheap rung has no
-  default.
+  failure you are describing, and the price is not part of that choice —
+  which is also why there is no bare `nix` row: a family with no cheap rung
+  has no default.
 
 <!-- wf:end nix-rebuild -->
 
@@ -1772,34 +1787,36 @@ wf run nix-rebuild --scripted --input-arg subject= --input-arg output= --input-a
 
 `branch · 2 to 9 over 8 paths`
 
-`commands/fix-alert.md` as a program: the alert routed by its own labels
-for *free* — the routing is ordinary Haskell over the label set, before
-the program exists — and then diagnosed whole rather than compressed
-into a summary somebody else has to expand again.
+`skills/nixos/SKILL.md`'s Alertmanager case as a program: the alert
+routed by its own labels for *free* — ordinary Haskell over the label
+set, before the program exists — then diagnosed from the alert rule and
+the service's logs, the cause repaired rather than the alert silenced,
+and the repair built. The skill's last step, confirming the alert
+clears, comes after an activation only you approve, and the run ends
+saying so.
 
 **Inputs.**
 
-* `subject` — what is wrong, in your own words. It is the subject of the
-  diagnosis and rides into every question, and empty is legal — the run is
-  then about whatever the build driver's own output says.
-* `output` — the failing output. `--input-file output=build.log` is the
-  natural spelling, because a build log is a file and its contents are what
-  the diagnosis reads. An empty one falls back to the error the source file
-  hard-codes, which is a default worth knowing about: it means a run given no
-  log is still diagnosing *something*.
-* `host` — the machine, which decides the build flags. Empty is the
-  unconstrained default. This is tier-1 — it changes an argv and a define,
-  never a question — so the numbers above hold either way.
+* `subject` — the alert, as Alertmanager sent it. Its `severity` label
+  routes the run before anything is asked, and its other labels are
+  where the diagnosis starts looking for the host and the service.
+* `output` — anything you want to add to the alert: what you have already
+  seen, what changed recently. Empty is legal.
+* `host` — the machine, which decides the build driver before the program
+  exists. `hera` or `clio` is a nix-darwin checkout, built with
+  `./build system`; any name containing `vps` is the parked VPS, and the run
+  refuses there (below); anything else, empty included, is a managed NixOS
+  host, built with `./build build`. Both modes build without activating.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
-own and `--scratch "$PWD"`, because the repair edits the host's declarations
-in your configuration tree and the scratch directory is the only place an
-acting turn may write.
+own and `--scratch "$PWD"`, started in the directory the driver lives in,
+because the repair edits the host's declarations in your configuration tree
+and the scratch directory is the only place an acting turn may write.
 
 ```sh
 wf run nix-alert --engine acp --adapter claude --require-pinned --scratch "$PWD" \
-   --input-arg subject='PostgresBackupStale has been firing since Tuesday' \
-   --input-file output=build.log --input-arg host=vulcan
+   --input-file subject=alert.txt \
+   --input-arg output= --input-arg host=vulcan
 ```
 
 **Rehearsal.** All three inputs named empty, every question answered from the
@@ -1815,14 +1832,27 @@ wf run nix-alert --scripted --input-arg subject= --input-arg output= --input-arg
   alert whose labels name the wrong subsystem is routed wrongly for
   free — which is cheaper to notice than to argue with, and
   `wf plan nix-alert` prints where it went.
-* The receipt is the host's own build driver, run as a command, and the
-  verification at the end is that same command again. So "it is fixed" is an
-  exit code rather than a claim, and a repair that did not take is reported as
-  not having taken.
+* The alert rule and the service's logs are read by the diagnosis, not
+  collected by the run: which service an alert names is a reading of
+  its labels, and an argv may never be built from an answer. The
+  report says which of the two the diagnosis actually saw.
+* **Nothing is activated.** Every build here is the driver's non-activating
+  mode, and the skill reserves a switch or any other activation for your
+  explicit approval. So the run ends at a build that passes or does not, and
+  what you activate, and when, stays yours.
+* **On VPS the run refuses before anything runs.** The skill forbids
+  evaluating or compiling the configuration locally there and prescribes a
+  route this program cannot author — `prep vps` from Hera, or on VPS only
+  the prebuilt route its runbook documents — so `host=vps` builds a
+  one-step program that reports exactly that. `wf plan nix-alert --input-arg
+  host=vps` shows it.
+* The gate's repair trips are text: they propose a correction and re-run the
+  driver against the tree the one repair turn edited. A trip that needs a
+  second edit ends the run still failing, with the proposal in the report.
 * All three rungs price the same. Choosing between them is choosing which
-  failure you are describing, and the price is not part of that choice — which
-  is also why there is no bare `nix` row: a family with no cheap rung has no
-  default.
+  failure you are describing, and the price is not part of that choice —
+  which is also why there is no bare `nix` row: a family with no cheap rung
+  has no default.
 
 <!-- wf:end nix-alert -->
 
@@ -1832,34 +1862,36 @@ wf run nix-alert --scripted --input-arg subject= --input-arg output= --input-arg
 
 `branch · 2 to 9 over 8 paths`
 
-`commands/fix-integration.md` as a program: the failing integration
-output as the input, diagnosed against the host's declarations, repaired
-and re-verified. The one of the three whose subject arrives as *bytes*
-rather than as a symptom described in a sentence.
+`skills/nixos/SKILL.md`'s Home Assistant case as a program: you name the
+integration whose config flow fails to load, the diagnosis checks that
+the host's Home Assistant build includes it and its Python
+requirements, and the NixOS configuration is repaired and built. The
+skill's last step, confirming the config flow loads, comes after an
+activation only you approve, and the run ends saying so.
 
 **Inputs.**
 
-* `subject` — what is wrong, in your own words. It is the subject of the
-  diagnosis and rides into every question, and empty is legal — the run is
-  then about whatever the build driver's own output says.
-* `output` — the failing output. `--input-file output=build.log` is the
-  natural spelling, because a build log is a file and its contents are what
-  the diagnosis reads. An empty one falls back to the error the source file
-  hard-codes, which is a default worth knowing about: it means a run given no
-  log is still diagnosing *something*.
-* `host` — the machine, which decides the build flags. Empty is the
-  unconstrained default. This is tier-1 — it changes an argv and a define,
-  never a question — so the numbers above hold either way.
+* `subject` — the integration's name, as the skill has you give it. It is
+  the subject of the build check and of the research.
+* `output` — what the integration shows when its config flow fails. An
+  empty one falls back to the error the skill gives as its example,
+  which is a default worth knowing about: a run given no output is
+  still diagnosing *something*.
+* `host` — the machine, which decides the build driver before the program
+  exists. `hera` or `clio` is a nix-darwin checkout, built with
+  `./build system`; any name containing `vps` is the parked VPS, and the run
+  refuses there (below); anything else, empty included, is a managed NixOS
+  host, built with `./build build`. Both modes build without activating.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
-own and `--scratch "$PWD"`, because the repair edits the host's declarations
-in your configuration tree and the scratch directory is the only place an
-acting turn may write.
+own and `--scratch "$PWD"`, started in the directory the driver lives in,
+because the repair edits the host's declarations in your configuration tree
+and the scratch directory is the only place an acting turn may write.
 
 ```sh
 wf run nix-integration --engine acp --adapter claude --require-pinned --scratch "$PWD" \
-   --input-arg subject='the Home Assistant bridge drops its websocket at start-up' \
-   --input-file output=build.log --input-arg host=vulcan
+   --input-arg subject=roborock \
+   --input-file output=flow-error.txt --input-arg host=vulcan
 ```
 
 **Rehearsal.** All three inputs named empty, every question answered from the
@@ -1871,18 +1903,26 @@ wf run nix-integration --scripted --input-arg subject= --input-arg output= --inp
 
 **Caveats.**
 
-* An empty `output=` is not an empty diagnosis: the source file's
-  hard-coded error stands in, and the run diagnoses *that*. Give the
-  flag, or read the plan to see what you would otherwise be asking
-  about.
-* The receipt is the host's own build driver, run as a command, and the
-  verification at the end is that same command again. So "it is fixed" is an
-  exit code rather than a claim, and a repair that did not take is reported as
-  not having taken.
+* An empty `output=` is not an empty diagnosis: the skill's example
+  error stands in, and the run diagnoses *that*. Give the flag, or
+  read the plan to see what you would otherwise be asking about.
+* **Nothing is activated.** Every build here is the driver's non-activating
+  mode, and the skill reserves a switch or any other activation for your
+  explicit approval. So the run ends at a build that passes or does not, and
+  what you activate, and when, stays yours.
+* **On VPS the run refuses before anything runs.** The skill forbids
+  evaluating or compiling the configuration locally there and prescribes a
+  route this program cannot author — `prep vps` from Hera, or on VPS only
+  the prebuilt route its runbook documents — so `host=vps` builds a
+  one-step program that reports exactly that. `wf plan nix-integration --input-arg
+  host=vps` shows it.
+* The gate's repair trips are text: they propose a correction and re-run the
+  driver against the tree the one repair turn edited. A trip that needs a
+  second edit ends the run still failing, with the proposal in the report.
 * All three rungs price the same. Choosing between them is choosing which
-  failure you are describing, and the price is not part of that choice — which
-  is also why there is no bare `nix` row: a family with no cheap rung has no
-  default.
+  failure you are describing, and the price is not part of that choice —
+  which is also why there is no bare `nix` row: a family with no cheap rung
+  has no default.
 
 <!-- wf:end nix-integration -->
 
@@ -1899,12 +1939,14 @@ Both want a watched pane, for two different reasons, and each section says which
 
 <!-- wf:begin service-install -->
 
-`branch · 2 to 23 over 4 paths`
+`branch · 2 to 24 over 5 paths`
 
-`commands/install-service.md` as a program: nine obligations as nine
-calls behind a consent file **the run cannot create**, and then two
-health receipts. The consent gate is a person's decision expressed as a
-file on disk, so a run that reaches it without one ends at your desk.
+`skills/install-service/SKILL.md` as a program: nine obligations as
+nine calls behind a consent file **the run cannot create**, each secret
+and the certificate asked of you at the step that needs it, and then —
+once you say the approved activation has landed — two health receipts.
+The consent file is your go-ahead expressed as a file on disk, so a run
+that reaches it without one ends at your desk.
 
 **Inputs.**
 
@@ -1915,11 +1957,16 @@ file on disk, so a run that reaches it without one ends at your desk.
 * `domain` — the virtual host, which names the health URL the run checks
   afterwards. Empty is legal and leaves the health check pointed at nothing
   useful, which the plan prints.
-* `host` — the machine the declarations belong to.
+* `host` — the machine the declarations belong to. This row never
+  builds, so every host runs the same program; what the host decides,
+  before the program exists, is how your question at item 10 tells
+  you to build and activate — on VPS, the skill's `prep vps` route
+  from Hera rather than any local build.
 
-**Transport.** A watched pane. Its consent gate is a *person's*, and an unwatched run
-reaches nobody: `--scripted` answers a flag and an adapter of the run's
-own has no one to ask. Give it the pane you are sitting in front of.
+**Transport.** A watched pane. Its consent gate is a *person's*, and so is
+the question at item 10, and an unwatched run reaches nobody:
+`--scripted` answers a flag and an adapter of the run's own has no one
+to ask. Give it the pane you are sitting in front of.
 The pane id is an `agent-deck` session id; `agent-deck list` prints them.
 
 ```sh
@@ -1941,12 +1988,16 @@ wf run service-install --scripted --input-arg service= --input-arg domain= --inp
   machine, and stops. That is not a failure — it is the gate working,
   and the fix is to put the file there deliberately rather than to
   re-run with a flag.
+* The run does not build or activate. After the nine obligations it
+  asks whether your approved activation has landed: answer no and it
+  ends with the edits in place and the remaining steps named; answer
+  yes and it tests the service.
 * The two health receipts are commands, so "it came up" is an exit code.
   A unit that installed and did not start is reported as such.
 * Both rows edit a host's declarations, which is to say they edit *your
-  configuration repository* and not the running machine directly. What
-  switches the machine is still yours to run, which is the boundary this pair
-  keeps on purpose.
+  configuration repository* and not the running machine directly. Nothing
+  here switches or activates the machine: the nixos skill reserves that for
+  your explicit approval, and the activation stays yours to run.
 
 <!-- wf:end service-install -->
 
@@ -1956,11 +2007,13 @@ wf run service-install --scripted --input-arg service= --input-arg domain= --inp
 
 `branch · 15 to 19 over 6 paths`
 
-`commands/remove-service.md` as a program: twelve read-only discovery
-questions — what the unit is, what it owns, what points at it — and then
-exactly one act, which **writes a removal script rather than running
-one**. The asymmetry with installing is deliberate: taking a service
-away is where a wrong answer costs the most.
+`skills/remove-service/SKILL.md` as a program: twelve read-only
+discovery questions — what the unit is, what it owns, what points at
+it — and then exactly one act, which **writes a removal script rather
+than running one**, and a build to show the configuration still holds
+together without the service. The asymmetry with installing is
+deliberate: taking a service away is where a wrong answer costs the
+most.
 
 **Inputs.**
 
@@ -1971,7 +2024,11 @@ away is where a wrong answer costs the most.
 * `domain` — the virtual host, which names the health URL the run checks
   afterwards. Empty is legal and leaves the health check pointed at nothing
   useful, which the plan prints.
-* `host` — the machine the declarations belong to.
+* `host` — the machine the declarations belong to, read before the
+  program exists. Any name containing `vps` makes the run refuse
+  before anything runs: its last step is a local build, which the
+  nixos skill forbids on VPS. `wf plan service-remove --input-arg
+  host=vps` prints that one-step program.
 
 **Transport.** A watched pane, for a different reason: there is no person gate here.
 It edits the host's declarations and writes a script you will want to
@@ -2002,10 +2059,13 @@ wf run service-remove --scripted --input-arg service= --input-arg domain= --inpu
   fewer are asked. Discovery is not conditional here, because a removal
   script built from partial discovery is the failure this row exists to
   avoid.
+* The gate's repair trips are text: they propose a correction and re-run
+  the build against the tree the one acting turn edited. A failure that
+  needs a second edit ends the run with the proposal in the report.
 * Both rows edit a host's declarations, which is to say they edit *your
-  configuration repository* and not the running machine directly. What
-  switches the machine is still yours to run, which is the boundary this pair
-  keeps on purpose.
+  configuration repository* and not the running machine directly. Nothing
+  here switches or activates the machine: the nixos skill reserves that for
+  your explicit approval, and the activation stays yours to run.
 
 <!-- wf:end service-remove -->
 
@@ -2392,21 +2452,23 @@ wf run translate-es --scripted --input-arg text=
 `branch · 15 to 17 over 4 paths`
 
 `skills/node-red/SKILL.md` as a program, and **the one row in the table whose
-world is one machine's**: the three-signature admin boundary as argv, six
-house-style seats over one fetched tab, one staged edit, and a put that
-happens only through a validator. Two of its endings put nothing, and each is
-more useful than a failed put — an envelope that does not validate names its
-own defect.
+world is one machine's**: three of the admin helper's five signatures as argv
+(`flows get`, `flow get`, `flow put`; the two `subflow` verbs are not used, so
+it cannot edit a subflow), six house-style seats over one fetched tab, one
+staged edit, and a single put that happens only through a validator. Two of
+its endings put nothing, and each is more useful than a failed put — an
+envelope that does not validate names its own defect.
 
 **Inputs.**
 
 * `request` — what the session is for: `the Office lights fire twice at dusk`.
   It is the subject every seat reads.
 * `flow` — the tab's flow id. It is **validated in Haskell** against the
-  skill's own identifier shape before the program exists, so a malformed one
-  becomes a name nothing has: the plan prints
-  `node-red-admin flow get <no valid flow id given>` and a rehearsal never
-  reaches a command.
+  skill's own `FLOW_ID` rule before the program exists — at most 65
+  characters, one or more dot-separated segments of ASCII letters, digits,
+  `_` and `-` — so a malformed one becomes a name nothing has: the plan
+  prints `node-red-admin flow get <no valid flow id given>` and a rehearsal
+  never reaches a command.
 * `node` — the node whose history is being explained, validated the same way
   and with the same consequence.
 * `scripts` — where the skill's Python lives, as argv. What a tilde becomes depends on your shell:
@@ -2442,6 +2504,15 @@ wf run nodered --scripted --input-arg request= --input-arg flow= --input-arg nod
 * **It changes a running automation host.** The put is guarded by a validator
   and by a refetch that confirms what landed, but what lands is live: a flow
   that fires the lights fires them.
+* **Once the put has run, do not run this row again for that change.** The
+  skill's rule is never to rerun a workflow whose `flow put` has already run.
+  A `flows get` or `flow get` that timed out may be run again on its own:
+  before the put, that means running the row again; after it — the
+  confirming refetch — it means one `node-red-admin flow get` by hand. A put
+  the helper refused, a stale digest included, ends the run with the helper's
+  own diagnostic: report it as a blocker rather than retrying.
+* The edited envelope is staged under `/tmp/nodered-<flow id>/`, in a private
+  directory the run does not remove; the report names it for you to remove.
 * One of the four endings is "the node had never fired in the last day", and
   this host's own debugging rule reads that as an upstream problem — so the
   report says the change may not be the fix rather than claiming a repair.

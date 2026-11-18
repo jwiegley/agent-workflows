@@ -10,14 +10,14 @@
 -- +===========================================+===============================================================+
 -- | @skills\/node-red\/SKILL.md@              | @nodered@ — the whole file, as one program                     |
 -- +-------------------------------------------+---------------------------------------------------------------+
--- | its @## Supported admin boundary@ (three  | 'nodeRedFlowsGet', 'nodeRedFlowGet', 'nodeRedFlowPut' — the    |
--- | signatures, \"callers cannot supply a     | __only three__ argv in this module that touch the runtime,      |
--- | method, path, URL, or transport option\") | and there is no fourth to supply                               |
+-- | its @## Supported admin boundary@ (five   | 'nodeRedFlowsGet', 'nodeRedFlowGet', 'nodeRedFlowPut' — three   |
+-- | signatures, \"callers cannot supply a     | of the five, the only argv in this module that touch the       |
+-- | method, path, URL, or transport option\") | runtime; the two @subflow@ verbs are not used                  |
 -- +-------------------------------------------+---------------------------------------------------------------+
--- | its @FLOW_ID@ regex                       | 'validFlowId' — ordinary Haskell over the invocation, so a     |
--- |                                           | malformed id never reaches the helper                          |
+-- | its @FLOW_ID@ rule (65 characters, the    | 'validFlowId' — ordinary Haskell over the invocation, so a     |
+-- | dotted-segment regex)                     | malformed id never reaches the helper                          |
 -- +-------------------------------------------+---------------------------------------------------------------+
--- | its @## House style@ (five subsections)   | 'houseRoster' — six lenses over one fetched tab                |
+-- | its @## House style@ (six subsections)    | 'houseRoster' — six lenses over one fetched tab                |
 -- | and @## Top pitfalls@ (fourteen)          |                                                                |
 -- +-------------------------------------------+---------------------------------------------------------------+
 -- | its @## Debugging workflow@ (two SQL      | 'eventLog' — one @psql@ receipt, and                            |
@@ -35,7 +35,7 @@
 -- | its @### Subflow status output@ snippet   | the @naming@ lens's brief, where the snippet belongs: it is a  |
 -- |                                           | pattern to match, not a command to run                         |
 -- +-------------------------------------------+---------------------------------------------------------------+
--- | the six @references\/*.md@ (1,756 lines)  | @'Agentic.Workflow.input' \"references\"@ — an @--input-file@,   |
+-- | the six @references\/*.md@               | @'Agentic.Workflow.input' \"references\"@ — an @--input-file@,   |
 -- |                                           | not prompt bulk                                                |
 -- +-------------------------------------------+---------------------------------------------------------------+
 --
@@ -49,18 +49,22 @@
 --      \"supported admin boundary\" rides on the question and the argv rather
 --      than in prompt text. \"Callers cannot supply a method, path, URL, or
 --      transport option\" is not a rule any question in this program is trusted
---      with — there are three @node-red-admin@ argv in this module and no fourth,
---      no @curl@, no HTTP library, no flow-file path and no credential read. A
---      caller cannot supply a transport option because there is nowhere to put
---      one, and @wf plan nodered --raw@ is the evidence.
+--      with — there are three @node-red-admin@ argv in this module, each one of
+--      the skill's five signatures verbatim, and no @curl@, no HTTP library, no
+--      flow-file path and no credential read. A caller cannot supply a
+--      transport option because there is nowhere to put one, and
+--      @wf plan nodered --raw@ is the evidence. The other two signatures,
+--      @subflow get@ and @subflow put@, are not in the program: this row edits
+--      one tab, and it cannot edit a subflow.
 --
---   2. __The @FLOW_ID@ regex is checked before the program exists.__ The skill
---      states it — @[0-9a-f]{1,32}(?:\\.[0-9a-f]{1,32})?@ — and then relies on
---      the helper to enforce it, which means a typo costs a round trip and an
---      exit-2. 'validFlowId' is tier 1: a malformed id is replaced by a name
---      nothing has, so @wf plan --raw@ prints the omission and a @--scripted@
---      run never reaches a command at all. That is
---      @'Workflows.CommentAudit'@'s @extractor=@ arrangement at an identifier.
+--   2. __The @FLOW_ID@ rule is checked before the program exists.__ The skill
+--      states it — at most 65 characters, entirely matching
+--      @[A-Za-z0-9_\\-]+(?:\\.[A-Za-z0-9_\\-]+)*\\Z@ — and its helper
+--      enforces it, which means a typo costs a round trip and an exit-2.
+--      'validFlowId' is tier 1: a malformed id is replaced by a name nothing
+--      has, so @wf plan --raw@ prints the omission and a @--scripted@ run never
+--      reaches a command at all. That is @'Workflows.CommentAudit'@'s
+--      @extractor=@ arrangement at an identifier.
 --
 --   3. __\"Zero rows -\> upstream issue\" becomes a branch, for zero questions.__
 --      The debugging workflow's whole method is: query @msg_events@ for the
@@ -88,13 +92,17 @@
 --      different wires — @commands\/heavy-review.md@'s frozen-snapshot argument
 --      arriving at a flow file.
 --
---   6. __The put is the one node with write authority, and it is an @act@.__
---      @Agentic.Acp.permissionByCode@ grants write authority to an
---      @'Agentic.Workflow.act'@ at @receipt@ and to nothing else, and the
---      envelope goes to the helper's __standard input__, which is exactly the
---      interface @flow put FLOW_ID \< flow.json@ asks for. Every other question
---      in the program is a @text@, a @flag@ or a @verdict@, none of which can
---      write anything whatever they are told.
+--   6. __The put is the one node with write authority, and it is an @act@ —
+--      run once, never retried.__ @Agentic.Acp.permissionByCode@ grants write
+--      authority to an @'Agentic.Workflow.act'@ at @receipt@ and to nothing
+--      else, and the envelope goes to the helper's __standard input__, which is
+--      exactly the interface @flow put FLOW_ID \< flow.json@ asks for — so the
+--      put's words are the envelope and nothing else. Every other question in
+--      the program is a @text@, a @flag@ or a @verdict@, none of which can write
+--      anything whatever they are told. The skill's \"never rerun a workflow
+--      whose @flow put@ has already run\" is the program's shape: the put
+--      stands in no loop and on no retried path, and every ending after it says
+--      the row must not be run again for this change.
 --
 -- == Three honest notes
 --
@@ -181,8 +189,10 @@ import Prelude
 -- labelled block, because they are one host's administration surface: the move
 -- is one cut and one paste, and the exception is visible rather than scattered.
 --
--- __This block is the admin boundary.__ Three @node-red-admin@ invocations, one
--- @psql@ read, one @jq@ read, and two of the skill's own Python scripts. There is
+-- __This block is the admin boundary.__ Three @node-red-admin@ invocations —
+-- three of the five signatures the skill calls \"the complete caller
+-- interface\"; the two @subflow@ verbs are not used — one @psql@ read, one @jq@
+-- read, and two of the skill's own Python scripts. There is
 -- no @curl@, no HTTP client, no @systemctl restart@, no @npm@, no Palette
 -- command, no @~\/.node-red@ path and no read of any credential — so six of the
 -- skill's prohibitions are not rules this program obeys, they are commands it
@@ -217,7 +227,10 @@ nodeRedFlowGet fid = tool "nodered-flow" `running` ("node-red-admin", ["flow", "
 -- /Source:/ the third signature, @node-red-admin flow put FLOW_ID \< flow.json@.
 -- The redirection is the shell's; here the envelope is the question's words, and
 -- "Agentic.Shell" writes those to the child's standard input — which is the same
--- interface with the shell removed.
+-- interface with the shell removed. __So the question's words must be the
+-- envelope and nothing else__: the helper reads \"that exact two-key envelope
+-- from standard input\", and a sentence of instructions above it would be a
+-- document it refuses with exit 2.
 --
 -- __The only node in this program with write authority__, and it is an
 -- @'Agentic.Workflow.act'@ because that is the only kind of statement
@@ -299,8 +312,9 @@ freshNodeIds dir = tool "nodered-uuids" `running` ("python3", [scriptIn dir "gen
 -- Asked at @'Agentic.Workflow.Verdict'@, which is the one kind of ask that
 -- survives a nonzero exit: a malformed envelope objects with the validator's own
 -- first failing line, and a missing script is a __gap__ — it did not fail, it did
--- not run — which the skill's own rule covers: \"a helper failure is a blocker to
--- report, not permission to fall back to a lower-level interface.\"
+-- not run. Either way nothing is put, which is the skill's own rule held at the
+-- validator: \"a helper failure is never permission to fall back to a
+-- lower-level interface … Report any other failure … as a blocker.\"
 validateFlow :: Text -> Text -> Party 'IsTool
 validateFlow dir path =
   tool "nodered-validate" `running` ("python3", [scriptIn dir "validate_flow.py", path])
@@ -309,23 +323,32 @@ validateFlow dir path =
 -- The tier-1 readings of an invocation
 -- ---------------------------------------------------------------------------
 
--- | The skill's own @FLOW_ID@ shape:
--- @[0-9a-f]{1,32}(?:\\.[0-9a-f]{1,32})?@, whole.
+-- | The skill's own @FLOW_ID@ rule, whole.
+--
+-- /Source:/ @skills\/node-red\/SKILL.md@ and @references\/api_reference.md@:
+-- \"@FLOW_ID@ must be at most 65 characters long and entirely match
+-- @[A-Za-z0-9_\\-]+(?:\\.[A-Za-z0-9_\\-]+)*\\Z@: one or more dot-separated
+-- segments, each of one or more ASCII letters, digits, underscores, or hyphens.
+-- No segment is empty, so there is no leading, trailing, or doubled dot.\" —
+-- and @scripts\/validate_flow.py@'s @MAX_FLOW_ID_CHARS = 65@ and @FLOW_ID_RE@,
+-- which are the same rule as code.
 --
 -- __Tier 1__ ("Workflows.Deciders"): ordinary Haskell over the invocation, zero
--- questions and zero paths. Lowercase hex only, because that is what the regex
--- says; one optional dotted part, because a subflow instance id has one; and both
--- parts non-empty and at most thirty-two characters.
+-- questions and zero paths. ASCII only, because the class is spelled in ASCII
+-- ranges; the length bound is on the whole id, dots included, as the
+-- validator's @len(flow_id) > MAX_FLOW_ID_CHARS@ is.
 validFlowId :: Text -> Bool
-validFlowId t = case T.splitOn "." t of
-  [a] -> hexRun a
-  [a, b] -> hexRun a && hexRun b
-  _ -> False
+validFlowId t =
+  T.length t <= 65
+    && all segment (T.splitOn "." t)
   where
-    hexRun s =
-      not (T.null s)
-        && T.length s <= 32
-        && T.all (\c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) s
+    segment s = not (T.null s) && T.all idChar s
+    idChar c =
+      (c >= 'A' && c <= 'Z')
+        || (c >= 'a' && c <= 'z')
+        || (c >= '0' && c <= '9')
+        || c == '_'
+        || c == '-'
 
 -- | The @flow@ input, validated.
 --
@@ -343,11 +366,13 @@ flowIdOf raw
 
 -- | The @node@ input, validated the same way.
 --
--- A Node-RED node id has the same shape as a flow id — the skill's own
--- @generate_uuid.py@ produces \"16-char hex UUIDs\" — so the same predicate
--- decides it, and an unvalidated id never reaches the SQL. That is not a
--- convenience: the id is interpolated into a query, and a value that cannot be
--- anything but lowercase hex and one dot cannot be anything else either.
+-- A node id is whatever Node-RED assigned — the skill's own @generate_uuid.py@
+-- makes \"16-char hex UUIDs\", but an imported or older node need not be hex —
+-- so the predicate is the helper's identifier rule rather than a narrower one
+-- that would refuse real ids. It is applied because the id is interpolated into
+-- a SQL string literal, and the safety argument is the character class: letters,
+-- digits, @_@, @-@ and @.@ cannot close a quote, start a statement or open a
+-- comment inside one. An unvalidated id never reaches the query.
 nodeIdOf :: Text -> Text
 nodeIdOf raw
   | validFlowId trimmed = trimmed
@@ -371,6 +396,11 @@ scriptIn dir name
 -- directory with a cleanup trap for every returned document and
 -- acknowledgement\". The path is derived from the flow id so two concurrent
 -- sessions cannot stage over each other.
+--
+-- __The cleanup is the operator's, and the report says so.__ A trap is shell,
+-- and this tree has no @rm@: nothing in the program removes the directory, so
+-- the staging brief does not promise that anything will, and the report names
+-- the path for him to remove.
 stagedAt :: Text -> Text
 stagedAt fid = "/tmp/nodered-" <> fid <> "/flow.json"
 
@@ -412,7 +442,7 @@ hostFacts =
 
 -- | The six lenses the skill's house style and pitfalls become.
 --
--- /Source:/ @## House style@'s five subsections, @## Top pitfalls@'s fourteen
+-- /Source:/ @## House style@'s six subsections, @## Top pitfalls@'s fourteen
 -- items and @## Plugin field guide@, distributed to the seat that owns each. The
 -- distribution is the transplant: in the corpus a flow author holds all
 -- twenty-odd facts at once, and here each is told to the one reader whose
@@ -718,9 +748,10 @@ stageBrief :: Text -> Text
 stageBrief path =
   [wft|
   Stage the envelope below at `{path}`, in a directory created with mode 0700,
-  and nowhere else. This is the working copy the validator reads and the put
-  sends; it holds an authorized but sensitive document, which is why the
-  directory is private and why it is removed when this work is finished.
+  and nowhere else. This is the working copy the validator reads; it holds an
+  authorized but sensitive document, which is why the directory is private.
+  Nothing in this run removes it afterwards -- the report names it for the
+  owner to remove -- so write nothing else there.
 
   Write the envelope verbatim. Do not reformat it, do not pretty-print it, and
   do not add a trailing comment: the bytes you write are the bytes that are
@@ -779,22 +810,9 @@ validateBrief =
   integrity before anything is sent. A pass means the document is
   structurally what a put requires; a failure carries the validator's own first
   failing line; and a missing script is neither -- it did not fail, it did not
-  run, and a helper failure is a blocker to report rather than permission to
-  fall back to a lower-level interface.|]
-
--- | What the put is told.
-putBrief :: Text
-putBrief =
-  [wft|
-  Put this envelope back to the selected tab. Success is exactly
-  `{{"ok":true,"id":"<the flow id>"}` on one line.
-
-  The envelope goes on standard input, unchanged. If the helper refuses -- a
-  stale digest, an id mismatch, a shape it will not accept -- that refusal is
-  the answer, and it is reported rather than worked around: there is no other
-  interface to reach for.
-
-  Then reply DONE.|]
+  run. In either of the last two cases nothing is put: a failure is never
+  permission to fall back to a lower-level interface, and it is reported as a
+  blocker.|]
 
 -- | What the verifying refetch is introduced as.
 verifyBrief :: Text
@@ -809,6 +827,32 @@ verifyBrief =
 -- The provenance lines
 -- ---------------------------------------------------------------------------
 
+-- | Where the staged copy is, said on every ending.
+--
+-- __Tier 1__ over the flow id. See 'stagedAt' for why the report, rather than
+-- the run, is where its removal is arranged.
+stagedCopyNote :: Text -> Text
+stagedCopyNote path =
+  [wft|
+  The edited envelope was staged at `{path}`, in a private directory this run
+  does not remove. Name that path in the report, so the owner can remove it.|]
+
+-- | What every ending after the put says about running the row again.
+--
+-- /Source:/ @skills\/node-red\/SKILL.md@ and @references\/api_reference.md@: \"a
+-- @flows get@ or @flow get@ that timed out may be run again on its own; never
+-- rerun a workflow whose @flow put@ has already run.\" The first half is a
+-- retry of one read, and a timed-out read here is a transport gap that ends the
+-- run before an arm is taken — the runner's to retry, not the program's. The
+-- second half is this sentence, said on both arms that put.
+afterPutRule :: Text
+afterPutRule =
+  [wft|
+  The put has run, so this row must not be run again for this change: the
+  skill's rule is never to rerun a workflow whose `flow put` has already run.
+  If anything after the put needs repeating, it is one `node-red-admin flow get`
+  of this tab, run on its own.|]
+
 -- | The arm where the change was put, and the node had fired in the window.
 putActiveNote :: Text
 putActiveNote =
@@ -819,7 +863,9 @@ putActiveNote =
   the node in question HAS rows in the last twenty-four hours, so the wiring
   question was answered against messages that actually passed through it rather
   than against a reading of the flow. Report what changed, field by field, and
-  name the hop in the log where the old behaviour is visible.|]
+  name the hop in the log where the old behaviour is visible. {afterPut}|]
+  where
+    afterPut = afterPutRule
 
 -- | The arm where the change was put, and the node had never fired.
 putSilentNote :: Text
@@ -833,7 +879,9 @@ putSilentNote =
   made AND report that it may well not be the fix: name what feeds this node,
   and say that the next thing to look at is whether the upstream trigger fires
   at all. A node edited because it did the wrong thing, when it never did
-  anything, is a change that will look like it failed.|]
+  anything, is a change that will look like it failed. {afterPut}|]
+  where
+    afterPut = afterPutRule
 
 -- | The arm where the validator objected.
 invalidNote :: Text
@@ -854,12 +902,13 @@ noValidatorNote =
   [wft|
   Outcome: NOT PUT -- THE VALIDATOR DID NOT RUN. The validation script was
   missing, or it outran its clock: it did not fail, it did not run. This host's
-  rule for that case is explicit -- a helper failure is a blocker to report, not
-  permission to fall back to a lower-level interface -- so nothing was sent and
+  rule for a failure is explicit -- it is never permission to fall back to a
+  lower-level interface, and it is reported as a blocker -- so nothing was sent and
   no other route was tried. Report which script was invoked and with what argv,
   and say that this is a fact about the run's tooling and not about the flow.
-  The edit and the six review blocks are below and are unaffected; a second run
-  with the scripts directory named correctly will put the same envelope.|]
+  The edit and the six review blocks are below and are unaffected. No put ran,
+  so the row may be run again with the scripts directory named correctly --
+  it will fetch the tab afresh and review it again.|]
 
 -- ---------------------------------------------------------------------------
 -- The function
@@ -886,7 +935,10 @@ noderedReportBrief =
   - what the event log said, and what follows from it;
   - any entity id used or proposed that is NOT in the registry receipt, named as
     unverified;
-  - what to look at in the editor to confirm the change, by tab and band.
+  - what to look at in the editor to confirm the change, by tab and band;
+  - the staged copy's path, for the owner to remove, and -- where the
+    provenance says the put ran -- that this row is not to be run again for
+    this change.
 
   Two things you must not write. Do not reproduce the flow document: it is
   authorized but sensitive output, it may contain private configuration, and the
@@ -965,14 +1017,17 @@ noderedProgram =
   taking (input "request" :> input "flow" :> input "node" :> input "scripts" :> input "references" :> noInputs)
     \request flowArg nodeArg scriptsArg references ->
       -- Tier 1, five times: the flow id and the node id against the skill's own
-      -- regex, the two script paths, and the staging path derived from the flow
-      -- id. All five are in the printed argv, and `wf plan --raw` shows them
-      -- before a command runs.
+      -- identifier rule, the two script paths, and the staging path derived
+      -- from the flow id. All five are in the printed argv, and `wf plan --raw`
+      -- shows them before a command runs.
       let fid = flowIdOf flowArg
           nid = nodeIdOf nodeArg
           staged = stagedAt fid
           staging = stageBrief staged
           closing = houseClosing request
+          -- Every ending is reached after the staging act, so every
+          -- provenance line names the copy nobody removes.
+          withCopy note = note <> "\n\n" <> stagedCopyNote staged
        in defining noderedTable W.do
             -- The four receipts, in one fold. None of them is a judgment and none
             -- of them is a write.
@@ -1023,29 +1078,28 @@ noderedProgram =
               -- Approved: the staged bytes are a well-formed envelope. Put, then
               -- refetch, which is the last step of this host's own procedure.
               ( W.do
-                  act (nodeRedFlowPut fid) [wf|
-                      {putting}
-
-                      {edited}|]
+                  -- The words ARE the helper's standard input, so they are the
+                  -- envelope alone: no brief above it, nothing after it.
+                  act (nodeRedFlowPut fid) [wf|{edited}|]
 
                   confirmed <- ask (nodeRedFlowGet fid) [wf|{verifying}|]
 
                   if silent
                     then W.do
-                      call_ noderedReportFn (arg putSilentNote :> arg confirmed :> arg validated :> noArgs)
+                      call_ noderedReportFn (arg (withCopy putSilentNote) :> arg confirmed :> arg validated :> noArgs)
                       stop
                     else W.do
-                      call_ noderedReportFn (arg putActiveNote :> arg confirmed :> arg validated :> noArgs)
+                      call_ noderedReportFn (arg (withCopy putActiveNote) :> arg confirmed :> arg validated :> noArgs)
                       stop
               )
               -- Objected: the validator's own failing line, and nothing sent.
               ( W.do
-                  call_ noderedReportFn (arg invalidNote :> arg edited :> arg validated :> noArgs)
+                  call_ noderedReportFn (arg (withCopy invalidNote) :> arg edited :> arg validated :> noArgs)
                   stop
               )
               -- A gap: the script did not run. Not a failure of the flow.
               ( W.do
-                  call_ noderedReportFn (arg noValidatorNote :> arg edited :> arg validated :> noArgs)
+                  call_ noderedReportFn (arg (withCopy noValidatorNote) :> arg edited :> arg validated :> noArgs)
                   stop
               )
   where
@@ -1057,7 +1111,6 @@ noderedProgram =
     editing = editBrief
     facts = hostFacts
     validating = validateBrief
-    putting = putBrief
     verifying = verifyBrief
 
 -- $staging
@@ -1077,7 +1130,7 @@ noderedProgram =
 -- | The one line @wf list@ prints beside this row.
 noderedDoc :: Text
 noderedDoc =
-  "node-red/SKILL.md: the three-signature admin boundary as argv, six house-style seats over one fetched tab, and a put only through a validator"
+  "skills/node-red: three of the admin helper's five signatures as argv, six house-style seats over one fetched tab, and one put, only through a validator"
 
 -- | The page @wf help nodered@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -1099,21 +1152,23 @@ noderedHelp :: Text
 noderedHelp =
   [wft|
   `skills/node-red/SKILL.md` as a program, and **the one row in the table whose
-  world is one machine's**: the three-signature admin boundary as argv, six
-  house-style seats over one fetched tab, one staged edit, and a put that
-  happens only through a validator. Two of its endings put nothing, and each is
-  more useful than a failed put — an envelope that does not validate names its
-  own defect.
+  world is one machine's**: three of the admin helper's five signatures as argv
+  (`flows get`, `flow get`, `flow put`; the two `subflow` verbs are not used, so
+  it cannot edit a subflow), six house-style seats over one fetched tab, one
+  staged edit, and a single put that happens only through a validator. Two of
+  its endings put nothing, and each is more useful than a failed put — an
+  envelope that does not validate names its own defect.
 
   **Inputs.**
 
   * `request` — what the session is for: `the Office lights fire twice at dusk`.
     It is the subject every seat reads.
   * `flow` — the tab's flow id. It is **validated in Haskell** against the
-    skill's own identifier shape before the program exists, so a malformed one
-    becomes a name nothing has: the plan prints
-    `node-red-admin flow get <no valid flow id given>` and a rehearsal never
-    reaches a command.
+    skill's own `FLOW_ID` rule before the program exists — at most 65
+    characters, one or more dot-separated segments of ASCII letters, digits,
+    `_` and `-` — so a malformed one becomes a name nothing has: the plan
+    prints `node-red-admin flow get <no valid flow id given>` and a rehearsal
+    never reaches a command.
   * `node` — the node whose history is being explained, validated the same way
     and with the same consequence.
   * `scripts` — where the skill's Python lives, as argv. What a tilde becomes depends on your shell:
@@ -1149,6 +1204,15 @@ noderedHelp =
   * **It changes a running automation host.** The put is guarded by a validator
     and by a refetch that confirms what landed, but what lands is live: a flow
     that fires the lights fires them.
+  * **Once the put has run, do not run this row again for that change.** The
+    skill's rule is never to rerun a workflow whose `flow put` has already run.
+    A `flows get` or `flow get` that timed out may be run again on its own:
+    before the put, that means running the row again; after it — the
+    confirming refetch — it means one `node-red-admin flow get` by hand. A put
+    the helper refused, a stale digest included, ends the run with the helper's
+    own diagnostic: report it as a blocker rather than retrying.
+  * The edited envelope is staged under `/tmp/nodered-<flow id>/`, in a private
+    directory the run does not remove; the report names it for you to remove.
   * One of the four endings is "the node had never fired in the last day", and
     this host's own debugging rule reads that as an upstream problem — so the
     report says the change may not be the fix rather than claiming a repair.

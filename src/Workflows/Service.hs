@@ -1,54 +1,68 @@
 -- |
 -- Module      : Workflows.Service
 -- Description : A service on the NixOS host — nine obligations as nine calls, a
---               gate no run can pass on its own, and a removal that generates a
---               script it cannot run.
+--               go-ahead no run can give itself, a test that waits for the
+--               owner's activation, and a removal that generates a script it
+--               cannot run.
 --
--- == The map: old Markdown -> new program
+-- == The map: the skills -> this program
 --
 -- +-----------------------------------------+--------------------------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@               | here                                                         |
 -- +=========================================+==============================================================+
--- | @commands\/install-service.md@ items    | 'obligations' — nine of the ten, each a @call_@ of __one__    |
--- | 1–9                                     | 'obligationFn'                                               |
+-- | @skills\/install-service\/SKILL.md@     | 'obligations' — nine of the ten, each a @call_@ of __one__    |
+-- | items 1–9                               | 'obligationFn'                                               |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | its item 10 (\"test to ensure the       | @'Workflows.Evidence.systemctlStatus'@ and                     |
--- | newly installed service is working\")   | @'Workflows.Evidence.httpHealth'@ — two receipts and three     |
+-- | its item 10 (\"test to ensure the       | an owner @'Agentic.Workflow.confirm'@ that the approved       |
+-- | newly installed service is working\")   | activation has landed, then                                   |
+-- |                                         | @'Workflows.Evidence.systemctlStatus'@ and                     |
+-- |                                         | @'Workflows.Evidence.httpHealth'@ — two receipts, three        |
 -- |                                         | endings                                                       |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | its two capital-letter pleas            | @'Workflows.Evidence.consentFile'@, and                        |
--- |                                         | @'Agentic.Workflow.ask_' 'Workflows.Parties.owner'@ as a      |
--- |                                         | terminal the run cannot pass                                  |
+-- | its asks of the owner: a new SOPS       | @'Workflows.Evidence.consentFile'@ as the go-ahead, and each  |
+-- | secret, the TLS certificate (\"at       | obligation's own one-line ask; @'Agentic.Workflow.ask_'       |
+-- | whichever step the need arises\")       | 'Workflows.Parties.owner'@ as the terminal without it         |
 -- +-----------------------------------------+--------------------------------------------------------------+
 -- | its database preference                 | 'housePreferences'                                            |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | @commands\/remove-service.md@           | rung 'Remove' — 'removalRoster' at @text@, and one @act@ that |
+-- | @skills\/remove-service\/SKILL.md@      | rung 'Remove' — 'removalRoster' at @text@, and one @act@ that |
 -- |                                         | writes a script rather than running one                       |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | @skills\/nixos\/SKILL.md@               | "Workflows.Nix"'s reading of it: the driver as the gate, and  |
--- |                                         | three prohibitions that are absences                          |
+-- | @skills\/nixos\/SKILL.md@, which both   | "Workflows.Nix"'s reading of it: the driver as the gate, the  |
+-- | skills say to use                       | prohibitions as absences, activation as the owner's, and VPS  |
+-- |                                         | as a refusal where this pair would build                      |
 -- +-----------------------------------------+--------------------------------------------------------------+
+--
+-- Both skills are now user-invoked only (@disable-model-invocation: true@): the
+-- owner starts them, and nothing selects them for him. A row is likewise only
+-- ever started by whoever types @wf run@.
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
 -- modified by this module, and no party in it points at that tree.
 --
 -- == The leveling-up, item by item
 --
---   1. __The two capital-letter pleas become a gate the run cannot pass.__
---      @install-service.md@ shouts twice — \"DO NOT try to generate the
---      certificate yourself, but ask me\" and \"never reveal secrets in this
---      chat; ask me to create and install them for you\" — and a shout is a thing
---      a tired run does anyway. @doc\/design.md@ §7.2 row 29 asks for
---      @'Agentic.Workflow.ask_' ('Agentic.Workflow.person' \"owner\")@ terminals,
---      and that is the arm below; what /decides/ that arm is
---      @'Workflows.Evidence.consentFile'@, whose own haddock names this command,
---      and the reason it is a file rather than a question is worth stating
---      plainly: __a person's question is not a real gate when unattended.__
---      @--scripted@ answers a flag @yes@ and an unwatched run reaches nobody, so a
---      certificate that must come from a human is gated on a file the program is
---      forbidden to create. Nothing in "Workflows.Evidence" can write it.
+--   1. __What is the owner's stays the owner's, and the run cannot give itself
+--      the go-ahead.__ @install-service@ says \"never reveal secrets in this
+--      chat …; when the service needs a new SOPS secret, ask me to create and
+--      install it for you\", \"do not generate the certificate yourself; when
+--      you reach that step, ask me to generate it for you\", and \"ask me before
+--      you create any new SOPS secret or Web SSL certificate, at whichever step
+--      the need arises.\" Two things carry that here. The /asks/ are where the
+--      skill puts them, at the step that needs them: the secrets obligation and
+--      the virtual-host obligation each end in a one-line request to the owner,
+--      and nothing in this tree can create either thing — there is no @sops@
+--      argv and no certificate command in "Workflows.Evidence". The /go-ahead/
+--      to start at all is @'Workflows.Evidence.consentFile'@, and the reason it
+--      is a file rather than a question is worth stating plainly: __a person's
+--      question is not a real gate when unattended.__ @--scripted@ answers a
+--      flag @yes@ and an unwatched run reaches nobody, so the owner's agreement
+--      that this run declares what he will create is a file the program is
+--      forbidden to create. Without it the run ends at
+--      @'Agentic.Workflow.ask_' 'Workflows.Parties.owner'@ — @doc\/design.md@
+--      §7.2 row 29's terminal — having changed nothing.
 --
---   2. __Nine obligations, nine calls, one body.__ The corpus's numbered list is
+--   2. __Nine obligations, nine calls, one body.__ The skill's numbered list is
 --      worked down by a reader who is also doing the work, and there is no way to
 --      tell from the output whether item 6 happened. Here each is
 --      @call_ 'obligationFn'@ with the obligation as an /argument/: nine nodes in
@@ -57,41 +71,50 @@
 --      first one is attempted, and an obligation nobody performed is a node whose
 --      receipt is missing rather than a bullet somebody stopped at.
 --
---   3. __Item 10 is two receipts and three endings.__ \"Test to ensure the newly
---      installed service is working before you finish your work\" is, in Markdown,
---      the last bullet — the one that gets the least attention precisely because
---      everything else already happened. Here it is
---      @systemctl status@ and @curl@, each an exit code no model authored, and the
---      three states they distinguish are the ones an operator actually needs:
---      __the unit is up and the vhost answers__, __the unit is up and the vhost
---      does not__ (which is nginx, or the certificate, or the port — a different
---      problem entirely), and __the unit is not up__.
+--   3. __Item 10 waits for the owner's activation, then is two receipts and
+--      three endings.__ The nixos skill, which @install-service@ says to use,
+--      puts a switch or any other activation behind the owner's explicit
+--      approval and says \"fix and build first, ask before activating, and
+--      confirm the outcome only after the approved activation.\" This program
+--      neither builds nor activates, so a test run straight after the edits
+--      would test the machine as it was. So item 10 opens with the ask: the
+--      owner is told what is his to create and how this host is built and
+--      activated ('Workflows.Nix.deployStep'), and answers whether the
+--      approved activation has landed. A no is an ending of its own — declared,
+--      not activated, with the remaining steps named. A yes reaches
+--      @systemctl status@ and @curl@, each an exit code no model authored, and
+--      the three states they distinguish are the ones an operator actually
+--      needs: __the unit is up and the vhost answers__, __the unit is up and
+--      the vhost does not__ (which is nginx, or the certificate, or the port — a
+--      different problem entirely), and __the unit is not up__. The owner's
+--      answer gates only those read-only receipts, which is why it can be a
+--      person's question where the go-ahead could not.
 --
 --   4. __\"Whichever is best for my configuration\" is a question, once, at the
---      top.__ The command offers a native NixOS service or a rootless quadlet
+--      top.__ The skill offers a native NixOS service or a rootless quadlet
 --      under home-manager and leaves the choice implicit in whatever the reader
 --      does. Here it is one ask whose answer is bound and spliced into all nine
 --      obligations, so the nine cannot disagree about what is being installed —
 --      which is the failure mode of a list worked item by item.
 --
 --   5. __The removal is the tree's exemplar of structural read-only.__
---      @remove-service.md@'s inversion — \"do not perform this removal directly,
---      rather generate a script that I can run at a later time\" — is a rule in
---      Markdown and a /type/ here, and @doc\/design.md@ §7.2 row 51 names it as
---      the exemplar: every discovery question in 'removalRoster' is asked at
---      @text@, and @Agentic.Acp.permissionByCode@ grants write authority only to
---      an act at @receipt@. So the twelve questions that find out what to remove
---      __cannot remove anything__, whatever they are told, and the one act writes
---      a script. The corpus's \"do not perform this removal directly\" is not
---      obeyed here; it is unavailable.
+--      @remove-service@'s inversion — \"do not perform this removal directly,
+--      however, rather generate a script that I can run at a later time\" — is a
+--      rule in Markdown and a /type/ here, and @doc\/design.md@ §7.2 row 51 names
+--      it as the exemplar: every discovery question in 'removalRoster' is asked
+--      at @text@, and @Agentic.Acp.permissionByCode@ grants write authority only
+--      to an act at @receipt@. So the twelve questions that find out what to
+--      remove __cannot remove anything__, whatever they are told, and the one act
+--      writes a script. The skill's \"do not perform this removal directly\" is
+--      not obeyed here; it is unavailable.
 --
 --   6. __The Nix edits the removal /is/ allowed are a separate authority.__
---      @remove-service.md@ says \"you are entirely free to remove declarations
---      from the Nix files, but leave cleanup of the SOPS secrets to me\", which is
---      a permission and an exception in one sentence. The permission is the single
---      @act@; the exception needs nothing, because there is no @sops@ argv
---      anywhere in this tree and the script the act writes is told to leave the
---      secrets to the operator by name.
+--      @remove-service@ says \"you are entirely free, although, to remove
+--      declarations from the Nix files, but leave cleanup of the SOPS secrets to
+--      me\", which is a permission and an exception in one sentence. The
+--      permission is the single @act@; the exception needs nothing, because
+--      there is no @sops@ argv anywhere in this tree and the script the act
+--      writes is told to leave the secrets to the operator by name.
 --
 -- == Three honest notes
 --
@@ -104,17 +127,17 @@
 -- four fewer characters, and whose other case removes a service and its data, that
 -- is not a saving worth having.
 --
--- __'Workflows.Nix.hostFlags' is imported and not copied.__ This is the tree's
--- first import of one program module by another, and it is deliberate: the VPS
--- constraint is one fact about one machine, and two modules that both build on
--- that host must not each carry their own reading of it. The alternative was to
--- copy nine characters of argv and a @T.isInfixOf@ — which is precisely the
--- duplication "Workflows.Evidence" exists to prevent, one level up. If a third
--- module ever wants it, it belongs beside
--- @'Workflows.Evidence.nixosBuild'@ instead, and that move is one line.
+-- __'Workflows.Nix.hostKind' and 'Workflows.Nix.hostDriver' are imported and not
+-- copied.__ This is the tree's first import of one program module by another, and
+-- it is deliberate: which driver a host builds with, and that VPS builds with
+-- none, is one fact about the machines, and two modules that both build on them
+-- must not each carry their own reading of it. So @service-remove@, whose gate
+-- is a build, refuses on VPS before its program exists, exactly as the @nix-*@
+-- rows do; @service-install@, which never builds, runs there and names the
+-- skill's VPS route in its question to the owner instead of the driver.
 --
 -- __The removal's script is not run, and this row cannot check that it works.__
--- That is the corpus's own design and it is kept: what the operator gets is a
+-- That is the skill's own design and it is kept: what the operator gets is a
 -- script to read before running. What the row /can/ check is that the tree still
 -- builds after the Nix declarations came out, and that is the gate — so a removal
 -- that broke the configuration is caught here, and a removal whose script is wrong
@@ -164,7 +187,7 @@ import qualified Agentic.Workflow.Do as W
 import Data.String (fromString)
 import Data.Text (Text)
 import qualified Data.Text as T
-import Workflows.Nix (hostFlags)
+import Workflows.Nix (HostKind, deployStep, hostDriver, hostKind, vpsRule)
 import Workflows.Prelude
 import Prelude
 
@@ -174,9 +197,9 @@ import Prelude
 
 -- | Install, or remove. Two commands, two rows, one module.
 data ServiceOp
-  = -- | @commands\/install-service.md@
+  = -- | @skills\/install-service\/SKILL.md@
     Install
-  | -- | @commands\/remove-service.md@
+  | -- | @skills\/remove-service\/SKILL.md@
     Remove
 
 -- | The name the operator types. See the module header for why there is no bare
@@ -188,17 +211,17 @@ serviceName Remove = "service-remove"
 -- | The one line @wf list@ prints beside each row.
 serviceDoc :: ServiceOp -> Text
 serviceDoc Install =
-  "install-service.md: nine obligations as nine calls behind a consent file the run cannot create, then two health receipts"
+  "install-service: nine obligations as nine calls behind a consent file the run cannot create, then health receipts once you activate"
 serviceDoc Remove =
-  "remove-service.md: twelve read-only discovery questions, then one act that writes a script rather than running one"
+  "remove-service: twelve read-only discovery questions, then one act that writes a script rather than running one"
 
 -- | The page @wf help \<op\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
 --
 -- One text at two settings. The pair shares three inputs and one machine, so
 -- the inputs paragraph is written once; what differs is the opening, /why/ each
--- wants a watched pane — one has a person's gate and the other does not — and
--- the caveat that names what the run will and will not do to the host.
+-- wants a watched pane — one asks a person and the other does not — and the
+-- caveat that names what the run will and will not do to the host.
 --
 -- __The consent file is the paragraph that matters__, and it is @Install@'s
 -- alone: the run cannot create it, so an operator who has not put it there gets
@@ -221,7 +244,7 @@ serviceHelp o =
   * `domain` — the virtual host, which names the health URL the run checks
     afterwards. Empty is legal and leaves the health check pointed at nothing
     useful, which the plan prints.
-  * `host` — the machine the declarations belong to.
+  * `host` — {hostLine}
 
   **Transport.** {transport}
   {paneNote}
@@ -243,9 +266,9 @@ serviceHelp o =
 
   {caveat}
   * Both rows edit a host's declarations, which is to say they edit *your
-    configuration repository* and not the running machine directly. What
-    switches the machine is still yours to run, which is the boundary this pair
-    keeps on purpose.
+    configuration repository* and not the running machine directly. Nothing
+    here switches or activates the machine: the nixos skill reserves that for
+    your explicit approval, and the activation stays yours to run.
   |]
   where
     row = serviceName o
@@ -253,24 +276,45 @@ serviceHelp o =
     opening = case o of
       Install ->
         [wft|
-        `commands/install-service.md` as a program: nine obligations as nine
-        calls behind a consent file **the run cannot create**, and then two
-        health receipts. The consent gate is a person's decision expressed as a
-        file on disk, so a run that reaches it without one ends at your desk.|]
+        `skills/install-service/SKILL.md` as a program: nine obligations as
+        nine calls behind a consent file **the run cannot create**, each secret
+        and the certificate asked of you at the step that needs it, and then —
+        once you say the approved activation has landed — two health receipts.
+        The consent file is your go-ahead expressed as a file on disk, so a run
+        that reaches it without one ends at your desk.|]
       Remove ->
         [wft|
-        `commands/remove-service.md` as a program: twelve read-only discovery
-        questions — what the unit is, what it owns, what points at it — and then
-        exactly one act, which **writes a removal script rather than running
-        one**. The asymmetry with installing is deliberate: taking a service
-        away is where a wrong answer costs the most.|]
+        `skills/remove-service/SKILL.md` as a program: twelve read-only
+        discovery questions — what the unit is, what it owns, what points at
+        it — and then exactly one act, which **writes a removal script rather
+        than running one**, and a build to show the configuration still holds
+        together without the service. The asymmetry with installing is
+        deliberate: taking a service away is where a wrong answer costs the
+        most.|]
+
+    hostLine = case o of
+      Install ->
+        [wft|
+        the machine the declarations belong to. This row never
+          builds, so every host runs the same program; what the host decides,
+          before the program exists, is how your question at item 10 tells
+          you to build and activate — on VPS, the skill's `prep vps` route
+          from Hera rather than any local build.|]
+      Remove ->
+        [wft|
+        the machine the declarations belong to, read before the
+          program exists. Any name containing `vps` makes the run refuse
+          before anything runs: its last step is a local build, which the
+          nixos skill forbids on VPS. `wf plan service-remove --input-arg
+          host=vps` prints that one-step program.|]
 
     transport = case o of
       Install ->
         [wft|
-        A watched pane. Its consent gate is a *person's*, and an unwatched run
-        reaches nobody: `--scripted` answers a flag and an adapter of the run's
-        own has no one to ask. Give it the pane you are sitting in front of.|]
+        A watched pane. Its consent gate is a *person's*, and so is
+        the question at item 10, and an unwatched run reaches nobody:
+        `--scripted` answers a flag and an adapter of the run's own has no one
+        to ask. Give it the pane you are sitting in front of.|]
       Remove ->
         [wft|
         A watched pane, for a different reason: there is no person gate here.
@@ -285,6 +329,10 @@ serviceHelp o =
           machine, and stops. That is not a failure — it is the gate working,
           and the fix is to put the file there deliberately rather than to
           re-run with a flag.
+        * The run does not build or activate. After the nine obligations it
+          asks whether your approved activation has landed: answer no and it
+          ends with the edits in place and the remaining steps named; answer
+          yes and it tests the service.
         * The two health receipts are commands, so "it came up" is an exit code.
           A unit that installed and did not start is reported as such.|]
       Remove ->
@@ -296,7 +344,10 @@ serviceHelp o =
         * Twelve read-only questions are its floor, and there is no arm in which
           fewer are asked. Discovery is not conditional here, because a removal
           script built from partial discovery is the failure this row exists to
-          avoid.|]
+          avoid.
+        * The gate's repair trips are text: they propose a correction and re-run
+          the build against the tree the one acting turn edited. A failure that
+          needs a second edit ends the run with the proposal in the report.|]
 
 -- ---------------------------------------------------------------------------
 -- The two parties that are this program's own
@@ -327,8 +378,8 @@ scriptwriter = tool "service-script"
 
 -- | The file whose presence is the operator's consent, named by the program.
 --
--- /Source:/ @commands\/install-service.md@'s two capital-letter pleas, and
--- @'Workflows.Evidence.consentFile'@'s haddock, which names this command as one of
+-- /Source:/ @skills\/install-service\/SKILL.md@'s asks of the owner, and
+-- @'Workflows.Evidence.consentFile'@'s haddock, which names this skill as one of
 -- the two constructs it exists for.
 --
 -- __The path is program-authored, and it has to be.__ A gate whose file the
@@ -379,8 +430,8 @@ slug s
 -- The rubrics, transplanted
 -- ---------------------------------------------------------------------------
 
--- | @commands\/install-service.md@'s standing constraints: coherence with the
--- machine, and the database preference.
+-- | @skills\/install-service\/SKILL.md@'s standing constraints: coherence with
+-- the machine, and the database preference.
 --
 -- /Source:/ its closing paragraphs — \"everything you do should be coherent with
 -- the other services on this NixOS machine\" and \"if there is a choice of backing
@@ -406,46 +457,54 @@ housePreferences =
   this machine's existing practice for this kind of service, and say which and
   why. Do not introduce a second pattern for the sake of one service.|]
 
--- | @commands\/install-service.md@'s secrets rule, and what makes it hold.
+-- | @skills\/install-service\/SKILL.md@'s secrets and certificate rule, and what
+-- makes it hold.
 --
--- /Source:/ its item 1 (\"never reveal secrets in this chat; ask me to create and
--- install them for you\") and its closing \"do not reveal ANY secrets during this
--- chat, and always ask me if you need to create a new SOPS secret or you need to
--- create a Web SSL certificate\", together with @skills\/nixos\/SKILL.md@'s \"do
--- not, under any circumstances, decrypt the SOPS secrets.yaml file\".
+-- /Source:/ its item 1 (\"never reveal secrets in this chat (do not decrypt
+-- SOPS files or print secret values, credentials or keys); when the service
+-- needs a new SOPS secret, ask me to create and install it for you\"), its item
+-- 2 (\"do not generate the certificate yourself; when you reach that step, ask
+-- me to generate it for you\") and its closing \"ask me before you create any
+-- new SOPS secret or Web SSL certificate, at whichever step the need arises\",
+-- together with @skills\/nixos\/SKILL.md@'s \"never decrypt the SOPS
+-- secrets.yaml file, for any purpose: its decrypted values would enter this
+-- session's transcript\".
 --
 -- __What is carried and what is not.__ The prohibition on /decrypting/ is not in
 -- this text and is not in any prompt in this tree: there is no @sops@ argv in
 -- "Workflows.Evidence", so it is a command that does not exist rather than a rule
 -- a run is trusted with, and @doc\/design.md@ §7.4 row 26 rules that this policy
 -- \"rides on the argv … never in prompt text\". What /is/ carried is the part that
--- is a positive instruction — declare the secret, name it, and leave its creation
--- to the operator — because that is a thing the acting turn has to do rather than
--- refrain from.
+-- is a positive instruction — declare the secret, and ask the owner for it at
+-- the step where it is needed — because that is a thing the acting turn has to
+-- do rather than refrain from.
 secretsDiscipline :: Text
 secretsDiscipline =
   [wft|
   Secrets are declared here and created by the operator. Where this service
-  needs one, add its SOPS declaration and wire the service to read it from the
-  path that declaration produces -- and then say, in one line, exactly which
-  secret the operator must create and what it must contain.
+  needs a new one, add its SOPS declaration and wire the service to read it
+  from the path that declaration produces -- and then, at this step, ask the
+  operator in one line to create and install it: exactly which secret, and
+  what it must contain.
 
   Do not put a secret's value anywhere: not in a file, not in a commit, not in
   your answer. A declaration names a secret; it does not carry one.
 
   The same applies to the TLS certificate: declare the virtual host and the
-  certificate it uses, and ask for the certificate rather than issuing one.|]
+  certificate it uses, and when you reach that step ask the operator to
+  generate the certificate rather than generating one.|]
 
 -- ---------------------------------------------------------------------------
 -- The nine obligations
 -- ---------------------------------------------------------------------------
 
--- | @commands\/install-service.md@'s numbered list, items 1 through 9, in the
--- file's own order.
+-- | @skills\/install-service\/SKILL.md@'s numbered list, items 1 through 9, in
+-- the skill's own order.
 --
--- /Source:/ the ten items, less item 10 — which is the verification and is two
--- receipts here rather than a tenth call, exactly as @doc\/design.md@ §7.2 row 29
--- rules. The order is the file's and it is load-bearing: the secret before the
+-- /Source:/ the ten items, less item 10 — which is the verification and is an
+-- owner's answer and two receipts here rather than a tenth call, as
+-- @doc\/design.md@ §7.2 row 29 rules. The order is the skill's and it is
+-- load-bearing: the secret before the
 -- vhost that reads it, the vhost before the certificate monitoring that watches
 -- it, the exporter before the alerting that reads it.
 obligations :: [(Text, Text)]
@@ -453,18 +512,19 @@ obligations =
   [ ( "secrets",
       [wft|
       Manage every secret this service needs with SOPS. Add the declaration,
-      wire the service to the path it produces, and state in one line which
-      secret the operator has to create and what it must contain. Do not
-      generate, read, print or commit a secret value.|]
+      wire the service to the path it produces, and for each new secret ask the
+      operator, in one line, to create and install it: which secret, and what
+      it must contain. Do not generate, read, print or commit a secret value.|]
     ),
     ( "vhost",
       [wft|
       Set up the nginx virtual host for this service, on the domain this run was
       given, so that it is reachable over HTTPS. Declare the virtual host and
-      the certificate it uses; the certificate itself is the operator's to issue
-      and this run has already confirmed he has done so. Follow the existing
-      virtual hosts on this machine: the same ACME wiring, the same headers, the
-      same proxy conventions.|]
+      the certificate it uses, and do not generate the certificate: at this
+      step, ask the operator in one line to generate it -- for which domain,
+      and where this machine's declarations expect to find it. Follow the
+      existing virtual hosts on this machine: the same certificate wiring, the
+      same headers, the same proxy conventions.|]
     ),
     ( "cert-monitoring",
       [wft|
@@ -524,7 +584,7 @@ obligations =
 -- The twelve surfaces a removal must find
 -- ---------------------------------------------------------------------------
 
--- | @commands\/remove-service.md@'s sweep, surface by surface.
+-- | @skills\/remove-service\/SKILL.md@'s sweep, surface by surface.
 --
 -- /Source:/ its first paragraph — \"including nginx virtual hosts, monitoring,
 -- alerting, systemd services and timers, containers, Nagios, Alertmanager,
@@ -611,7 +671,7 @@ removalSurfaces =
 --
 -- __This roster is the exemplar.__ @doc\/design.md@ §7.2 row 51 says every
 -- discovery question here is @'Agentic.Raw.CodeText'@, and that is the whole
--- mechanism of @remove-service.md@'s inversion: a reviewing question is asked at
+-- mechanism of @remove-service@'s inversion: a reviewing question is asked at
 -- @text@, and @Agentic.Acp.permissionByCode@ grants write authority only to an act
 -- at @receipt@ — so none of these twelve /can/ remove anything, whatever a prompt
 -- says to it. The one act in the run writes a script.
@@ -646,44 +706,42 @@ removalRoster =
 
 -- | What the consent receipt is asked.
 --
--- /Source:/ @install-service.md@'s two pleas. Asked as a __flag__, because that is
--- what an exit code is: @test -f@ answers yes or no and nothing else.
+-- /Source:/ @skills\/install-service\/SKILL.md@'s asks of the owner. Asked as a
+-- __flag__, because that is what an exit code is: @test -f@ answers yes or no
+-- and nothing else.
 consentBrief :: Text
 consentBrief =
   [wft|
-  The operator's consent file. Its presence means he has issued the TLS
-  certificate for the new domain and installed the SOPS secrets this service
-  needs. Its absence means he has not, and this run does not proceed: nothing
-  in this program can create this file.|]
+  The operator's consent file. Its presence is his go-ahead for this
+  installation: he has agreed that this run declares the virtual host, the
+  TLS certificate it uses and the SOPS secrets the service needs, and that each
+  certificate and secret is his to create, asked of him at the step that needs
+  it. Its absence means he has not, and this run does not proceed: nothing in
+  this program can create this file.|]
 
 -- | What the run says to the operator when the consent file is absent.
 --
--- /Source:/ @install-service.md@ items 1 and 2, said back to the person the file
--- says to say them to. This is a __terminal__: the run ends here, which is what
--- \"DO NOT try to generate the certificate yourself\" means when it is a shape
--- rather than a shout.
+-- /Source:/ @skills\/install-service\/SKILL.md@ items 1 and 2 and its closing
+-- \"ask me before you create any new SOPS secret or Web SSL certificate, at
+-- whichever step the need arises\", said back to the person they are addressed
+-- to. This is a __terminal__: the run ends here, having changed nothing.
 prerequisitesBrief :: Text
 prerequisitesBrief =
   [wft|
-  This installation needs two things from you before it can start, and neither
-  is something this run may do for itself.
+  This installation needs your go-ahead before it starts, because two things
+  in it are yours and never this run's: any new SOPS secret the service needs,
+  and the TLS certificate for its domain. This run creates neither. It
+  declares them, and at the step where each need arises it asks you, by name,
+  to create the secret or to generate the certificate.
 
-  First, the TLS certificate for the new domain. Issue it the way you issue the
-  others on this machine. This run will declare the virtual host that uses it
-  and will not generate it.
-
-  Second, the SOPS secrets this service needs. The run cannot know which until
-  it has read the service's configuration, so this is the ordering: create the
-  consent file now if you are content for the run to proceed and to TELL you
-  which secrets to create as it goes, and it will declare each one and name it
-  for you rather than inventing a value.
-
-  Create the consent file named in this run's own plan, and start the run
-  again. Nothing has been changed on this machine.|]
+  The run cannot know which secrets until it has read the service's
+  configuration, so that is the order: if you are content for it to proceed on
+  those terms, create the consent file named in this run's own plan and start
+  the run again. Nothing has been changed on this machine.|]
 
 -- | What the shape question asks.
 --
--- /Source:/ @install-service.md@'s first sentence: \"either as a native NixOS
+-- /Source:/ @skills\/install-service\/SKILL.md@'s first sentence: \"either as a native NixOS
 -- service or as a rootless quadlet container under a user account managed by
 -- home-manager, whichever is best for my configuration.\"
 shapeBrief :: Text
@@ -729,8 +787,9 @@ obligationApplyBrief =
   each obligation is applied by its own turn precisely so that a failure can be
   attributed to one.
 
-  Do not activate the configuration and do not build it: a later step runs the
-  host's own driver, and its verdict is the one that counts.
+  Do not build the configuration and do not activate it: this run does
+  neither. After the last obligation the operator builds and activates it
+  himself, with his own approval, and only then is the service tested.
 
   Where the plan says this obligation does not apply, change nothing and say so.
 
@@ -738,7 +797,7 @@ obligationApplyBrief =
 
 -- | What the removal script act is told.
 --
--- /Source:/ @remove-service.md@, whose inversion this is: \"do not perform this
+-- /Source:/ @skills\/remove-service\/SKILL.md@, whose inversion this is: \"do not perform this
 -- removal directly, however, rather generate a script that I can run at a later
 -- time that will carry out all of the action you would have performed. You are
 -- entirely free, although, to remove declarations from the Nix files, but leave
@@ -777,9 +836,9 @@ scriptBrief =
 
 -- | What the unit receipt is asked.
 --
--- /Source:/ @install-service.md@ item 10. Asked as a flag: @systemctl status@
--- exits nonzero when the unit is not running, so this is an exit code and not a
--- reading.
+-- /Source:/ @skills\/install-service\/SKILL.md@ item 10. Asked as a flag:
+-- @systemctl status@ exits nonzero when the unit is not running, so this is an
+-- exit code and not a reading.
 unitBrief :: Text
 unitBrief =
   [wft|
@@ -788,9 +847,9 @@ unitBrief =
 
 -- | What the endpoint receipt is asked.
 --
--- /Source:/ @install-service.md@ items 2 and 10, together: the vhost exists so
--- that the service \"can be accessed using HTTPS\", and item 10 wants the service
--- tested. This receipt tests the two at once, which is why its failure is a
+-- /Source:/ @skills\/install-service\/SKILL.md@ items 2 and 10, together: the
+-- vhost exists so that the service \"can be accessed using HTTPS\", and item 10
+-- wants the service tested. This receipt tests the two at once, which is why its failure is a
 -- distinct ending — the unit can be perfectly healthy while nginx, the
 -- certificate, or the port is wrong.
 endpointBrief :: Text
@@ -800,6 +859,46 @@ endpointBrief =
   nginx is routing, the certificate is valid and trusted, and the service
   answered.|]
 
+-- | What the owner is asked before item 10's receipts.
+--
+-- /Source:/ @skills\/nixos\/SKILL.md@, which @install-service@ says to use:
+-- \"a switch or any other activation, local or remote, runs only with the user's
+-- explicit approval. Fix and build first, ask before activating, and confirm
+-- the outcome only after the approved activation.\" — and @install-service@'s
+-- own asks, gathered at the one point where they all have to be met.
+--
+-- __A function of the host, tier 1__: what the owner is told to run is
+-- 'Workflows.Nix.deployStep', so on VPS it names the skill's @prep vps@
+-- route and never a local build. Asked as a __flag__ of a person, and that is
+-- acceptable here where it was not for the go-ahead: a @yes@ reaches only two
+-- read-only receipts, so a scripted @yes@ costs a test, never a change.
+activationBrief :: HostKind -> Text
+activationBrief kind =
+  [wft|
+  {activationLead}
+
+  Before you build, create each SOPS secret and generate the TLS certificate
+  the obligations above asked you for. This run declared them and created
+  none.
+
+  Then {nextStep}.
+
+  Answer yes once the approved activation has landed, and this run checks the
+  service's unit and its HTTPS endpoint. Answer no to stop here: the edits stay
+  in place, nothing is activated, and the report names what is left to do.|]
+  where
+    nextStep = deployStep kind
+
+-- | The constant opening of 'activationBrief', and therefore a prefix of its
+-- rendered prompt at every host — which is what lets a scripted table key it.
+activationLead :: Text
+activationLead =
+  [wft|
+  The nine obligations are applied to the configuration, and nothing has been
+  built or activated: this run does neither. What comes next -- testing that
+  the service works -- only means something once the new configuration is
+  running, and running it is yours.|]
+
 -- ---------------------------------------------------------------------------
 -- The provenance lines
 -- ---------------------------------------------------------------------------
@@ -808,18 +907,39 @@ endpointBrief =
 installedNote :: Text
 installedNote =
   [wft|
-  Outcome: INSTALLED AND ANSWERING. The operator's consent file was present, so
-  the certificate and the secrets were his; nine obligations were each planned
-  and applied in their own turn, in the file's own order; and both closing
+  Outcome: INSTALLED AND ANSWERING. The operator's consent file was present;
+  nine obligations were each planned and applied in their own turn, in the
+  skill's own order, each asking him for any secret or certificate it needed;
+  he answered that the approved activation had landed; and both closing
   receipts passed -- the systemd unit is running and the service answers over
   HTTPS at its domain with a certificate this machine trusts. Report each
   obligation and what was changed for it, name every obligation that reported
-  itself not applicable and why, and list every SOPS secret the operator still
-  has to create.|]
+  itself not applicable and why, and list every SOPS secret and certificate the
+  obligations asked him for.|]
+
+-- | The install arm where the owner has not activated the configuration.
+--
+-- /Source:/ @skills\/nixos\/SKILL.md@'s \"confirm the outcome only after the
+-- approved activation\". Item 10 is not attempted here, and the ending says it
+-- is still to do rather than reporting an untested service as installed.
+notActivatedNote :: HostKind -> Text
+notActivatedNote kind =
+  [wft|
+  Outcome: DECLARED, NOT ACTIVATED. The operator's consent file was present,
+  and nine obligations were each planned and applied in their own turn; then
+  the operator answered that the configuration has not been activated, so the
+  service was not tested and item 10 of the installation is still to do.
+  Nothing was built or activated by this run. Do not report the service as
+  installed or working. Report each obligation and what was changed for it,
+  every SOPS secret and certificate the obligations asked him for, and the
+  steps that remain, in order: create those; {nextStep}; and then check the
+  unit and the endpoint named below.|]
+  where
+    nextStep = deployStep kind
 
 -- | The install arm where the unit is up and nothing answers.
 --
--- This is the ending the corpus's last bullet cannot have, and it is the most
+-- This is the ending the skill's last item cannot have, and it is the most
 -- useful of the three: a running unit and a dead endpoint is nginx, or the
 -- certificate, or the port — and none of those is the service.
 notAnsweringNote :: Text
@@ -852,11 +972,11 @@ consentAbsentNote =
   [wft|
   Outcome: NOT STARTED -- WAITING ON THE OPERATOR. The consent file this run
   requires was not there, so nothing was planned, nothing was changed and no
-  obligation was attempted. This is the gate that stands in for two instructions
-  the source command shouts: the TLS certificate and the SOPS secrets are the
-  operator's, and a run that could satisfy the gate itself would not be a gate.
-  Report the exact path the run looked for and what has to exist before it is
-  started again.|]
+  obligation was attempted. The file is the operator's go-ahead for a run that
+  declares a certificate and secrets he alone creates, asked of him at the step
+  that needs each; a run that could satisfy the gate itself would not be a
+  gate. Report the exact path the run looked for and what has to exist before
+  it is started again.|]
 
 -- | The remove arm where the tree still builds.
 removedNote :: Text
@@ -869,23 +989,57 @@ removedNote =
   and passed. Those are two different guarantees and the report must keep them
   apart: the build proves the configuration is still coherent without this
   service, and it proves nothing at all about the script -- which the operator
-  reads before he runs it. Report the script's path, its destructive sections
-  and what each destroys, and the SOPS secrets listed for him to clean up
-  himself.|]
+  reads before he runs it. Nothing was activated: the removal takes effect on
+  the machine only when the operator activates it, with his own approval.
+  Report the script's path, its destructive sections and what each destroys,
+  and the SOPS secrets listed for him to clean up himself.|]
 
 -- | The remove arm where the tree stopped building.
 removalRedNote :: Text
 removalRedNote =
   [wft|
   Outcome: THE CONFIGURATION NO LONGER BUILDS. The service's declarations were
-  removed and the host's own build driver still objects after every repair trip
-  this run was given -- so something else on this machine depended on what came
-  out. Do not report the removal as complete and do not suggest running the
+  removed and the host's own build driver still objects after every check this
+  run was given -- so something else on this machine depended on what came out.
+  The checks after the first proposed corrections in text and applied none of
+  them: the edit in the tree is the acting turn's, and the last proposal is
+  below as a plan, not as a change. Do not report the removal as complete and do not suggest running the
   script: a script that tears down state for a service whose declaration cannot
   be removed cleanly is a script run against a half-configured machine. Quote
   the driver's own failing line, name what it says still references the service,
   and say what would have to change first. The script was written and is not to
   be run yet.|]
+
+-- | The ending of the program a VPS host gets at @Remove@ instead of the sweep.
+--
+-- /Source:/ @skills\/nixos\/SKILL.md@'s VPS bullet, quoted whole as
+-- 'Workflows.Nix.vpsRule' in the closing evidence. __Tier 1__: decided before
+-- the program exists, because the removal's last step is a local build and the
+-- skill forbids one there. A removal whose Nix edits could not be checked is not
+-- one this row makes, so it sweeps, edits and writes nothing either.
+removeRefusedNote :: Text -> Text
+removeRefusedNote host =
+  [wft|
+  Outcome: REFUSED -- THE HOST IS VPS. The host this run was given
+  (`{hostName}`) names the parked VPS. This row's last step is the host's own
+  build driver, run locally to show the configuration still builds without the
+  service, and the nixos skill forbids evaluating or compiling the
+  configuration locally on VPS -- its rule is the closing evidence below. So
+  nothing was swept, edited, written or built, and no command ran. Report that
+  in a few lines, quote the rule, and name what the operator runs instead: the
+  removal's Nix edits are deployed to VPS from Hera with `prep vps`, and on VPS
+  itself only the runbook's `build --prebuilt -- COMMAND ...` route is used. Do
+  not propose a local build or switch on VPS in any form.|]
+  where
+    hostName = T.strip host
+
+-- | What a refused run did, which is nothing.
+refusedWork :: Text
+refusedWork =
+  [wft|
+  Nothing. The run was refused before its program existed, so no question was
+  asked, no surface was swept, no file was edited, no script was written and no
+  command ran.|]
 
 -- ---------------------------------------------------------------------------
 -- The functions
@@ -958,11 +1112,14 @@ serviceReportBrief =
   verified that a receipt did not verify -- say which claims rest on a command's
   exit code and which rest on a reading.|]
 
--- | One act, seven provenance lines.
+-- | One act, seven provenance lines: four at @Install@ (the fifth install
+-- ending, the absent consent file, is the owner's terminal and not a report),
+-- two at @Remove@, and the VPS refusal.
 --
 -- Three parameters: the provenance first, for "Workflows.Report"'s reason; then
 -- what the run did, which is the obligations or the surfaces; then the closing
--- evidence, which is whichever receipt the arm ended on.
+-- evidence, which is whichever receipt the arm ended on — or, refused, the rule
+-- that refused it.
 serviceReportFn :: Fn '[ 'CodeText, 'CodeText, 'CodeText] 'CodeAck
 serviceReportFn =
   function
@@ -1009,36 +1166,42 @@ serviceTable = [SomeFn obligationFn, SomeFn serviceReportFn]
 --
 -- Three inputs, shared by both operations. @service@ is the service's name, and
 -- it names the consent file and the unit in Haskell; @domain@ is the virtual
--- host, and it names the health URL; @host@ is the machine, and it decides the
--- build flags exactly as "Workflows.Nix" does.
+-- host, and it names the health URL; @host@ is the machine, and it decides in
+-- Haskell, exactly as "Workflows.Nix" does, which driver the removal's gate
+-- runs — or, on VPS, that there is none and the removal refuses — and what the
+-- owner is told to run at item 10.
 --
--- At @Install@: the consent flag, then — and only then — the shape question, nine
--- obligation calls in the file's own order, and two health receipts read as three
--- endings. At @Remove@: twelve read-only surface questions, one act that edits the
--- Nix declarations and writes a script it does not run, and the host's own driver
--- as the gate. Six endings in all, six provenance lines, __one__
--- 'serviceReportFn'.
+-- At @Install@: the consent flag, then — and only then — the shape question,
+-- nine obligation calls in the skill's own order, the owner's answer that the
+-- approved activation has landed, and two health receipts read as three
+-- endings. At @Remove@: twelve read-only surface questions, one act that edits
+-- the Nix declarations and writes a script it does not run, and the host's own
+-- driver as the gate. Eight endings in all — five at @Install@, two at
+-- @Remove@, and the VPS refusal, which is a different program — seven
+-- provenance lines, and __one__ 'serviceReportFn'.
 serviceProgram :: ServiceOp -> Parameterized
 serviceProgram op =
   taking (input "service" :> input "domain" :> input "host" :> noInputs) \svc domain host ->
-    -- Tier 1, four times: the consent file's path, the unit's name, the health
-    -- URL, and the build flags this host needs. All four are ordinary Haskell over
-    -- the invocation, and all four are in the printed argv.
+    -- Tier 1, five times: the consent file's path, the unit's name, the health
+    -- URL, the kind of host, and what the owner is told at item 10. All five are
+    -- ordinary Haskell over the invocation; the first three are in the printed
+    -- argv, and the fourth chooses the gate's argv or that there is none.
     let consent = consentPath svc
         unit = unitName svc
         url = healthUrl domain
-        flags = hostFlags host
+        kind = hostKind host
         checked = checkedNote unit url
-     in defining serviceTable case op of
-          Install -> W.do
-            -- The gate that stands in for two shouted instructions. A file the
-            -- program is forbidden to create, so an unattended run cannot pass it
-            -- by answering its own question.
+        activating = activationBrief kind
+        undeployed = notActivatedNote kind
+     in case op of
+          Install -> defining serviceTable W.do
+            -- The go-ahead. A file the program is forbidden to create, so an
+            -- unattended run cannot pass it by answering its own question.
             ready <- passes (consentFile consent) [wf|{consentBrief}|]
 
             if ready
               then W.do
-                -- Decided once, spliced into all nine. The corpus leaves this
+                -- Decided once, spliced into all nine. The skill leaves this
                 -- implicit in whatever the reader happens to do first.
                 shape <- ask nixPro [wf|
                     {shapeBrief}
@@ -1048,7 +1211,8 @@ serviceProgram op =
                     The service: {svc}
                     Its domain: {domain}|]
 
-                -- Nine obligations, nine calls, in the file's own order.
+                -- Nine obligations, nine calls, in the skill's own order. Each
+                -- asks the owner for any secret or certificate it needs.
                 call_ obligationFn (arg (obligationText "secrets") :> arg shape :> noArgs)
                 call_ obligationFn (arg (obligationText "vhost") :> arg shape :> noArgs)
                 call_ obligationFn (arg (obligationText "cert-monitoring") :> arg shape :> noArgs)
@@ -1059,22 +1223,36 @@ serviceProgram op =
                 call_ obligationFn (arg (obligationText "glance") :> arg shape :> noArgs)
                 call_ obligationFn (arg (obligationText "samba") :> arg shape :> noArgs)
 
-                -- Item 10, as two exit codes and three endings.
-                up <- passes (systemctlStatus unit) [wf|{unitBrief}|]
+                -- Item 10 opens with the ask the nixos skill puts before any
+                -- activation: nothing has been built or activated, and the test
+                -- below means something only after the owner's has landed.
+                activated <- confirm owner [wf|
+                    {activating}
 
-                if up
+                    The unit this run will check: {unit}
+                    The URL this run will check: {url}|]
+
+                if activated
                   then W.do
-                    reachable <- passes (httpHealth url) [wf|{endpointBrief}|]
+                    -- Item 10, as two exit codes and three endings.
+                    up <- passes (systemctlStatus unit) [wf|{unitBrief}|]
 
-                    if reachable
+                    if up
                       then W.do
-                        call_ serviceReportFn (arg installedNote :> arg shape :> arg checked :> noArgs)
-                        stop
+                        reachable <- passes (httpHealth url) [wf|{endpointBrief}|]
+
+                        if reachable
+                          then W.do
+                            call_ serviceReportFn (arg installedNote :> arg shape :> arg checked :> noArgs)
+                            stop
+                          else W.do
+                            call_ serviceReportFn (arg notAnsweringNote :> arg shape :> arg checked :> noArgs)
+                            stop
                       else W.do
-                        call_ serviceReportFn (arg notAnsweringNote :> arg shape :> arg checked :> noArgs)
+                        call_ serviceReportFn (arg notRunningNote :> arg shape :> arg checked :> noArgs)
                         stop
                   else W.do
-                    call_ serviceReportFn (arg notRunningNote :> arg shape :> arg checked :> noArgs)
+                    call_ serviceReportFn (arg undeployed :> arg shape :> arg checked :> noArgs)
                     stop
               else
                 -- The terminal `doc/design.md` §7.2 row 29 asks for. The run ends
@@ -1087,34 +1265,44 @@ serviceProgram op =
                     The consent file this run requires: {consent}
 
                     {absent}|]
-          Remove -> W.do
-            -- Twelve questions at `text`, which is what makes them unable to
-            -- remove anything. See the module header, item 5.
-            surfaces <- panelText (zip (lensNames removalRoster) (asksOver removalRoster removalClosing svc))
+          Remove -> case hostDriver kind of
+            -- VPS: the removal's gate is a local build, which the nixos skill
+            -- forbids there, so the row refuses before its program exists. A
+            -- `case` and not an `if`: there is no program yet to bind a flag in.
+            Nothing ->
+              let refused = removeRefusedNote host
+                  rule = vpsRule
+               in defining [SomeFn serviceReportFn] W.do
+                    call_ serviceReportFn (arg refused :> arg refusedWork :> arg rule :> noArgs)
+                    stop
+            Just driver -> defining serviceTable W.do
+              -- Twelve questions at `text`, which is what makes them unable to
+              -- remove anything. See the module header, item 5.
+              surfaces <- panelText (zip (lensNames removalRoster) (asksOver removalRoster removalClosing svc))
 
-            -- The one act, and the only node in this program with write
-            -- authority.
-            act scriptwriter [wf|
-                {scriptBrief}
+              -- The one act, and the only node in this program with write
+              -- authority.
+              act scriptwriter [wf|
+                  {scriptBrief}
 
-                The service: {svc}
-                Its domain: {domain}
+                  The service: {svc}
+                  Its domain: {domain}
 
-                What the twelve surface sweeps found:
+                  What the twelve surface sweeps found:
 
-                {surfaces}|]
+                  {surfaces}|]
 
-            -- The host's own driver, as the verification that what came out could
-            -- come out.
-            gated <- gate (nixosBuild "build" flags) repairBrief nixPro surfaces (atMost 2)
+              -- The host's own driver, at its non-activating mode, as the
+              -- verification that what came out could come out.
+              gated <- gate driver repairBrief nixPro surfaces (atMost 2)
 
-            case gated of
-              Settled final -> W.do
-                call_ serviceReportFn (arg removedNote :> arg final :> arg surfaces :> noArgs)
-                stop
-              Unsettled final -> W.do
-                call_ serviceReportFn (arg removalRedNote :> arg final :> arg surfaces :> noArgs)
-                stop
+              case gated of
+                Settled final -> W.do
+                  call_ serviceReportFn (arg removedNote :> arg final :> arg surfaces :> noArgs)
+                  stop
+                Unsettled final -> W.do
+                  call_ serviceReportFn (arg removalRedNote :> arg final :> arg surfaces :> noArgs)
+                  stop
   where
     preferences = housePreferences
     absent = consentAbsentNote
@@ -1179,12 +1367,14 @@ removalClosing =
 --
 -- __At @Install@ the flag defaults do the steering and they steer it well.__
 -- @'Agentic.Exec.scriptedDefault'@ answers a flag @yes@, so the consent file is
--- present, the unit is up and the endpoint answers: the run walks the whole
--- installation and ends in 'installedNote', which is the arm an operator wants
--- rehearsed. The other three arms are one line each — @(consentBrief, \"no\")@
--- reaches the owner's terminal, @(unitBrief, \"no\")@ reaches the not-running
--- ending, and @(endpointBrief, \"no\")@ reaches the most interesting one — and all
--- four exit 0.
+-- present, the owner says the activation has landed, the unit is up and the
+-- endpoint answers: the run walks the whole installation and ends in
+-- 'installedNote', which is the arm an operator wants rehearsed. The other four
+-- arms are one line each — @(consentBrief, \"no\")@ reaches the owner's
+-- terminal, @(activationLead, \"no\")@ the declared-not-activated ending,
+-- @(unitBrief, \"no\")@ the not-running ending, and @(endpointBrief, \"no\")@ the
+-- most interesting one — and all five exit 0. At @Remove@ with @host=vps@ the
+-- refusal's one report act takes the @DONE@ default and exits 0 too.
 --
 -- __The nine obligations share one canned answer, and that is correct here.__ They
 -- share an opening chunk by construction, because 'obligationFn' is one body
@@ -1193,14 +1383,13 @@ removalClosing =
 -- answers all nine — which is what a shared body /means/, and it is the same fact
 -- @wf cost@ reports when it prices nine calls at one body's worth of nodes.
 --
--- __One consequence shows in the run's own bills and is worth reading correctly.__
--- A scripted @service-install@ reports @billFresh 23@ and @billMemo 15@, and the
--- gap of eight is __the table's and not the program's__: the nine planning
--- questions differ, because each carries its own obligation, but the nine applying
--- acts are handed the same canned plan and are therefore the same question eight
--- times over. Under a real engine the nine plans differ and the nine acts differ
--- with them. A rehearsal is a rehearsal, and this is the one place the difference
--- is visible in a number.
+-- __One consequence is worth reading correctly in a rehearsal's transcript.__
+-- The nine planning questions differ, because each carries its own obligation,
+-- but the nine applying acts are handed the same canned plan and are therefore
+-- the same words nine times over. They are still nine acts — an act is an
+-- effect, and the run bills every effect occurrence — so a scripted
+-- @service-install@ reports @billFresh 24@ and @billMemo 24@. Under a real
+-- engine the nine plans differ and the nine acts differ with them.
 serviceScript :: ServiceOp -> [(Text, Text)]
 serviceScript Install =
   [ (shapeBrief, shaped),

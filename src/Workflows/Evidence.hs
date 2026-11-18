@@ -97,6 +97,7 @@ module Workflows.Evidence
 
     -- * The NixOS host
     nixosBuild,
+    darwinBuild,
     systemctlStatus,
     httpHealth,
 
@@ -772,57 +773,83 @@ commentsStats script =
 -- The NixOS host
 -- ---------------------------------------------------------------------------
 
--- | @.\/build SUBCOMMAND [FLAGS]@ — the managed host's own build driver.
+-- | @.\/build build@ — a managed NixOS host's own build driver, at the one mode
+-- of it that builds without activating.
 --
 -- /Source:/ @skills\/nixos\/SKILL.md@: \"on a managed NixOS host, run builds and
 -- switches through the host's build driver from @\/etc\/nixos@, for example
 -- @cd \/etc\/nixos && .\/build switch@ … the driver owns the @.nixos-build@
 -- lock; never create, remove, or seize that path manually. If the driver cannot
--- acquire its lock, report its error and stop.\"
+-- acquire its lock, report its error and stop\", and \"a switch or any other
+-- activation, local or remote, runs only with the user's explicit approval. Fix
+-- and build first, ask before activating\".
 --
--- __Three things this argv makes structural.__
+-- __Four things this argv makes structural.__
 --
+--   * __The subcommand is a literal, and it is @build@.__ The skill's own
+--     example is @switch@, which activates; the driver's own default, with no
+--     subcommand at all, is also @switch@. So the mode is never left to the
+--     driver and never chosen by an input: there is no binding in this module
+--     whose argv can activate a configuration, and the activation the skill
+--     reserves for the owner's approval is one this tree cannot perform.
 --   * __The @cd@ is gone, because a @cd@ is shell.__ "Agentic.Shell" runs an
---     argv with @proc@ in the run's own working directory, so the corpus's
+--     argv with @proc@ in the run's own working directory, so the skill's
 --     @cd \/etc\/nixos &&@ becomes a requirement on where the run is started —
 --     and @wf plan --raw@ prints @.\/build build@, so a reader can see which
 --     directory the receipt is about. A relative @.\/build@ rather than an
 --     absolute path is deliberate: the driver is the /host's/, and hard-coding
 --     one machine's layout into this repository would make the argv a lie on the
 --     next one.
---   * __The lock cannot be seized, because nothing here can seize it.__ There is
---     no @rm@ and no @touch@ in this module, so \"never create, remove, or seize
---     that path\" is not a rule a run is trusted with; it is a command that does
---     not exist. And \"report its error and stop\" is what a @text@ ask on a
---     nonzero exit already does.
---   * __The VPS flags are program-authored.__ @--max-jobs 1 --cores 1@ is,
---     in the corpus, a sentence a model must remember on one host out of
---     several. Here it is this parameter, computed in Haskell from the run's
---     @host@ input before the program exists — tier 1, zero questions, zero
---     paths — and it is in the printed argv either way.
-nixosBuild :: Text -> [Text] -> Party 'IsTool
-nixosBuild subcommand flags =
-  tool "nixos-build" `running` ("./build", subcommand : flags)
+--   * __The lock cannot be seized by this tree, because nothing here can seize
+--     it.__ There is no @rm@ and no @touch@ in this module, so \"never create,
+--     remove, or seize that path\" is not a rule a run is trusted with; it is a
+--     command that does not exist. What the driver does with its own lock is
+--     the driver's.
+--   * __No flags, and no VPS form.__ The skill forbids evaluating or compiling
+--     the configuration locally on VPS, so no run builds there at all:
+--     'Workflows.Nix.hostDriver' answers 'Nothing' for that host, and the rows
+--     that would have built refuse before their program exists.
+nixosBuild :: Party 'IsTool
+nixosBuild = tool "nixos-build" `running` ("./build", ["build"])
+
+-- | @.\/build system@ — a nix-darwin checkout's own build driver.
+--
+-- /Source:/ @skills\/nixos\/SKILL.md@'s last bullet: \"when the user reports
+-- that @.\/build system@ fails on Hera or Clio: it builds the nix-darwin system
+-- from the checkout the user is working in, without activating it. Diagnose
+-- from the first real error in the build log, fix the cause in that checkout
+-- only, and rebuild.\"
+--
+-- __A second binding and not a parameter of 'nixosBuild', deliberately.__ The
+-- two drivers share a file name and nothing else: the nix-darwin one knows the
+-- modes @system@, @pkg@, @emacs@, @python@ and @haskell@ and refuses @build@ with
+-- a usage error, and the NixOS one does not know @system@ and would read it as
+-- an extra argument to its default, which is @switch@. So which of the two a run
+-- names is decided in Haskell from the @host@ input
+-- ('Workflows.Nix.hostKind'), only an explicit @hera@ or @clio@ selects this
+-- one, and the two printed party names — @darwin-build@ against
+-- @nixos-build@ — say which a plan chose.
+darwinBuild :: Party 'IsTool
+darwinBuild = tool "darwin-build" `running` ("./build", ["system"])
 
 -- | @systemctl status UNIT@ — is the unit up? Nonzero when it is not.
 --
--- /Source:/ @commands\/install-service.md@ item 10 (\"test to ensure the newly
--- installed service is working before you finish your work\") and
--- @commands\/remove-service.md@'s systemd clause. In both files that test is a
--- thing an agent is told to do at the end; here it is an exit code, so it is
--- asked as a flag or a verdict and never as text.
+-- /Source:/ @skills\/install-service\/SKILL.md@ item 10 (\"test to ensure the
+-- newly installed service is working before you finish your work\"). In the
+-- skill that test is a thing an agent is told to do at the end; here it is an
+-- exit code, so it is asked as a flag and never as text.
 systemctlStatus :: Text -> Party 'IsTool
 systemctlStatus unit = tool "systemctl" `running` ("systemctl", ["status", unit])
 
 -- | @curl -fsS -m 10 URL@ — does the service answer over HTTPS? Nonzero when it
 -- does not.
 --
--- /Source:/ @commands\/install-service.md@ items 2 and 10: an nginx virtual host
--- with a TLS certificate, and a test that the service works. @-f@ makes an HTTP
--- error status a nonzero exit, which is what turns \"test it works\" into a
--- flag; @-m 10@ is what keeps a hung host from becoming a hung run, and a
--- timeout is a __gap__ rather than a @no@ — the distinction "Agentic.Shell"'s
--- answer table makes and the corpus cannot.
+-- /Source:/ @skills\/install-service\/SKILL.md@ items 2 and 10: an nginx
+-- virtual host with a TLS certificate, and a test that the service works. @-f@
+-- makes an HTTP error status a nonzero exit, which is what turns \"test it
+-- works\" into a flag; @-m 10@ is what keeps a hung host from becoming a hung
+-- run, and a timeout is a __gap__ rather than a @no@ — the distinction
+-- "Agentic.Shell"'s answer table makes and prose cannot.
 httpHealth :: Text -> Party 'IsTool
 httpHealth url = tool "http-health" `running` ("curl", ["-fsS", "-m", "10", url])
 
@@ -971,8 +998,8 @@ filePresent path = tool "file-present" `running` ("test", ["-f", path])
 --
 -- __This is a widening of this module, and it is stated here so it can be
 -- reviewed as one.__ Every other argv above names its program in this file; the
--- nearest precedents ('commentsInventory', 'nixosBuild') let an input name a
--- /script/ or a /subcommand/ under a program this file chose. Here the operator
+-- nearest precedent ('commentsInventory') lets an input name a /script/ under
+-- a program this file chose. Here the operator
 -- chooses the program too, because what decides an experiment is the
 -- repository's own evaluator and nothing this tree could name in advance.
 --
@@ -1197,9 +1224,10 @@ translationStage stage arguments =
 
 -- | @test -f PATH@ — a gate the run itself cannot pass.
 --
--- /Source:/ @commands\/install-service.md@'s two capital-letter pleas (\"DO NOT
--- generate the certificate yourself, ask me\"), and Isaac's @stack-prs@ consent
--- file, which are the same construct twice.
+-- /Source:/ @skills\/install-service\/SKILL.md@'s rule that the owner creates
+-- what is his (\"ask me before you create any new SOPS secret or Web SSL
+-- certificate, at whichever step the need arises\"), and Isaac's @stack-prs@
+-- consent file — the same construct twice: a go-ahead only a person can give.
 --
 -- __A person's question is not a real gate when unattended__: a scripted run
 -- answers a flag @yes@, and a live run reaches whoever is watching — or nobody.

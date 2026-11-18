@@ -143,12 +143,18 @@ inputsFor() {
     # here.
     productize) ins=(--input-arg paths= --input-arg scope=) ;;
     # The three nix rows share one invocation shape, which is what makes them one
-    # family. `host=` empty is the unconstrained default, so the numbers below are
-    # the non-VPS shape — and that is tier 1, which changes an argv and a define
-    # rather than a path, so the pinned `paths` holds either way.
+    # family. `host=` empty is a managed NixOS host, so the numbers below are the
+    # `./build build` shape; `host=hera` or `host=clio` swaps the argv for
+    # `./build system` and moves no path. `host=vps` is tier 1 too, but it
+    # chooses a DIFFERENT program -- the skill forbids a local build there, so the
+    # row is one refusing report, 1 path and 1 consultation -- and is reached by
+    # `--input-arg host=vps`, never by this gate's empty invocation.
     nix-*) ins=(--input-arg subject= --input-arg output= --input-arg host=) ;;
     # `service=` empty names the consent file `.consent/service-unnamed`, which is
     # exactly what a plan should print for an operator who forgot the flag.
+    # `host=` empty is a NixOS host; `service-remove --input-arg host=vps` is the
+    # same one-step refusal as the nix rows', and `service-install`, which never
+    # builds, is the same program on every host.
     service-*) ins=(--input-arg service= --input-arg domain= --input-arg host=) ;;
     # Wave 4's second half. `expense` names a directory, and `""` is given a
     # meaning in Haskell rather than left to the command: an absent path becomes a
@@ -172,7 +178,7 @@ inputsFor() {
     translate-es) ins=(--input-arg text=) ;;
     # `nodered` names TWO identifiers and a scripts directory, and all three are
     # validated or defaulted in Haskell: `flow=` and `node=` empty fail the skill's
-    # own FLOW_ID regex, so `wf plan --raw` prints
+    # own FLOW_ID rule, so `wf plan --raw` prints
     # `node-red-admin flow get <no valid flow id given>` and this gate's own
     # `--scripted` run never reaches a command at all. Same rule as `comments`
     # and `expense`, applied to an identifier rather than to a path.
@@ -418,7 +424,7 @@ pin prose-johnw         branch       20       7
 # are the rows that TRANSPLANT A SUBSTANTIAL RUBRIC rather than compose waves 1-3.
 # Only two of the eight call anything (`productize`'s two acting turns and
 # `service-install`'s nine obligations are calls of this wave's own functions), and
-# the ceilings are correspondingly the widest in the table — 31 and 23 — because
+# the ceilings are correspondingly the widest in the table — 31 and 24 — because
 # what a specialist costs is the size of the thing it is specialising in.
 
 # The dead-code pass (`Workflows.EliminateDeadCode`). Eleven paths, and every one of them is
@@ -451,31 +457,37 @@ pin productize          branch        6      31
 
 # The NixOS host (`Workflows.Nix`). THREE IDENTICAL TRIPLES, and that is the row
 # family's strongest evidence: `nix-rebuild`, `nix-alert` and `nix-integration`
-# differ only in what their symptom IS -- a receipt, an alert payload plus its
-# routing, or a pasted error with the corpus's own sample as its default -- and all
-# three of those are tier 1. A difference decided in ordinary Haskell over an input
-# changes a define and an argv, never a question and never a path, so three of the
-# owner's commands price the same to the digit.
+# differ only in what their symptom IS -- a receipt and the operator's log, an
+# alert payload plus its routing and the skill's duties for an alert, or a named
+# integration with the skill's example error as its default -- and all three of
+# those are tier 1. A difference decided in ordinary Haskell over an input
+# changes a define and an argv, never a question and never a path, so three of
+# the nixos skill's triggers price the same to the digit.
 #
-# Eight paths each: the first build's verdict has three arms, and one of those arms
-# carries a two-trip gate with two endings. The `fix-alert` rework shows up here as
-# an ABSENCE -- there is no compression question on any path, which is why the
-# ceiling is 9 and not 10.
+# Eight paths each: the first build's verdict has three arms, and one of those
+# arms carries a two-trip gate with two endings. The ceiling is the working arm:
+# baseline build 1 + diagnosis 1 + repair act 1 + three gate checks and two
+# repair proposals 5 + report 1 = 9. Nothing activates on any path, so the
+# skill's post-activation confirmations are endings' words, not questions.
 pin nix-rebuild         branch        8       9
 pin nix-alert           branch        8       9
 pin nix-integration     branch        8       9
 
 # Services on the host (`Workflows.Service`). `service-install`'s minFold of 2 is
 # the number worth reading first: the consent file is absent, so the run asks the
-# owner for the certificate and the secrets and ends, having changed nothing. Its
-# 23 is the other end of the same branch -- nine obligations at two questions each,
-# the shape question, two health receipts and the report.
+# owner for his go-ahead and ends, having changed nothing. Its 24 is the other end
+# of the same branch -- the consent flag 1 + the shape question 1 + nine
+# obligations at two questions each 18 + the owner's answer that his approved
+# activation has landed 1 + two health receipts 2 + the report 1. Five paths:
+# no consent, not activated, not running, not answering, installed. The fifth
+# path and the 24th consultation are that owner question, added when the row
+# stopped testing a service nothing had built or activated (it was 4 and 23).
 #
 # `service-remove` is the tree's exemplar of structural read-only, and its numbers
 # say so: twelve of its fifteen minimum consultations are questions asked at `text`,
 # which have no write authority at all, and the single node in the program that can
 # write anything writes a script it does not run.
-pin service-install     branch        4      23
+pin service-install     branch        5      24
 pin service-remove      branch        6      19
 
 # ---------------------------------------------------------------------------
@@ -738,9 +750,9 @@ done <<< "$usage_registered"
 too_wide=$(awk 'length($0) > 80 { print NR ":" length($0); exit }' "$work/usage.out")
 [ -z "$too_wide" ] || bad wf "usage line width" "at most 80" "$too_wide"
 
-# The row with the longest `wf list` blurb, which is the one whose usage line
-# must be cut: `nodered` at 141 characters. It stood at `retest-categorical`
-# until that row was retired; any row over 80 exercises the same property.
+# A row whose `wf list` blurb is far over 80 characters, so its usage line
+# must be cut: `nodered`, at 151. It stood at `retest-categorical` until that
+# row was retired; any row over 80 exercises the same property.
 full_blurb=$(sed -n 's/^  nodered  *//p' "$work/list")
 # Split only at top-level row boundaries. `capabilities` is now a nested object
 # between `blurb` and `name`, so splitting at every `{` loses the blurb before

@@ -1094,32 +1094,49 @@ partnerProgram role =
                           call_ partnerReportFn (arg (stated notDrainedNote) :> arg final :> arg second :> noArgs)
                           stop
                         else W.do
-                          -- The review's own last line, for nothing: a batch
-                          -- the review does not call resolved is not committed.
-                          resolved <- tested reviewResolved second
+                          -- Both rounds' reviews, each by its own last line,
+                          -- for nothing. Round one's is read too: an
+                          -- observation it calls unresolved may already be
+                          -- deleted, so it is not in the listing round two
+                          -- reviewed, and round two's RESOLVED says nothing
+                          -- about it.
+                          firstResolved <- tested reviewResolved first
 
-                          if resolved
+                          if firstResolved
                             then W.do
-                              call_ commitFn
-                                ( arg [wf|
-                                    The batch, as listed before the drain:
+                              resolved <- tested reviewResolved second
 
-                                    {batch}
+                              if resolved
+                                then W.do
+                                  call_ commitFn
+                                    ( arg [wf|
+                                        The batch, as listed before the drain:
 
-                                    Arrived before the second round:
+                                        {batch}
 
-                                    {after}
+                                        Arrived before the second round:
 
-                                    The main agent's review of the last round:
+                                        {after}
 
-                                    {second}|]
-                                    :> arg cleanupCommitStyle
-                                    :> noArgs
-                                )
-                              call_ partnerReportFn (arg (stated drainedNote) :> arg final :> arg second :> noArgs)
-                              stop
+                                        The main agent's review of the first round:
+
+                                        {first}
+
+                                        The main agent's review of the second round:
+
+                                        {second}|]
+                                        :> arg cleanupCommitStyle
+                                        :> noArgs
+                                    )
+                                  call_ partnerReportFn (arg (stated drainedNote) :> arg final :> arg second :> noArgs)
+                                  stop
+                                else W.do
+                                  call_ partnerReportFn (arg (stated unresolvedNote) :> arg final :> arg second :> noArgs)
+                                  stop
                             else W.do
-                              call_ partnerReportFn (arg (stated unresolvedNote) :> arg final :> arg second :> noArgs)
+                              -- Round one's review is the unresolved one, so it
+                              -- is the one the report carries.
+                              call_ partnerReportFn (arg (stated unresolvedNote) :> arg final :> arg first :> noArgs)
                               stop
                     else W.do
                       resolved <- tested reviewResolved first

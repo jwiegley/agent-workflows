@@ -433,16 +433,19 @@ pin account-report      pipeline      1      11
 # on both of its two paths (published, or nothing published), so it prices
 # exactly. A pass added to `heavy-review` moves this row with it.
 #
-# `partner-cleanup`'s six paths are a two-round drain's — nothing to do; drained
-# after one round, or after two, each split by the main agent's review; or still
-# not drained — and its minFold of 2 is the arm where the directory was already
-# empty. 4 -> 6 on 2026-11-17: the review now ends in a fixed RESOLVED or
-# UNRESOLVED line, read by a free decider, and only RESOLVED reaches `commitFn`
-# (two questions), so each drained arm gained an unresolved sibling that
-# commits nothing. The ceiling stays 12 (batch receipt, two rounds of three,
-# two re-reads, the commit's two, the report); the folds are 2, 6, 8, 10 (x2), 12.
+# `partner-cleanup`'s seven paths are a two-round drain's — nothing to do;
+# drained after one round, split by the main agent's review; drained after two,
+# split three ways (round one's review unresolved, round two's unresolved, both
+# resolved); or still not drained — and its minFold of 2 is the arm where the
+# directory was already empty. Each review ends in a fixed RESOLVED or
+# UNRESOLVED line read by a free decider, and only a drain whose every review
+# said RESOLVED reaches `commitFn` (two questions). Round one's review is read
+# on the two-round arm as well, because an observation it calls unresolved may
+# already be deleted and so be missing from what round two reviewed. The
+# ceiling stays 12 (batch receipt, two rounds of three, two re-reads, the
+# commit's two, the report); the folds are 2, 6, 8, 10 (x3), 12.
 pin partner-reviewer    branch        2       9
-pin partner-cleanup     branch        6      12
+pin partner-cleanup     branch        7      12
 
 # The prose dial (`Workflows.Prose.Polish`). Four settings, and the number to look
 # at is `prose-smooth`'s 15 paths: that is `Workflows.Escalation`'s own arithmetic

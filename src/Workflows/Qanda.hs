@@ -78,7 +78,7 @@
 --
 --   4. __The record is audited by somebody who was not in the room.__ A
 --      walkthrough written by the party that conducted it is a party grading its
---      own transcript. 'supportBrief' is one question on a different serving model
+--      own transcript. 'supportBrief' is one question pinned to a different primary model
 --      whose whole job is to find a line of the record that attributes a decision
 --      to the owner which his own words do not support, and to mark it
 --      @UNSUPPORTED:@. Its answer goes into the report beside the record, and the

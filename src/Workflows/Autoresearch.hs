@@ -1670,8 +1670,10 @@ autoresearchHelp =
   * Scope is what `git status` can see. Ignored files are invisible to it, and
     a candidate that changes one is not detected. The checks on `mutable` and
     `evaluate` are lexical: a symlink, an absolute spelling of a path inside the
-    repository, or a command that reads a mutable file it does not name is not
-    caught by them.
+    repository, a path joined to a flag (`-Isrc`, `--a=b=src/x`), one reached
+    through `..`, or a command that reads a mutable file it does not name is
+    not caught by them. The check on `evaluate` compares whole words, and the
+    value after a word's first `=`.
   * The skill's scope rule is "Reject the candidate and undo only its
     unauthorized edits." This row does the reverse, deliberately: a candidate
     rejected for scope ends the run, its edits inside the mutable paths are

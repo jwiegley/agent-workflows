@@ -461,7 +461,10 @@ gitPushRestacked remote =
 -- when the remote-tracking ref no longer exists. @push.autoSetupRemote@ plays
 -- no part in either this receipt or the explicit-refspec push. A branch that
 -- has @REMOTE\/\<name\>@ but no upstream configured is @none@: not proven to
--- be its counterpart, so not pushed.
+-- be its counterpart, so not pushed. One configuration is not covered: a
+-- @remote.REMOTE.push@ refspec of the owner's own gives @%(push)@ a value with
+-- no upstream set, and one that maps to another name makes the receipt test a
+-- different ref from the one @git push REMOTE HEAD@ writes.
 --
 -- It exits @0@ in every case, so it is safe at @text@.
 gitCounterpart :: Text -> Party 'IsTool
@@ -1406,7 +1409,11 @@ scoreTaken path = tool "score" `running` ("awk", [readThenMark, path])
   where
     readThenMark =
       "BEGIN { while ((getline line < \"/dev/stdin\") > 0) print line; "
-        <> "while ((getline line < ARGV[1]) > 0) print line; close(ARGV[1]); "
+        <> "n = 0; while ((getline line < ARGV[1]) > 0) { print line; if (line ~ /[^ \t]/) n++ } close(ARGV[1]); "
+        -- An evaluation that truncated the score file wrote no score either:
+        -- say so in the receipt, or its last line would be whatever came on
+        -- standard input.
+        <> "if (n == 0) print \"SCORE NOT WRITTEN\"; "
         <> "print \"SCORE NOT WRITTEN\" > ARGV[1]; exit 0 }"
 
 -- | @cat@ with no arguments — the question's words, echoed: two receipts bound

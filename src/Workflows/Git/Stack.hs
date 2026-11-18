@@ -1159,7 +1159,8 @@ stackHelp r =
           `remote.pushDefault` fixed on its command line, so your own push
           settings cannot widen it. A branch made from `origin/main`, one whose
           upstream is on another remote, and one with `origin/<its name>` but
-          no upstream set are all left for you to push.|]
+          no upstream set are all left for you to push. A `remote.origin.push`
+          refspec of your own is not accounted for.|]
 
 -- | The canned replies a @--scripted@ run answers from, keyed by prefix.
 --

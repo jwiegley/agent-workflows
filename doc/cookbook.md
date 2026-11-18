@@ -36,7 +36,7 @@ Three practical notes that save a first run:
 
 * **`--scratch "$PWD"` under `--engine acp`, whenever the run should touch your
   tree.** Without it the adapter is started in a fresh temporary directory, and
-  that directory is the only place an acting turn may write — so a repair loop
+  that directory is where an acting turn works — so a repair loop
   repairs a copy and a report is written somewhere you will not look. That is
   deliberate: a run not given a directory of its own would be authorizing writes
   into whatever directory it was started from. Under `--session` the question
@@ -50,7 +50,7 @@ Three practical notes that save a first run:
 
 The prices below read `level · minFold to maxFold over N paths`. `minFold` is
 the cheapest ending — often a refusal — and `maxFold` is the worst case the run
-cannot exceed. Sixteen of the forty-two price *exactly*, min equal to max, and
+cannot exceed. Sixteen of the forty-six price *exactly*, min equal to max, and
 those are written as a single number.
 
 ## `review-heavy`
@@ -577,7 +577,8 @@ wf run stack-rebase --scripted --input-arg trunk= --input-arg tip= \
   `remote.pushDefault` fixed on its command line, so your own push
   settings cannot widen it. A branch made from `origin/main`, one whose
   upstream is on another remote, and one with `origin/<its name>` but
-  no upstream set are all left for you to push.
+  no upstream set are all left for you to push. A `remote.origin.push`
+  refspec of your own is not accounted for.
 * The path is checked, not assumed: `gt parent` is asked first, and a branch
   that is not this row's path stops with nothing touched.
 * The rewrite is started by the program's argv and continued by the fixer
@@ -1364,7 +1365,7 @@ wf run partner-reviewer --scripted --input-arg commit= --input-arg observations=
 
 <!-- wf:begin partner-cleanup -->
 
-`branch · 2 to 12 over 6 paths`
+`branch · 2 to 12 over 7 paths`
 
 The consumer role of `skills/wiggum/resources/partner-review.md` as a
 program: the other half of the partnership. Two drain rounds, each
@@ -2597,8 +2598,9 @@ wf run translate --scripted --input-arg text= --input-arg glossary= --input-arg 
   rather than after.
 * The reviewers run on the drafter's own serving ladder, which is the skill's
   "the session's own model and effort level"; the one exception is the
-  back-translation, which runs on a different serving model so that the
-  reading of meaning is independent of the drafter's.
+  back-translation, which is pinned to a different primary model so that
+  the reading of meaning is independent of the drafter's (the fail-over
+  ladders share models, so a fail-over can still land both on one).
 
 <!-- wf:end translate -->
 
@@ -3037,8 +3039,10 @@ wf run autoresearch --scripted --input-arg objective= --input-arg evaluate= \
 * Scope is what `git status` can see. Ignored files are invisible to it, and
   a candidate that changes one is not detected. The checks on `mutable` and
   `evaluate` are lexical: a symlink, an absolute spelling of a path inside the
-  repository, or a command that reads a mutable file it does not name is not
-  caught by them.
+  repository, a path joined to a flag (`-Isrc`, `--a=b=src/x`), one reached
+  through `..`, or a command that reads a mutable file it does not name is
+  not caught by them. The check on `evaluate` compares whole words, and the
+  value after a word's first `=`.
 * The skill's scope rule is "Reject the candidate and undo only its
   unauthorized edits." This row does the reverse, deliberately: a candidate
   rejected for scope ends the run, its edits inside the mutable paths are
@@ -3441,7 +3445,7 @@ wf run hello-world --scripted --input-arg language=
 | --- | --- | --- |
 | **Refuses a one-session engine** | `wiggum`; `wiggum-duet` when the judge shares a backend with any work pin, or takes the default | verification comes from a separate evaluator, and one shared pane means the judge has read the work. Both refuse before spending anything |
 | **Wants a watched pane** | `commit`, `commit-bankruptcy`; `partner-reviewer` (a pane that is *not* the work's); `partner-cleanup` (the work's own, because it edits); `account-halt`, `expense`, `qanda`, `service-install`, `service-remove` | a person's question is not a real gate when unattended — `--scripted` answers a flag *yes* and an unwatched run reaches nobody. The commit family is watched for a different reason: it is decomposing your tree |
-| **Wants `--scratch "$PWD"` under acp** | every row that edits: `green-ci`, `stack`, `stack-rebase`, `resolve`, `issue`, `autoresearch`, `dead-code`, `comments`, `productize`, `nix-*`, `prose-proofread`, `prose-transcript`, `partner-cleanup`, `wiggum`, and `translate-en`, which writes its bundle there — and any other row whose written report you mean to keep | the scratch directory is the only place an act may write, and without the flag it is a fresh temporary one |
+| **Wants `--scratch "$PWD"` under acp** | every row that edits: `green-ci`, `stack`, `stack-rebase`, `resolve`, `issue`, `autoresearch`, `dead-code`, `comments`, `productize`, `nix-*`, `prose-proofread`, `prose-transcript`, `partner-cleanup`, `wiggum`, and `translate-en`, which writes its bundle there — and any other row whose written report you mean to keep | the scratch directory is where an act works (a working directory, not a sandbox), and without the flag it is a fresh temporary one |
 | **Fine anywhere** | `review-heavy`, `fess`, the confer family, the other two account rows, `prose-smooth`, `prose-johnw`, `denote`, `translate`, `translate-es`, `nodered`, `teams`, `system-baseline`, `hello`, `hello-world` | they consult without editing your tree, and some write one report. The transport still changes what a report *means* — see `fess` and `confer` — but no ending is unreachable |
 
 ## Building and installing it

@@ -1829,7 +1829,7 @@ not this table.
 | `skills/restack` | `stack-rebase` | the skill's plain-git path |
 | `skills/resolve` | `resolve` | the tree's conflicts resolved and staged, never committed; the same doctrine is `resolveFn`, which the git family and both Wiggum rows call |
 | `skills/fix-ci` | `green-ci` | a pull request repaired until its checks pass |
-| `skills/fix` | `issue` | a GitHub issue analysed, fixed, committed through `commitFn` and opened as a pull request |
+| `skills/fix` | `issue` | a GitHub issue analysed, fixed and committed through `commitFn`, then opened as a pull request — or, on a Graphite branch, handed to the owner to submit |
 | `skills/halt` | `account-halt` | a clean stopping point and its handoff |
 | `skills/halt`, step 3 | `account-report` | the remaining-scope plan |
 | `skills/sitrep` | `account-sitrep` | the situational report |

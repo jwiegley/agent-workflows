@@ -27,7 +27,7 @@
 -- |                                           | 'bahaiGlossary' (its 50 established terms, as one define)      |
 -- +-------------------------------------------+---------------------------------------------------------------+
 -- | its closing paragraph (\"double-check by  | the @fidelity@ lens — the back-translation, and the one seat   |
--- | translating back into English\")          | on a different serving model                                   |
+-- | translating back into English\")          | pinned to a different primary model                            |
 -- +-------------------------------------------+---------------------------------------------------------------+
 -- | @skills\/persian\/TERMS.csv@              | @'Agentic.Workflow.input' \"glossary\"@ — authoritative, and    |
 -- |                                           | it outranks 'bahaiGlossary' by a stated rule                   |
@@ -357,8 +357,9 @@ translateHelp d =
     rather than after.
   * The reviewers run on the drafter's own serving ladder, which is the skill's
     "the session's own model and effort level"; the one exception is the
-    back-translation, which runs on a different serving model so that the
-    reading of meaning is independent of the drafter's.
+    back-translation, which is pinned to a different primary model so that
+    the reading of meaning is independent of the drafter's (the fail-over
+    ladders share models, so a fail-over can still land both on one).
   |]
   where
     row = translateName d
@@ -450,7 +451,7 @@ teamRoster d src
 -- are kept in order because the order is the method: translate back /without
 -- looking at the source first/, and only then compare.
 --
--- __The one seat on a different serving model.__ See the module header, item 7.
+-- __The one seat pinned to a different primary model.__ See the module header, item 7.
 fidelityLens :: Direction -> Lens
 fidelityLens d =
   Lens

@@ -665,7 +665,7 @@ duetProgram =
 
                           if clean
                             then W.do
-                              current <- passes (gitBaseIsAncestor trunk) [wf|{currentBrief}|]
+                              current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
 
                               if current
                                 then W.do
@@ -725,7 +725,7 @@ duetProgram =
 
                           if clean
                             then W.do
-                              current <- passes (gitBaseIsAncestor trunk) [wf|{currentBrief}|]
+                              current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
 
                               if current
                                 then W.do

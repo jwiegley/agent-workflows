@@ -105,9 +105,8 @@
 --      does not exist.__ @SKILL.md@ (loop step 5), @resources\/git.md@ and
 --      @resources\/working-policies.md@ all say it, because it is the one
 --      irreversible thing an unattended loop could do, and all three now name it
---      as the human's step in the @halt@ skill's Hand-off. There is no
---      @'Workflows.Evidence.gitPushLease'@ in this module, no @gh pr create@ and
---      no @gt submit@: the currency step is local, and the prohibition is an
+--      as the human's step in the @halt@ skill's Hand-off. There is no push
+--      argv reachable from this module, no @gh pr create@ and no @gt submit@: the currency step is local, and the prohibition is an
 --      __absence__ rather than a rule a tired runner is trusted with. Grep this
 --      file for @push@ and the answer is this paragraph, the briefs that forbid
 --      it, and the report's hand-off that names it as the person's step. (The
@@ -154,7 +153,7 @@
 --      property.__ @resources\/git.md@ tells the step to /abort/ a rebase whose
 --      conflict would need a guess about intent, and an aborted rebase leaves a
 --      clean tree — so @git diff --check@ alone would pass a branch that never
---      moved. After it, 'Workflows.Evidence.gitBaseIsAncestor' asks the question
+--      moved. After it, 'Workflows.Evidence.gitIsAncestor' asks the question
 --      that file's step 6 proves with (\"@git merge-base --is-ancestor
 --      \<remote\>\/\<base\> \<new-tip\>@ succeeds\"), and a no is its own
 --      ending ('notCurrentNote').
@@ -383,7 +382,7 @@ worker = tool "wiggum-work"
 -- command is @gt restack@ or @git rebase@ is a fact about the repository. What
 -- is program-authored either side of it is the doctrine (@resolveFn@) and the
 -- two postconditions (@'Workflows.Evidence.gitDiffCheck'@ and
--- @'Workflows.Evidence.gitBaseIsAncestor'@).
+-- @'Workflows.Evidence.gitIsAncestor'@).
 restacker :: Party 'IsTool
 restacker = tool "wiggum-restack"
 
@@ -899,7 +898,7 @@ markersBrief =
 --
 -- /Source:/ @skills\/wiggum\/resources\/git.md@ step 6, \"@git merge-base
 -- --is-ancestor \<remote\>\/\<base\> \<new-tip\>@ succeeds (the branch is
--- current)\", read by 'Workflows.Evidence.gitBaseIsAncestor' as an exit code.
+-- current)\", read by 'Workflows.Evidence.gitIsAncestor' as an exit code.
 --
 -- __Why it is a second flag and not a replacement.__ The two postconditions see
 -- different failures. An aborted rebase — what step 4 now demands when a
@@ -1986,7 +1985,7 @@ wiggumProgram =
 
                           if clean
                             then W.do
-                              current <- passes (gitBaseIsAncestor trunk) [wf|{currentBrief}|]
+                              current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
 
                               if current
                                 then W.do
@@ -2032,7 +2031,7 @@ wiggumProgram =
 
                           if clean
                             then W.do
-                              current <- passes (gitBaseIsAncestor trunk) [wf|{currentBrief}|]
+                              current <- passes (gitIsAncestor trunk) [wf|{currentBrief}|]
 
                               if current
                                 then W.do

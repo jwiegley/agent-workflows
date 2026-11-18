@@ -107,7 +107,15 @@ inputsFor() {
     # more: the partner reviewer's roster is `heavy-review`'s fixed five, and
     # the cleanup reads none.
     issue) ins=(--input-arg issue=) ;;
-    account-*) ins=(--input-arg scope=) ;;
+    # `push=` empty is no push at all — the program then holds no push argv —
+    # `mode=` empty is a halt, and `journal=` empty is no journal kept, so its
+    # call is unreachable. All three are read in Haskell before the program
+    # exists; none shapes a roster.
+    account-halt)
+      ins=(--input-arg scope= --input-arg push= --input-arg mode= --input-arg journal=)
+      ;;
+    account-sitrep) ins=(--input-arg scope= --input-arg journal=) ;;
+    account-report) ins=(--input-arg scope=) ;;
     partner-*)
       ins=(--input-arg commit= --input-arg observations=)
       ;;
@@ -286,7 +294,14 @@ pin review-heavy        branch        3      10
 
 # The gated fix loop (`Workflows.Fix.Green`). The path count is the loop's, and
 # it is the number to watch: a row that grew a branch grew a way to end.
-pin green-ci            branch        8      10
+#
+# 8 -> 16 paths and 10 -> 11 on 2026-11-17, when the row was brought to the
+# current bugbot skill: `gt parent` is asked before the sweep (one question),
+# and its two answers call two sweeps — `gt submit` on a Graphite branch, `git
+# push` on a plain one — each followed by the same eight-ending gate. Ceiling:
+# the ledger, the Graphite flag, the sweep, four checks and three repairs, and
+# the report: 1 + 1 + 1 + 4 + 3 + 1 = 11.
+pin green-ci            branch       16      11
 
 # The commit-discipline pipeline (`Workflows.Git.Commit`). One `commitFn` with
 # two rows of its own over it; the rungs differ in what they ask of the
@@ -310,11 +325,25 @@ pin commit-bankruptcy   branch        9      10
 # can tell a repair from a drift.
 pin fess                branch        2      16
 
-# The git family (`Workflows.Git.Stack`). One body, two rungs, and the two
-# numbers to watch are `stack` against `stack-rebase` — IDENTICAL, because they
-# are the same program with a different argv deciding.
-pin stack               branch       40      21
-pin stack-rebase        branch       40      21
+# The git family (`Workflows.Git.Stack`): the restack skill's Graphite path
+# (`stack`) and plain-git path (`stack-rebase`), one body.
+#
+# Re-pinned on 2026-11-17 to the current skill: 40 -> 54 and 21 -> 25 for
+# `stack`, 40 -> 66 and 21 -> 27 for `stack-rebase`. Both now ask `gt parent`
+# first (the path choice) and check the base before anything moves (two
+# refusal endings), start the rewrite with the program's own argv, and test
+# `git merge-base --is-ancestor` before publishing (a not-up-to-date ending).
+# The conflict gate gives 4 settled and 4 unsettled endings, the build gate 3
+# and 3, so: `stack` = 4 x (3 x 3 + 3) + 4 + 2 = 54, where the 3 leaves after a
+# green build are lost, published, not up to date; `stack-rebase` has a fourth
+# — no remote counterpart, nothing pushed — so 4 x (3 x 4 + 3) + 4 + 2 = 66.
+# Ceilings: path flag, probe, three record receipts, sync, doctrine, start,
+# 4 + 3 conflict trips, 3 + 2 build trips, ancestor flag, range-diff, cherry,
+# publish, report = 25 for `stack` (the probe is `gt trunk`, the sync `gt
+# get`); `stack-rebase` fetches instead of `gt get`, asks two probe receipts
+# with `trunk=` empty, and asks the counterpart flag before its push: 27.
+pin stack               branch       54      25
+pin stack-rebase        branch       66      27
 
 # The confer family (`Workflows.Confer`). Four rows, and four of the rows in
 # this table whose ceiling IS their price: nothing in them branches and nothing loops, so `minFold` equals `maxFold` and
@@ -352,35 +381,44 @@ pin teams               branch        2      13
 #
 # Nine rows, four programs, and §8's claim about them is testable from this
 # table: "these mostly `call_` waves 1–2". Three of them do, and the numbers say
-# where — `issue` at 14 is the second largest precisely because it calls
-# `commitFn` and `botSweepFn`; `account-halt` at 15 is the largest of all because
-# it calls `journalFn` and `commitFn` and then panels seven categories.
+# where — `issue` at 15 is the second largest precisely because it calls
+# `commitFn` and a bot sweep; `account-halt` at 16 is the largest of all because
+# it records twice, calls `commitFn` and then panels seven phases.
 
-# The issue driver (`Workflows.Issue`). `issue`'s 14 is the wave's second
+# The issue driver (`Workflows.Issue`). `issue`'s 15 is the wave's second
 # largest and every part of it is a call: `issueWorkFn`, then `commitFn`, then the
-# push, the pull request and `botSweepFn` over the ledger that now exists. Its
+# push, the pull request and a bot sweep over the ledger that now exists. Its
 # minFold of 2 is the gate that matters — an open pull request already mentioning
-# the issue costs one receipt and one report, which is `fix.md`'s own NOTE with a
-# price on it.
+# the issue costs one receipt and one report, which is the fix skill's own NOTE
+# with a price on it.
 #
-# The four paths are the three cheap gates: already-in-hand, already-addressed,
-# and the confirmation-test flag's two arms. A fifth path would mean a fourth
-# gate, which is a design decision.
-pin issue               branch        4      14
+# 4 -> 6 paths and 14 -> 15 on 2026-11-17: the bugbot skill never `git push`es
+# a Graphite branch, so `gt parent` is asked once in the live arm (one question)
+# and chooses which sweep the fix calls. The six paths are already-in-hand,
+# already-addressed, and the confirmation-test flag's two arms under each of
+# the Graphite flag's two.
+pin issue               branch        6      15
 
 # The three accounts (`Workflows.Account`). Two of them are `pipeline` and that
 # is the point of the pair: nothing in a sitrep or a remaining-scope report
 # branches, because there is no judgment about how to END one — so `wf cost`
 # answers with a single number and the ceiling IS the price. The third,
-# `account-halt`, branches on whether the tree really came back clean.
+# `account-halt`, branches on whether the tree came back clean, which chooses
+# whether its report leads with the half-done-unit warning.
 #
-# `account-halt` at 15 is the wave's largest: two receipts, `journalFn`,
-# `commitFn`, the push, seven report categories, the closing tree receipt and the
-# artefact. `account-sitrep`'s 13 is four receipts, eight sections and the
-# artefact; `account-report`'s 11 is two receipts, seven categories, the estimate
-# on another engine, and the artefact. An eighth category moves the last two by
-# one each, which is a Tuesday.
-pin account-halt        branch        2      15
+# `account-halt` at 16 is the wave's largest, priced as a halt with no push and
+# no journal (every input empty): two receipts, the first record, `commitFn`'s
+# two questions, seven remaining-scope phases and the act that writes them where
+# the work keeps its state, the second record, the closing tree receipt and the
+# report. It was 15 until 2026-11-17, when the row was brought to the current
+# halt skill: the unconditional journal call and the unconditional push left
+# (`push=yes` adds one plain push, `journal=PATH` adds the clock and the
+# journal act, both decided in Haskell), and the two records came in.
+# `account-sitrep`'s 13 is four receipts, eight sections and the artefact (a
+# `journal=` path adds a fifth receipt); `account-report`'s 11 is two receipts,
+# seven phases, the estimate on another engine, and the artefact. An eighth
+# phase moves the last two by one each, which is a Tuesday.
+pin account-halt        branch        2      16
 pin account-sitrep      pipeline      1      13
 pin account-report      pipeline      1      11
 

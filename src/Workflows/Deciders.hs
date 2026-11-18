@@ -4,8 +4,9 @@
 --
 -- __Provenance.__ @~\/src\/nix\/config\/ai\/commands\/deep-review.md@ Step 2 (the
 -- extension table); @skills\/parallel\/SKILL.md@ (@PARENT_HISTORY_ABSENT@);
--- @skills\/wiggum\/SKILL.md@ (the done sentinel); @commands\/fix-ci.md@ (the
--- check status); @agents\/elisp-reviewer.md@ (@lexical-binding@ on the first line);
+-- @skills\/wiggum\/SKILL.md@ (the done sentinel); @skills\/fix-ci\/SKILL.md@
+-- (the check status); @skills\/restack\/SKILL.md@ (the base probe);
+-- @agents\/elisp-reviewer.md@ (@lexical-binding@ on the first line);
 -- @agents\/coq-reviewer.md@ (@Admitted@); @agents\/rust-reviewer.md@
 -- (@// SAFETY:@).
 --
@@ -73,6 +74,8 @@ module Workflows.Deciders
     unmergedRemain,
     somethingStaged,
     openPullRequest,
+    trunkNamed,
+    baseUnsafe,
     observationsPending,
     auditIncomplete,
 
@@ -276,11 +279,10 @@ saysComplete = (LastNonEmptyLineIs, ["WORK COMPLETE"])
 -- 'Workflows.Review.Heavy') state the probe they run, not the script's.
 historyAbsent :: (Decider, [Text])
 historyAbsent = (LastNonEmptyLineIs, ["PARENT_HISTORY_ABSENT"])
-
 -- | A check run that finished clean.
 --
--- /Source:/ @commands\/fix-ci.md@, which watches @gh pr checks@ and reasons
--- about what it saw. Note that a real gate does not need this at all: an exit
+-- /Source:/ @skills\/fix-ci\/SKILL.md@, which monitors the checks with @gh@
+-- \"until everything passes\" and reasons about what it saw. Note that a real gate does not need this at all: an exit
 -- code is a @flag@ or a @verdict@ directly (see 'Workflows.Gates'). It is here
 -- for the case where the status arrived as /text/ inside something larger.
 isGreen :: (Decider, [Text])
@@ -293,11 +295,11 @@ isGreen = (AnyLineStartsWith, ["All checks were successful", "✓ "])
 -- @isRed \"✗\" == False@ exactly as the original does.
 isRed :: (Decider, [Text])
 isRed = (AnyLineStartsWith, ["✗ ", "fail", "FAIL"])
-
 -- | No conflict marker survived a resolution.
 --
--- /Source:/ @commands\/resolve.md@ and @commands\/rebase-and-fix.md@, whose
--- postcondition is exactly this and is checked by reading. Used __negated__:
+-- /Source:/ @skills\/resolve\/SKILL.md@ and @skills\/restack\/SKILL.md@ step 6
+-- (\"zero conflict markers remain\"), whose postcondition is exactly this and
+-- is checked by reading. Used __negated__:
 -- the resolution is done when this is false.
 noConflictMarkers :: (Decider, [Text])
 noConflictMarkers = (AnyLineStartsWith, ["<<<<<<<", "=======", ">>>>>>>"])
@@ -331,8 +333,8 @@ lexicalBindingFirstLine = (ContainsLine, [";;; -*- lexical-binding: t; -*-"])
 
 -- | The head is still where the review started.
 --
--- /Source:/ @commands\/bugbot.md@ and @commands\/review-github-pr.md@, both of
--- which pin @headRefOid@ and then hope. The needle is the oid the caller bound
+-- /Source:/ the retired @review-github-pr@ command and @skills\/bugbot\/SKILL.md@'s
+-- \"pushed head\", which pin a head and then hope. The needle is the oid the caller bound
 -- earlier in the run, so this is the one decider whose needles are computed —
 -- from a __receipt__, never from an answer.
 headMatches :: Text -> (Decider, [Text])
@@ -346,12 +348,12 @@ headMatches oid = (LastNonEmptyLineIs, [oid])
 -- not a string a reader notices.
 incompleteFanOut :: (Decider, [Text])
 incompleteFanOut = (AnyLineStartsWith, ["INCOMPLETE:"])
-
 -- | Anything at all in @git status --porcelain@.
 --
--- /Source:/ @commands\/halt.md@ step 2 — \"commit all outstanding work
--- following the @commit@ workflow … then push it\" — which is a postcondition
--- the file states and, like @bankruptcy.md@'s, never tests.
+-- /Source:/ @skills\/halt\/SKILL.md@ step 6 — \"When a half-done unit stays
+-- uncommitted, the report itself names its paths and warns that they are lost
+-- if this machine goes away before a session resumes them\" — whose condition
+-- is a fact about the tree the skill states and never tests.
 --
 -- __The needle list is the porcelain format's own alphabet, and it is
 -- exhaustive.__ @git status --porcelain@ prints nothing for a clean tree and
@@ -392,14 +394,38 @@ unmergedRemain = (AnyLineStartsWith, ["100644", "100755", "120000", "160000"])
 -- 'Workflows.Evidence.gitStagedNames'.
 somethingStaged :: (Decider, [Text])
 somethingStaged = (AnyLineStartsWith, ["A", "C", "D", "M", "R", "T", "U", "X", "B"])
-
 -- | An open pull request already mentions the issue.
 --
--- /Source:/ @commands\/fix.md@'s @NOTE@, and
+-- /Source:/ @skills\/fix\/SKILL.md@'s @NOTE@, and
 -- @'Workflows.Evidence.ghPrSearch'@'s @--jq@, which is what gives the receipt a
 -- shape this needle can test: one URL per hit, nothing at all for none.
 openPullRequest :: (Decider, [Text])
 openPullRequest = (AnyLineStartsWith, ["https:"])
+
+-- | Graphite names this branch as the stack's trunk.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@'s Graphite path: \"The base is the
+-- stack's trunk (@GIT_EDITOR=true gt trunk@). A target naming any other branch
+-- re-parents the stack: stop and confirm that with me first\". The needle is
+-- the base the run will prove against, which is a program input
+-- ('observationsPending''s rule: a needle may be computed from the invocation,
+-- never from an answer), so the @gt trunk@ receipt either names it — and the
+-- base is the trunk — or it does not, and the run stops before anything moves.
+-- See 'Workflows.Evidence.gtTrunk'.
+trunkNamed :: Text -> (Decider, [Text])
+trunkNamed base = (ContainsLine, [base])
+
+-- | The plain-git restack's base is not safe to take without asking.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 1. The two needles are the two
+-- receipts' own sentinels, each written by a @--format@ this tree chose:
+-- @ahead:@ is 'Workflows.Evidence.gitLocalAhead' finding a local target that
+-- holds commits its remote-tracking ref lacks (the skill's \"ahead\" and
+-- \"diverged\" cases), and @other:@ is 'Workflows.Evidence.gitRemoteDefault'
+-- finding a remote default branch other than the one the run will rebase onto.
+-- Either one stops the run before anything moves.
+baseUnsafe :: (Decider, [Text])
+baseUnsafe = (AnyLineStartsWith, ["ahead:", "other:"])
 
 -- | An observation file is still waiting in the directory the run was given.
 --

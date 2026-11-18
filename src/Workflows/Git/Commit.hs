@@ -2,40 +2,44 @@
 -- Module      : Workflows.Git.Commit
 -- Description : Flagship 3 — the commit-discipline pipeline.
 --
--- __What this replaces.__ Two Markdown files that are one shape, and three
--- more that reach it by prose reference:
+-- __What this replaces.__ Two skills that are one shape, and the skills that
+-- reach the first by prose reference:
 --
--- +---------------------------------+----------------------------------------------+
--- | @~\/src\/nix\/config\/ai@        | here                                         |
--- +=================================+==============================================+
--- | @commands\/commit.md@ (84 lines) | 'commitFn' — the whole file, as __one__      |
--- |                                 | callable function, and rung 'Commit'         |
--- +---------------------------------+----------------------------------------------+
--- | @commands\/bankruptcy.md@        | rung 'Bankruptcy' — its unchecked            |
--- |                                 | postcondition as a zero-question decider     |
--- +---------------------------------+----------------------------------------------+
--- | @commands\/{fix,halt}.md@,       | @call_ commitFn@, when those land            |
--- | @skills\/wiggum@                 | (\"use the @commit@ skill or                 |
--- |                                 | @$command-commit@\" — the sentence ends)     |
--- +---------------------------------+----------------------------------------------+
+-- +---------------------------------------+----------------------------------------------+
+-- | @~\/src\/nix\/config\/ai@              | here                                         |
+-- +=======================================+==============================================+
+-- | @skills\/commit\/SKILL.md@            | 'commitFn' — the whole skill, as __one__     |
+-- |                                       | callable function, and rung 'Commit'         |
+-- +---------------------------------------+----------------------------------------------+
+-- | @skills\/bankruptcy\/SKILL.md@        | rung 'Bankruptcy' — its unchecked            |
+-- |                                       | postcondition as a zero-question decider     |
+-- +---------------------------------------+----------------------------------------------+
+-- | @skills\/{fix,bankruptcy}\/SKILL.md@, | @call_ commitFn@, where they land            |
+-- | the halt's step 2, @skills\/wiggum@   | (\"use the @commit@ skill\", \"follow the     |
+-- |                                       | @commit@ skill's … rules\" — the sentence    |
+-- |                                       | ends)                                        |
+-- +---------------------------------------+----------------------------------------------+
 --
 -- == The leveling-up, item by item
 --
---   1. __\"Use the @commit@ skill or @$command-commit@\" becomes a call.__
---      @commit.md@ is the most-referenced node in the A–L half of the corpus:
---      three files tell an agent to go and read it. A prose reference is a
---      promise no reader can check; @'Agentic.Workflow.call_' 'commitFn'@ is
---      one node the elaborated program carries, priced at the callee's own
---      questions, and a caller that drifts from it cannot exist.
+--   1. __\"Use the @commit@ skill\" becomes a call.__ The bankruptcy skill says
+--      it in those words and the fix skill says \"follow the @commit@ skill's
+--      atomic decomposition, sequencing, message, staging, and per-commit
+--      verification rules\". The halt skill's step 2 states its own commit
+--      rules rather than pointing here, and @account-halt@ calls this function
+--      with them as its style. A prose reference is a promise no reader can
+--      check; @'Agentic.Workflow.call_' 'commitFn'@ is one node the elaborated
+--      program carries, priced at the callee's own questions, and a caller that
+--      drifts from it cannot exist.
 --
 --   2. __The quality checklist's fourth item stops being a question to
---      oneself.__ @commit.md@ asks \"does the code compile and pass tests at
+--      oneself.__ The commit skill asks \"does the code compile and pass tests at
 --      this point?\" of the agent that just wrote the commits.
 --      'Workflows.Gates.gate' asks it of @make test@: exit @0@ approves, and a
 --      nonzero exit objects __with the command's own first failing line__,
 --      which the repair prompt then splices.
 --
---   3. __@bankruptcy.md@'s postcondition is checked.__ The file states its own
+--   3. __The bankruptcy skill's postcondition is checked.__ The skill states its own
 --      contract — \"the end result should be an unchanged working tree, but a
 --      new Git commit history\" — and then has no way to test it. Here the tree
 --      the run must end at is a program __input__ (tier 1: the fact is in the
@@ -45,17 +49,17 @@
 --      receipt.
 --
 --   4. __\"Prefer a slightly larger commit over a broken repository\" becomes
---      the language's exhaustion semantics.__ That is @commit.md@'s closing
+--      the language's exhaustion semantics.__ That is the commit skill's closing
 --      sentence, and it is advice a tired agent skips. Here it is the
 --      @'Agentic.Workflow.Unsettled'@ arm: the gate ran out, the tree keeps
 --      every edit the repairs made, and the run reports the series it is
 --      holding rather than throwing the work away.
 --
---   5. __Two commands, two prices, before anything is spent.__ The rungs
+--   5. __Two skills, two prices, before anything is spent.__ The rungs
 --      differ only in a style define and a repair bound, both ordinary Haskell
 --      over the rung — so @wf cost commit-bankruptcy@ and @wf cost commit@ are
 --      two numbers an operator reads before the first token, where the Markdown
---      offers two files and no way to compare them.
+--      offers two skills and no way to compare them.
 --
 -- __Provenance.__ Every define below names the file and section it came from.
 -- @~\/src\/nix\/config\/ai@ is read-only and was read as data; nothing in this
@@ -100,7 +104,7 @@ import Prelude
 
 -- | The party a commit series is written through.
 --
--- A @tool@ with __no__ argv, deliberately. @commit.md@'s staging strategy is
+-- A @tool@ with __no__ argv, deliberately. The commit skill's staging strategy is
 -- @git add -p@ hunk by hunk, which is an interactive program; under
 -- @'Agentic.Workflow.running'@ the prompt is the child's standard input, so an
 -- argv of @git add --patch@ would feed the briefing text to @git@ as its answers
@@ -120,16 +124,16 @@ committer = tool "commit-series"
 -- Registered once per rung, so each is priced apart and an unknown rung is a
 -- registry miss rather than an @error@ on a CAF.
 data CommitRung
-  = -- | @commands\/commit.md@
+  = -- | @skills\/commit\/SKILL.md@
     Commit
-  | -- | @commands\/bankruptcy.md@
+  | -- | @skills\/bankruptcy\/SKILL.md@
     Bankruptcy
 
 -- | What the rung asks of the decomposition, above the standing discipline.
 --
 -- __Tier 1__ ("Workflows.Deciders"): the rung is in the invocation, so this is
 -- ordinary Haskell over an ordinary 'Text' and costs zero questions and zero
--- paths. It is the whole of what separates two commands.
+-- paths. It is the whole of what separates two skills.
 rungStyle :: CommitRung -> Text
 rungStyle Commit =
   [wft|
@@ -145,7 +149,7 @@ rungStyle Bankruptcy =
 
 -- | How many repair trips the rung's gate is given.
 --
--- The number is the level-up @commands\/*.md@ cannot state: a recommit of an
+-- The number is the level-up the skills cannot state: a recommit of an
 -- unwound branch is the larger job, so it gets the larger budget, and
 -- @'Agentic.Plan.costSummary'@ prices the difference before anything is spent.
 rungTrips :: CommitRung -> Integer
@@ -154,7 +158,7 @@ rungTrips Bankruptcy = 2
 
 -- | The trunk each rung measures its series against.
 --
--- @bankruptcy.md@ says @main@ in so many words; @commit.md@ means it.
+-- The bankruptcy skill says @main@ in so many words; the commit skill means it.
 rungTrunk :: CommitRung -> Text
 rungTrunk _ = "main"
 
@@ -171,7 +175,7 @@ commitRungName Bankruptcy = "commit-bankruptcy"
 -- The discipline, once
 -- ---------------------------------------------------------------------------
 
--- | @commands\/commit.md@, whole: the three decomposition principles, the six
+-- | @skills\/commit\/SKILL.md@, whole: the three decomposition principles, the six
 -- change categories with their dependency ordering, the message format, the
 -- staging strategy and the five-item quality checklist.
 --
@@ -221,7 +225,7 @@ commitDiscipline =
   Answer with the commit plan and nothing else: one numbered entry per commit,
   each naming its category, the files or hunks it takes, and its summary line.|]
 
--- | @commands\/commit.md@'s @# Staging Strategy@ and @# Handling Mixed Changes@,
+-- | @skills\/commit\/SKILL.md@'s @# Staging Strategy@ and @# Handling Mixed Changes@,
 -- and its @# Quality Checklist@ -- the part addressed to whoever is doing the
 -- staging.
 --
@@ -272,7 +276,7 @@ treeBrief =
   The tree object at HEAD, now that the series exists, as `git rev-parse`
   reports it.|]
 
--- | @commands\/commit.md@'s closing sentence, as the exhausted gate's report.
+-- | @skills\/commit\/SKILL.md@'s closing sentence, as the exhausted gate's report.
 --
 -- /Source:/ verbatim, and it is the file's best sentence: it names the trade
 -- and picks a side.
@@ -293,7 +297,7 @@ largerCommitBrief =
 
 -- | The report for the arm where the postcondition failed.
 --
--- /Source:/ @commands\/bankruptcy.md@'s stated contract, negated. The Markdown
+-- /Source:/ @skills\/bankruptcy\/SKILL.md@'s stated contract, negated. The Markdown
 -- has no arm for this because it has no test; here the branch is total and the
 -- compiler makes it be written.
 treeMovedBrief :: Text
@@ -379,7 +383,7 @@ commitTable = [SomeFn commitFn]
 -- decides what an absent input means.
 --
 -- __Why the baseline is an input and not a second receipt.__ The obvious
--- spelling of @bankruptcy.md@'s postcondition is two @git rev-parse@ receipts
+-- spelling of the bankruptcy skill's postcondition is two @git rev-parse@ receipts
 -- and a comparison — and it is not writable, because no Haskell function may
 -- look at an answer: a receipt is a handle, and
 -- @'Agentic.Workflow.decide'@'s needles are literal program text by design (a
@@ -413,20 +417,20 @@ treeNeedle t
 --
 -- The @case@ over the gate is total and both arms carry the series, so the
 -- exhausted arm reports the work instead of discarding it. That is
--- @commit.md@'s own \"prefer a slightly larger commit over a broken
+-- the commit skill's own \"prefer a slightly larger commit over a broken
 -- repository\", expressed as a constructor rather than as advice.
 commitProgram :: CommitRung -> Parameterized
 commitProgram rung =
   taking (input "scope" :> input "tree" :> noInputs) \scope tree ->
     defining commitTable W.do
-      -- The discipline, called. Three corpus files say "use the commit skill"
-      -- and this is where that sentence ends.
+      -- The discipline, called. The bankruptcy and fix skills both send their
+      -- reader to the commit skill, and this is where that sentence ends.
       call_ commitFn (arg scope :> arg (rungStyle rung) :> noArgs)
 
       -- What the world now holds, as bytes the answering model did not write.
       series <- ask (gitLogSeries (rungTrunk rung)) [wf|{seriesBrief}|]
 
-      -- `commit.md`'s quality checklist, item 4 — "does the code compile and
+      -- The commit skill's quality checklist, item 4 — "does the code compile and
       -- pass tests at this point?" — asked of `make test` rather than of the
       -- agent that just wrote the commits. The objection the repair reads is
       -- the suite's own first failing line.
@@ -434,7 +438,7 @@ commitProgram rung =
 
       case gated of
         Settled history -> W.do
-          -- `bankruptcy.md`'s postcondition, actually tested: zero questions,
+          -- The bankruptcy skill's postcondition, actually tested: zero questions,
           -- one path, and the needle is visible in `plan` before the run.
           ended <- ask (gitRevParse "HEAD^{tree}") [wf|{treeBrief}|]
           intact <- decide LastNonEmptyLineIs ended [treeNeedle tree]
@@ -459,9 +463,9 @@ commitProgram rung =
 -- | The one line @wf list@ prints beside each rung.
 commitDoc :: CommitRung -> Text
 commitDoc Commit =
-  "commit.md: the working tree as an atomic, ordered series, gated on `make test`"
+  "skills/commit: the working tree as an atomic, ordered series, gated on `make test`"
 commitDoc Bankruptcy =
-  "bankruptcy.md: recommit an unwound branch, and check the tree really did not move"
+  "skills/bankruptcy: recommit an unwound branch, and check the tree really did not move"
 
 -- | The page @wf help \<rung\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -525,10 +529,10 @@ commitHelp r =
 
   {trips}
   * The gate is `make test`, asked of the suite and not of the agent that just
-    wrote the commits — `commit.md`'s own quality checklist item 4, and the
+    wrote the commits — the commit skill's own quality checklist item 4, and the
     objection each repair reads is the suite's first failing line.
   * When the trips run out the tree keeps every edit the repairs made and the
-    run reports the series it is holding. That is `commit.md`'s "prefer a
+    run reports the series it is holding. That is the commit skill's "prefer a
     slightly larger commit over a broken repository", as an ending rather than
     as advice.
   {ending}
@@ -539,15 +543,15 @@ commitHelp r =
     opening = case r of
       Commit ->
         [wft|
-        `commands/commit.md`, whole, as a program: the working tree decomposed
+        `skills/commit/SKILL.md`, whole, as a program: the working tree decomposed
         into an atomic, ordered series, staged and committed, then held to the
         repository's own tests.|]
       Bankruptcy ->
         [wft|
-        `commands/bankruptcy.md` as a program: recommit a branch whose history
-        has already been unwound, and then check that the tree really did not
-        move. The postcondition that file asks for is tested here, not hoped
-        for.|]
+        `skills/bankruptcy/SKILL.md` as a program: recommit a branch whose
+        history has already been unwound, and then check that the tree really
+        did not move. The postcondition that skill asks for is tested here, not
+        hoped for.|]
 
     treeIs = case r of
       Commit -> newWork
@@ -602,11 +606,14 @@ commitHelp r =
           opened.|]
       Bankruptcy ->
         [wft|
-        * It assumes the unwind already happened — the work sitting uncommitted
-          and the old history gone — and it tells the decomposition not to
-          reproduce the old commit boundaries, because those are what was
-          wrong. Capture the tree object before you unwind, or the
-          postcondition has nothing to be checked against.|]
+        * It assumes the unwind already happened — the skill's stash,
+          `git remote update`, `git rebase main`, `git reset --soft main` and
+          `git reset HEAD`, a history rewrite the skill keeps for the user to
+          invoke — with the work sitting uncommitted and the old history gone.
+          It tells the decomposition not to reproduce the old commit
+          boundaries, because those are what was wrong. Capture the tree object
+          before you unwind, or the postcondition has nothing to be checked
+          against.|]
 
 -- | The canned replies a @--scripted@ run answers from, keyed by prefix.
 --
@@ -625,10 +632,14 @@ commitScript rung =
   [ (commitDiscipline, plan),
     (seriesBrief, series),
     (treeBrief, scriptedTree),
-    (repairBrief, "1. Extract token validation into a module\n2. Add its unit tests")
+    (repairBrief, repaired)
   ]
   where
     _ = rung
+    repaired =
+      [wft|
+      1. Extract token validation into a module
+      2. Add its unit tests|]
     plan =
       [wft|
       1. [Refactoring] src/token.rs -- Extract token validation into a module

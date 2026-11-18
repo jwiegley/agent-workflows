@@ -3,20 +3,23 @@
 -- Description : A GitHub issue, fixed — with the three cheap gates that decide
 --               whether anything expensive happens at all.
 --
--- == The map: old Markdown -> new program
+-- == The map: the skills -> this program
 --
 -- +-------------------------------------+-----------------------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@           | here                                                      |
 -- +=====================================+===========================================================+
--- | @commands\/fix.md@                  | @issue@ — the whole file: the gates, the work, the         |
+-- | @skills\/fix\/SKILL.md@             | @issue@ — the whole skill: the gates, the work, the        |
 -- |                                     | confirmation-test promotion, @call_ commitFn@, the push,   |
--- |                                     | the pull request, and @call_ botSweepFn@ over it           |
+-- |                                     | the pull request, and the bot sweep over it                |
 -- +-------------------------------------+-----------------------------------------------------------+
--- | @commands\/commit.md@               | @'Workflows.Git.Commit.commitFn'@, called                   |
+-- | @skills\/commit\/SKILL.md@          | @'Workflows.Git.Commit.commitFn'@, called                   |
 -- +-------------------------------------+-----------------------------------------------------------+
--- | @commands\/bugbot.md@               | @'Workflows.Fix.Green.botSweepFn'@, called                  |
+-- | @skills\/bugbot\/SKILL.md@          | @'Workflows.Fix.Green.botSweepFn'@ or                       |
+-- |                                     | @'Workflows.Fix.Green.botSweepGraphiteFn'@, called          |
 -- +-------------------------------------+-----------------------------------------------------------+
--- | @skills\/fix-all\/SKILL.md@         | "Workflows.Rubrics.Discipline", spliced into the work      |
+-- | the fix-all rule (no live skill;    | "Workflows.Rubrics.Discipline", spliced into the work      |
+-- | the wiggum skill restates a         |                                                           |
+-- | narrower form)                      |                                                           |
 -- +-------------------------------------+-----------------------------------------------------------+
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
@@ -31,8 +34,8 @@
 --      a @gh@ receipt, zero questions); whether the issue is still live at all
 --      (one flag, because that one /is/ a judgment); and whether a confirmation
 --      test is waiting in @test\/todo@ (an exit code, decided by @test -f@ and
---      not by a model). @fix.md@ states all three and checks none of them: its
---      first is a @NOTE@ addressed to whoever read the file.
+--      not by a model). The fix skill states all three and checks none of them:
+--      its first is a @NOTE@ addressed to whoever read the file.
 --
 --   2. __\"Just give the PR number and stop immediately\" is a terminal.__ In
 --      the corpus that instruction sits eleven paragraphs above the work it is
@@ -41,18 +44,24 @@
 --      the printed program rather than about how carefully the file was read.
 --
 --   3. __The confirmation-test promotion is one flag and two call sites.__
---      @fix.md@'s @# If present, change confirmation tests into regression
+--      The skill's @# If present, change confirmation tests into regression
 --      tests@ section is conditional on a file existing. The condition is
 --      @'Workflows.Evidence.filePresent'@ at the path
 --      'todoTestPath' computes from the issue number, and the two arms call
---      __one__ 'issueFixFn' with a different guidance argument — so the two
+--      __one__ fixing function with a different guidance argument — so the two
 --      cannot drift apart, and the promotion cannot happen for an issue whose
 --      test is not there.
 --
+--   4. __The bot sweep publishes the way the branch allows.__ The bugbot
+--      skill never runs @git push@ on a branch Graphite tracks. Whether it does
+--      is @'Workflows.Evidence.gtParent'@'s exit code, asked once, and it
+--      chooses between 'issueFixFn' and 'issueFixGraphiteFn', which differ only
+--      in the sweep they call.
+--
 -- == Two honest limits, named rather than papered over
 --
--- __The CI-monitoring half of @fix.md@ is a second run, and it has to be.__ That
--- file ends by monitoring the checks on the pull request it just created. The
+-- __The CI-monitoring half of the fix skill is a second run, and it has to be.__
+-- The skill ends by monitoring the checks on the pull request it just created. The
 -- workflow for that is @green-ci@, whose input is the pull request /number/ —
 -- and this run cannot supply it: the number exists only in a receipt, and an
 -- argv is part of the printed program. So @issue@ does not call @green-ci@; its
@@ -61,12 +70,20 @@
 -- @'Workflows.Evidence.ghPrCurrent'@ names its subject by position rather than
 -- by number, so a run that opened the pull request can still read it.
 --
--- __@fix.md@'s @GH_TOKEN=\"$(gh auth token …)\"@ wrapper is not carried.__ It is
--- shell, and "Agentic.Shell" runs an argv with @proc@ and never @sh -c@ — which
--- is the rule that makes every placeholder in "Workflows.Evidence" safe. See
--- @'Workflows.Evidence.ghIssueView'@ for what replaces it and how it fails.
+-- __The skill's @GH_TOKEN=\"$(gh auth token …)\"@ wrapper is not carried by the
+-- run's own argv.__ It is shell, and "Agentic.Shell" runs an argv with @proc@
+-- and never @sh -c@ — which is the rule that makes every placeholder in
+-- "Workflows.Evidence" safe. See @'Workflows.Evidence.ghIssueView'@ for what
+-- replaces it and how it fails.
+--
+-- __The run's own push is the fix skill's, on either kind of branch.__ The fix
+-- skill says to push and open a pull request and names no tool; the Graphite
+-- rule is the bugbot skill's, for its own publishing step. So the push before
+-- @gh pr create@ is a plain @git push@ even on a Graphite branch, and only the
+-- sweep after it publishes through @gt@.
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
+{-# LANGUAGE MonoLocalBinds #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QualifiedDo #-}
 {-# LANGUAGE QuasiQuotes #-}
@@ -90,6 +107,7 @@ module Workflows.Issue
     -- * The functions
     issueWorkFn,
     issueFixFn,
+    issueFixGraphiteFn,
     issueReportFn,
     issueTable,
   )
@@ -99,7 +117,12 @@ import qualified Agentic.Workflow.Do as W
 import Data.String (fromString)
 import Data.Text (Text)
 import qualified Data.Text as T
-import Workflows.Fix.Green (botSweepFn)
+import Workflows.Fix.Green
+  ( Publishing (GraphiteBranch, PlainBranch),
+    botSweepFn,
+    botSweepGraphiteFn,
+    graphiteBrief,
+  )
 import Workflows.Git.Commit (commitFn)
 import Workflows.Prelude
 import Prelude
@@ -115,7 +138,7 @@ issueName = "issue"
 -- | The one line @wf list@ prints beside the row.
 issueDoc :: Text
 issueDoc =
-  "fix.md: three cheap gates, the fix, `commitFn`, a pull request, and the bot sweep over it"
+  "skills/fix: three cheap gates, the fix, `commitFn`, a plain push, a pull request, and the bot sweep over it"
 
 -- | The page @wf help issue@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -125,11 +148,12 @@ issueDoc =
 issueHelp :: Text
 issueHelp =
   [wft|
-  `commands/fix.md` as a program: three cheap gates, the fix under the fix-all
-  discipline, the confirmation-test promotion, the commit discipline called as a
-  function, the push, the pull request, and the bot sweep over it. Three of its
-  callees belong to other rows, so what it costs is largely what the toolbox
-  under it costs.
+  `skills/fix/SKILL.md` as a program: three cheap gates, the plan and the fix
+  under the fix-all discipline, the confirmation-test promotion, the commit
+  skill's discipline called as a function, a plain `git push`, the pull
+  request, and the bot sweep over it, publishing through `gt` when Graphite
+  tracks the branch. Three of its callees belong to other rows, so what it
+  costs is largely what the toolbox under it costs.
 
   **Inputs.**
 
@@ -160,7 +184,12 @@ issueHelp =
 
   **Caveats.**
 
-  * It commits, pushes and opens a pull request.
+  * It commits, pushes with a plain `git push` (no force flag; a branch with
+    no upstream refuses, and the run stops there), and opens a pull request.
+  * The bot sweep after it follows the bugbot skill: on a branch Graphite
+    tracks it commits with `gt modify --commit` and publishes with
+    `gt submit --no-stack --update-only --no-edit --no-interactive`, never
+    `git push`; a bot thread a human has joined is left open and listed.
   * The three cheap gates are the reason the floor above is so far below the
     ceiling, and they decide before anything expensive is asked: an open pull
     request already addressing the issue is a `gh` receipt read by a decider for
@@ -189,12 +218,12 @@ issueNumber n
   | T.null (T.strip n) = "<no issue given>"
   | otherwise = T.strip n
 
--- | @test\/todo\/\<n\>.test@ — the path @fix.md@'s confirmation-test section
+-- | @test\/todo\/\<n\>.test@ — the path the fix skill's confirmation-test section
 -- names.
 --
--- /Source:/ its own sentence: \"sometimes an issue will already have a
--- \'confirmation test\' in the directory @test\/todo@, with the name
--- @\<ISSUE-NUMBER\>.test@\".
+-- /Source:/ @skills\/fix\/SKILL.md@'s own sentence: \"Sometime an issue will
+-- already have a \'confirmation test\' in the directory test\/todo, with the
+-- name @\<ISSUE-NUMBER\>.test@\".
 todoTestPath :: Text -> Text
 todoTestPath n = "test/todo/" <> issueNumber n <> ".test"
 
@@ -204,7 +233,7 @@ todoTestPath n = "test/todo/" <> issueNumber n <> ".test"
 
 -- | What the pull-request search receipt is introduced as.
 --
--- /Source:/ @commands\/fix.md@'s @NOTE@. The prompt goes to the child's standard
+-- /Source:/ @skills\/fix\/SKILL.md@'s @NOTE@. The prompt goes to the child's standard
 -- input, which @gh@ does not read; it is here because @plan --raw@ prints it, so
 -- a reader of the plan can see what the receipt is for.
 prSearchBrief :: Text
@@ -224,7 +253,7 @@ issueBrief =
 
 -- | What the branch-history receipt is introduced as.
 --
--- /Source:/ @commands\/fix.md@'s \"if you find that the bug or feature you're
+-- /Source:/ @skills\/fix\/SKILL.md@'s \"if you find that the bug or feature you're
 -- attempting to fix has already been addressed in an earlier commit\", which is
 -- a question about history and is asked here with the history in hand.
 historyBrief :: Text
@@ -233,7 +262,7 @@ historyBrief =
   The commits this branch carries over the trunk, oldest first. If the issue
   below has already been dealt with, it was dealt with here.|]
 
--- | @commands\/fix.md@'s second gate, as the one question in this program that
+-- | @skills\/fix\/SKILL.md@'s second gate, as the one question in this program that
 -- is genuinely a judgment.
 --
 -- __Tier 3__, and the haddock says why it is not lower: whether a commit already
@@ -255,7 +284,7 @@ triageBrief =
 
 -- | What the confirmation-test flag asks.
 --
--- /Source:/ @commands\/fix.md@'s confirmation-test section, whose condition is
+-- /Source:/ @skills\/fix\/SKILL.md@'s confirmation-test section, whose condition is
 -- the existence of one file. The words go to @test@'s standard input, which it
 -- does not read; @plan --raw@ prints them, and the /answer/ is the exit code.
 confirmationBrief :: Text
@@ -264,18 +293,20 @@ confirmationBrief =
   Does this issue already have a confirmation test in test/todo? The answer is
   the exit code of `test -f`, and nothing here is being asked of a model.|]
 
--- | @commands\/fix.md@'s @# Think, Research, Plan, Act, Review@ opening, as the
--- planning question.
+-- | @skills\/fix\/SKILL.md@'s @# Think, Research, Plan, Act, Review@ opening, as
+-- the planning question.
 --
--- /Source:/ that heading and the two paragraphs under it, plus its @# Follow
+-- /Source:/ \"Analyze the issue below, write a plan of action from the context
+-- that follows, then carry it out\" and \"make a complete plan, then carry it
+-- out to the end, including the new regression tests\", plus its @# Follow
 -- these steps@ list, compressed to the part that is about /this/ plan. The
 -- sentence about signing commits is dropped: it names a git identity, which is
 -- the environment's and not a program's to assert.
 planBrief :: Text
 planBrief =
   [wft|
-  Think deeply about the issue below, then produce the plan for fixing it and
-  nothing else.
+  Analyze the issue below, then write the plan of action for fixing it and
+  nothing else: a complete plan, which the next turn carries out to the end.
 
   The plan is a numbered list. Each entry names the file it touches, what
   changes there, and how that step will be verified -- the command to run, or
@@ -292,13 +323,20 @@ planBrief =
 
 -- | What the working act is told, above the plan and the guidance.
 --
--- /Source:/ @commands\/fix.md@'s steps 3 to 6 and its \"execute that plan step
--- by step\", with the standing no-deferral, upstream and testing rules spliced
--- from "Workflows.Rubrics.Discipline" — which is where those sentences live once.
+-- /Source:/ @skills\/fix\/SKILL.md@'s steps 3 to 6, its \"carry it out to the
+-- end\" and its delegation and research bullets, with the standing
+-- no-deferral, upstream and testing rules spliced from
+-- "Workflows.Rubrics.Discipline" — which is where those sentences live once.
 workBrief :: Text
 workBrief =
   [wft|
-  Carry out the plan below, step by step, in the order it gives.
+  Carry out the plan below to the end, in the order it gives.
+
+  Hand a diagnosis, fix or piece of new code to cpp-pro, python-pro,
+  emacs-lisp-pro, rust-pro or haskell-pro when it is large and independent
+  enough to repay a fresh agent's start-up (it begins with no context); do
+  small or sequential work yourself. Use available live web search as needed
+  for research and discovering resources.
 
   After each step, run the verification that step names and do not proceed
   past a failing one: fix the cause, then continue. When the plan is done, run
@@ -318,7 +356,7 @@ workBrief =
 
 -- | The guidance the two confirmation-test arms differ in.
 --
--- /Source:/ @commands\/fix.md@'s @# If present, change confirmation tests into
+-- /Source:/ @skills\/fix\/SKILL.md@'s @# If present, change confirmation tests into
 -- regression tests@ section, whole, in the arm where the file is there; and its
 -- absence in the arm where it is not.
 workGuidance :: Bool -> Text -> Text
@@ -333,15 +371,17 @@ workGuidance promoting n
       Promote it as part of this work: move it to `test/regress`, then rewrite
       it to assert the CORRECT expected behaviour -- which will fail at first
       -- and fix the issue until it passes. Research what the correct
-      behaviour actually is rather than inverting the assertion; an inverted
-      confirmation test pins whatever the fix happened to do. Add whatever
-      further tests show that no neighbouring behaviour moved.|]
+      behaviour actually is, with your superpowers skills and with cpp-pro
+      where the question is large enough to repay a fresh agent's start-up,
+      rather than inverting the assertion; an inverted confirmation test pins
+      whatever the fix happened to do. Add whatever further tests show that no
+      neighbouring behaviour moved.|]
   where
     path = todoTestPath n
 
 -- | The regression-test-only arm's act.
 --
--- /Source:/ @commands\/fix.md@, verbatim in substance: \"if you find that the
+-- /Source:/ @skills\/fix\/SKILL.md@, verbatim in substance: \"if you find that the
 -- bug or feature you're attempting to fix has already been addressed in an
 -- earlier commit, just add a regression test to demonstrate the item has been
 -- dealt with.\"
@@ -359,16 +399,19 @@ regressionOnlyBrief =
   behaviour the issue does not mention. When you are done, reply DONE.|]
 
 -- | What the push act is told.
+--
+-- /Source:/ @skills\/fix\/SKILL.md@'s \"push the fixes\", which names no force
+-- flag, so the argv carries none.
 pushBrief :: Text
 pushBrief =
   [wft|
-  Push the branch. What is being published is the series the commit step just
-  produced, and the lease is what keeps this push from overwriting somebody
-  else's work on the ref.|]
+  Push the branch with a plain push. What is being published is the series the
+  commit step just produced; a remote that moved refuses the push rather than
+  losing somebody else's work.|]
 
 -- | What the pull-request act is told.
 --
--- /Source:/ @commands\/fix.md@'s \"create a PR using my jwiegley user on
+-- /Source:/ @skills\/fix\/SKILL.md@'s \"create a PR using my jwiegley user on
 -- GitHub\". The user is the environment's @gh@ credential and not a program's
 -- assertion; what the program says is what the pull request is for.
 prBrief :: Text
@@ -380,9 +423,10 @@ prBrief =
 
 -- | What the current branch's pull-request record is introduced as.
 --
--- /Source:/ @commands\/fix.md@'s closing section. The subject is named by
--- position rather than by number, which is the only way a run that just created
--- a pull request can read it — see @'Workflows.Evidence.ghPrCurrent'@.
+-- /Source:/ @skills\/fix\/SKILL.md@'s closing section and
+-- @skills\/bugbot\/SKILL.md@ Phase 1 step 4. The subject is named by position
+-- rather than by number, which is the only way a run that just created a pull
+-- request can read it — see @'Workflows.Evidence.ghPrCurrent'@.
 sweepLedgerBrief :: Text
 sweepLedgerBrief =
   [wft|
@@ -393,8 +437,11 @@ sweepLedgerBrief =
   line on what each raises.
 
   Include only bot and automated authors: an author whose type is Bot, or
-  failing that whose login contains "bot", "[bot]" or "app/". If there are
-  none, reply with exactly
+  failing that whose login contains "bot", "[bot]" or "app/". A thread belongs
+  to the author of its first comment; a bot thread that any human other than
+  the pull request's author has replied in stays out of the checklist and is
+  listed after it, under "Left open: a human joined". If there are none,
+  reply with exactly
 
     No unresolved bot comments found
 
@@ -403,10 +450,10 @@ sweepLedgerBrief =
 -- | What this caller asks of the commit decomposition, above the standing
 -- discipline.
 --
--- /Source:/ @commands\/fix.md@'s closing instruction — \"follow the @commit@
--- command's atomic decomposition, sequencing, message, staging, and per-commit
--- verification rules\" — plus its own demand that the regression test come
--- first. It is @'Workflows.Git.Commit.commitFn'@'s @style@ argument, which is
+-- /Source:/ @skills\/fix\/SKILL.md@'s instruction — \"When the fix is verified,
+-- follow the @commit@ skill's atomic decomposition, sequencing, message,
+-- staging, and per-commit verification rules\" — plus its own demand that the
+-- regression test come first. It is @'Workflows.Git.Commit.commitFn'@'s @style@ argument, which is
 -- the whole of what separates that function's callers.
 commitStyle :: Text
 commitStyle =
@@ -423,18 +470,20 @@ commitStyle =
 
 -- | The exclusion policy this caller hands @botSweepFn@.
 --
--- /Source:/ @commands\/bugbot.md@ Phase 1 step 4's bold line, and
--- @commands\/fix.md@'s own \"BugBot, Cursor or Devin comments\". It is an
+-- /Source:/ @skills\/bugbot\/SKILL.md@ Phase 1 step 4, and
+-- @skills\/fix\/SKILL.md@'s own \"BugBot, Cursor or Devin comments\". It is an
 -- argument for @'Workflows.Fix.Green.botSweepFn'@'s stated reason — so that this
 -- caller and @green-ci@'s cannot disagree about it without the difference being
 -- visible at two call sites.
 botExclusions :: Text
 botExclusions =
   [wft|
-  Exclude every human author, without exception. This sweep runs immediately
-  after the pull request was opened, so a human comment on it is a colleague
-  reading a fresh diff: replying to one on a bot's behalf is how an automated
-  sweep starts answering a person.|]
+  Exclude every human author, without exception: never address, reply to, or
+  resolve a human reviewer's comment. This sweep runs immediately after the
+  pull request was opened, so a human comment on it is a colleague reading a
+  fresh diff. A thread belongs to the author of its first comment, and a bot
+  thread that any human other than the pull request's author has replied in
+  stays open -- never fix or resolve it, and list it in the final report.|]
 
 -- | The brief the report act is given.
 issueWriteBrief :: Text
@@ -460,7 +509,7 @@ issueWriteBrief =
 
 -- | The arm where somebody was already on it.
 --
--- /Source:/ @commands\/fix.md@'s @NOTE@, whose \"stop immediately\" this is.
+-- /Source:/ @skills\/fix\/SKILL.md@'s @NOTE@, whose \"stop immediately\" this is.
 alreadyOpenNote :: Text
 alreadyOpenNote =
   [wft|
@@ -485,8 +534,9 @@ fixedNote promoting =
   [wft|
   Outcome: FIXED AND PUBLISHED. The issue was still outstanding, the plan was
   carried out, the series was committed through the standing commit discipline,
-  the branch was pushed and a pull request was opened; the bot comments on that
-  pull request were then swept. {promotedClause} Two things this run did NOT do,
+  the branch was pushed with a plain push and a pull request was opened; the
+  bot comments on that pull request were then swept, publishing the way the
+  branch allows. {promotedClause} Two things this run did NOT do,
   and the report must not claim: it did not watch CI -- that is the `green-ci`
   workflow, and it takes the pull request number this run cannot know -- and it
   did not merge anything.|]
@@ -508,7 +558,7 @@ fixedNote promoting =
 -- | Plan, then work.
 --
 -- Two parameters: the issue itself, and the guidance this call site adds —
--- @fix.md@'s confirmation-test section where there is a test to promote.
+-- the fix skill's confirmation-test section where there is a test to promote.
 --
 -- A function rather than a copy for "Workflows.Report"'s reason: a call is
 -- priced at the callee's own body with the arguments ignored, so a second call
@@ -541,21 +591,31 @@ issueWorkFn =
           {plan}|]
       done
 
--- | @fix.md@'s tail: the work, the series, the push, the pull request, and the
--- sweep over it.
+-- | The fix skill's tail: the work, the series, the push, the pull request,
+-- and the sweep over it, on a branch Graphite does not track.
 --
--- Five statements and two calls, and every one of them is a thing that file
+-- Five statements and two calls, and every one of them is a thing the skill
 -- names. It is a function and not a block for the reason the two arms above it
 -- exist: the confirmation-test flag chooses between two guidance texts and
 -- nothing else, so the two arms differ in one argument and share this body.
 --
 -- __Its callees precede it in 'issueTable'__, which is what
 -- @'Agentic.Workflow.defining'@ checks: a function may call a function the table
--- declared earlier, and 'issueWorkFn', @commitFn@ and @botSweepFn@ all do.
+-- declared earlier, and 'issueWorkFn', @commitFn@ and the sweep all do.
 issueFixFn :: Fn '[ 'CodeText, 'CodeText] 'CodeAck
-issueFixFn =
+issueFixFn = fixFor PlainBranch
+
+-- | The same tail on a branch Graphite tracks: the sweep it calls is
+-- 'Workflows.Fix.Green.botSweepGraphiteFn', whose prompt has no @git push@.
+issueFixGraphiteFn :: Fn '[ 'CodeText, 'CodeText] 'CodeAck
+issueFixGraphiteFn = fixFor GraphiteBranch
+
+-- | One body, two names: a function body is a straight line, so the Graphite
+-- question is the program's, and its answer chooses which of the two is called.
+fixFor :: Publishing -> Fn '[ 'CodeText, 'CodeText] 'CodeAck
+fixFor publishing =
   function
-    "issue.fix"
+    (name publishing)
     ( takes @"issue" Text
         . takes @"guidance" Text
         $ noParams
@@ -563,20 +623,25 @@ issueFixFn =
     \issue guidance -> W.do
       call_ issueWorkFn (arg issue :> arg guidance :> noArgs)
 
-      -- The commit discipline, called. `fix.md`'s own closing sentence is
-      -- "follow the `commit` command's atomic decomposition, sequencing,
-      -- message, staging, and per-commit verification rules", and this is where
-      -- that sentence ends.
+      -- The commit discipline, called. The fix skill's own sentence is "When
+      -- the fix is verified, follow the `commit` skill's atomic decomposition,
+      -- sequencing, message, staging, and per-commit verification rules", and
+      -- this is where that sentence ends.
       call_ commitFn (arg issue :> arg commitStyle :> noArgs)
 
-      act gitPushLease [wf|{pushBrief}|]
+      act gitPush [wf|{pushBrief}|]
       act ghPrCreate [wf|{prBrief}|]
 
       -- The pull request now exists, so it can be read -- by position, which is
       -- the only handle a run that just created it has.
       inventory <- ask ghPrCurrent [wf|{sweepLedgerBrief}|]
-      call_ botSweepFn (arg inventory :> arg botExclusions :> noArgs)
+      call_ (sweep publishing) (arg inventory :> arg botExclusions :> noArgs)
       done
+  where
+    name PlainBranch = "issue.fix"
+    name GraphiteBranch = "issue.fix.graphite"
+    sweep PlainBranch = botSweepFn
+    sweep GraphiteBranch = botSweepGraphiteFn
 
 -- | The report every ending calls.
 --
@@ -607,14 +672,16 @@ issueReportFn =
 
 -- | The table 'issueProgram' hands @'Agentic.Workflow.defining'@.
 --
--- Declaration order is load-bearing: 'issueFixFn' calls the three above it, and
--- @defining@ refuses a call to a function the list declares later.
+-- Declaration order is load-bearing: each fixing function calls three above
+-- it, and @defining@ refuses a call to a function the list declares later.
 issueTable :: [SomeFn]
 issueTable =
   [ SomeFn issueWorkFn,
     SomeFn commitFn,
     SomeFn botSweepFn,
+    SomeFn botSweepGraphiteFn,
     SomeFn issueFixFn,
+    SomeFn issueFixGraphiteFn,
     SomeFn issueReportFn
   ]
 
@@ -659,19 +726,26 @@ issueProgram =
 
                 if live
                   then W.do
+                    -- Graphite or a plain branch, for the sweep's publishing:
+                    -- a receipt, for one question.
+                    graphite <- passes gtParent [wf|{graphiteBrief}|]
+
                     -- Gate 3, tier 2: an exit code, not a model's reading of a
                     -- directory listing.
                     promote <- passes (filePresent (todoTestPath n)) [wf|{confirmationBrief}|]
 
-                    if promote
-                      then W.do
-                        call_ issueFixFn (arg details :> arg (workGuidance True n) :> noArgs)
-                        call_ issueReportFn (arg (fixedNote True) :> arg details :> noArgs)
-                        stop
-                      else W.do
-                        call_ issueFixFn (arg details :> arg (workGuidance False n) :> noArgs)
-                        call_ issueReportFn (arg (fixedNote False) :> arg details :> noArgs)
-                        stop
+                    let fixing fixFn =
+                          if promote
+                            then W.do
+                              call_ fixFn (arg details :> arg (workGuidance True n) :> noArgs)
+                              call_ issueReportFn (arg (fixedNote True) :> arg details :> noArgs)
+                              stop
+                            else W.do
+                              call_ fixFn (arg details :> arg (workGuidance False n) :> noArgs)
+                              call_ issueReportFn (arg (fixedNote False) :> arg details :> noArgs)
+                              stop
+
+                    if graphite then fixing issueFixGraphiteFn else fixing issueFixFn
                   else W.do
                     act (tool "issue-worker") [wf|
                         {regressionOnlyBrief}
@@ -698,7 +772,8 @@ issueProgram =
 -- __Three rows steer the run, and they steer it down the longest path.__
 -- 'prSearchBrief' answers with nothing that begins @https:@, so gate 1 says
 -- nobody is on it; @'Agentic.Exec.scriptedDefault'@ answers a flag @yes@, so
--- gate 2 says the issue is live and gate 3 says the confirmation test is there —
+-- gate 2 says the issue is live, the Graphite question says the sweep
+-- publishes through @gt@, and gate 3 says the confirmation test is there —
 -- which is the arm where the promotion happens, and the one an operator most
 -- wants rehearsed. Every other ending is one edit away: put a URL in the search
 -- answer for the already-in-hand arm, add @(triageBrief, \"no\")@ for the

@@ -6,9 +6,9 @@
 -- __Provenance.__ The @## Tool integration@ block of
 -- @~\/src\/nix\/config\/ai\/agents\/{bash,cpp,haskell,nix,python,rust,typescript}-reviewer.md@;
 -- @commands\/sec-audit.md@'s three literal @grep -rn -E@ sweeps;
--- @commands\/restack.md@'s @git range-diff@; @commands\/cleanup.md@'s
--- obligations; @skills\/parallel\/SKILL.md@'s history sentinel;
--- @skills\/wiggum\/resources\/git.md@'s ancestry proof ('gitBaseIsAncestor').
+-- @skills\/restack\/SKILL.md@'s @git@ and @gt@ argv; @skills\/parallel\/SKILL.md@'s
+-- history sentinel; @skills\/wiggum\/resources\/git.md@'s ancestry proof
+-- ('gitIsAncestor').
 --
 -- == Why this module is the largest honesty gain in the tree
 --
@@ -50,17 +50,35 @@ module Workflows.Evidence
     gitDiff,
     gitDiffNames,
     gitDiffCheck,
-    gitBaseIsAncestor,
     gitRangeDiff,
     gitRevParse,
     gitBranch,
     gitLogSeries,
     gitShowCommit,
-    gitPushLease,
+    gitPush,
+    gitPushRestacked,
+    gitHasUpstream,
+    gitFetch,
+    gitLocalAhead,
+    gitRemoteDefault,
+    gitLogDecorated,
+    gitBranchTips,
+    gitIsAncestor,
+    gitCherry,
+    gitOnBranch,
+    gitRebaseOnto,
     gitCommitYears,
     gitUnmerged,
     gitConflictMarkers,
     gitStagedNames,
+
+    -- * Graphite
+    gtParent,
+    gtTrunk,
+    gtLs,
+    gtGet,
+    gtRestack,
+    gtSubmitStack,
 
     -- * GitHub
     ghPrChecks,
@@ -159,7 +177,9 @@ import Agentic.Workflow (Party, PartyK (IsTool), running, tool)
 import Data.Text (Text)
 import qualified Data.Text as T
 
--- | UTC clock receipt for @skills/refocus/SKILL.md@'s hourly checkpoints.
+-- | UTC clock receipt for @skills/refocus/SKILL.md@'s hourly checkpoints, and
+-- for @skills/journal/SKILL.md@'s \"absolute timestamp read from a clock, with
+-- the timezone when known\" — the zone here is UTC, and the trailing @Z@ says so.
 utcNow :: Party 'IsTool
 utcNow = tool "utc-now" `running` ("date", ["-u", "+%Y-%m-%dT%H:%M:%SZ"])
 
@@ -309,38 +329,12 @@ gitDiffNames revs = tool "git-diff-names" `running` ("git", ["diff", "--name-onl
 gitDiffCheck :: Party 'IsTool
 gitDiffCheck = tool "git-diff-check" `running` ("git", ["diff", "--check"])
 
--- | @git merge-base --is-ancestor BASE HEAD@ — is the branch current with its
--- base, as an exit code.
---
--- /Source:/ @skills\/wiggum\/resources\/git.md@, @## Bringing the branch
--- current@ step 6: \"Prove the result for each moved branch:
--- @git merge-base --is-ancestor \<remote\>\/\<base\> \<new-tip\>@ succeeds (the
--- branch is current)\". Exit 0 means @BASE@ is an ancestor of @HEAD@; exit 1
--- means it is not — which is what a rebase that was aborted, or never run,
--- leaves behind — and exit 128 means a revision could not be resolved, so
--- currency could not be shown either. Read as a flag
--- (@'Workflows.Gates.passes'@), only exit 0 is a yes.
---
--- __Why this and not 'gitDiffCheck' alone.__ That file now tells the loop to
--- /abort/ a rebase whose conflict would need a guess about intent, and an
--- aborted rebase leaves a clean tree: @git diff --check@ exits 0 over it and
--- would read a branch that never moved as a branch brought current. This
--- receipt reads the property the step exists for.
---
--- __The same argv is bound once more, outside this module__:
--- "Workflows.Git.Stack" defines its own unexported @gitIsAncestor@ (tool
--- @git-rebased@) as the rebase rungs' loop review. That binding predates this
--- one and sits outside house rule 3; this one is here because that rule puts
--- every argv here, and the name differs so the two do not collide through
--- "Workflows.Prelude".
-gitBaseIsAncestor :: Text -> Party 'IsTool
-gitBaseIsAncestor base =
-  tool "git-base-is-ancestor" `running` ("git", ["merge-base", "--is-ancestor", base, "HEAD"])
-
 -- | @git range-diff BASE OLD NEW@ — what a restack actually did to each commit.
 --
--- /Source:/ @commands\/restack.md@'s proof step, which asks for this command by
--- name and has nowhere to put its output.
+-- /Source:/ @skills\/restack\/SKILL.md@ step 9, which asks for
+-- @git range-diff \<recorded base\>..\<recorded tip\> \<new parent\>..\<branch\>@
+-- per moved branch. This three-argument form is the same comparison for the one
+-- branch whose recorded tip is an argv here: @BASE..OLD@ against @BASE..NEW@.
 gitRangeDiff :: Text -> Text -> Text -> Party 'IsTool
 gitRangeDiff base old new =
   tool "git-range-diff" `running` ("git", ["range-diff", base, old, new])
@@ -352,7 +346,7 @@ gitRevParse rev = tool "git-rev-parse" `running` ("git", ["rev-parse", rev])
 
 -- | @git rev-parse --abbrev-ref HEAD@ — the branch name, as bytes.
 --
--- /Source:/ @commands\/sitrep.md@'s filename scheme,
+-- /Source:/ @skills\/sitrep\/SKILL.md@'s filename scheme,
 -- @YYYYMMDDTHHMM-SITREP-$PROJECT-$BRANCH.md@, whose @$BRANCH@ is exactly this
 -- command's answer and in the corpus is a shell variable somebody has to have
 -- set. A second binding rather than @'gitRevParse' \"--abbrev-ref HEAD\"@
@@ -364,9 +358,11 @@ gitBranch = tool "git-branch" `running` ("git", ["rev-parse", "--abbrev-ref", "H
 -- | @git log --oneline --reverse BASE..HEAD@ — the series of commits that
 -- exists between a base and here, oldest first.
 --
--- /Source:/ @commands\/recommit.md@ (\"a series of logical, successive commits
--- from main in this branch\") and @skills\/fess\/SKILL.md@'s @## What To
--- Inspect@, which wants the same range for a different reason — one argv, one
+-- /Source:/ @skills\/bankruptcy\/SKILL.md@'s re-commit over @main@,
+-- @skills\/sitrep\/SKILL.md@'s \"recent commits\" and @skills\/fix\/SKILL.md@'s
+-- \"already been addressed in an earlier commit\" — and the audit's and the
+-- loop's histories, each wanting the branch's own series over a base for a
+-- different reason — one argv, one
 -- binding, because two spellings of one command is exactly the duplication this
 -- module exists to prevent. The command exits @0@ whether the range is empty or
 -- not, so it is safe to ask at @text@, which is the distinction this module
@@ -392,14 +388,171 @@ gitShowCommit rev =
   tool "git-show"
     `running` ("git", ["show", "--find-renames", "--find-copies", "--stat", "--patch", rev])
 
--- | @git push --force-with-lease@.
+-- | @git push@ — a plain push of the current branch to its configured remote
+-- branch, and nothing more.
 --
--- /Source:/ @commands\/push.md@, and @commands\/rebase-and-fix.md@'s \"force
--- push the rewritten branches\". @--force-with-lease@ rather than @--force@ is
--- this tree's addition and the reason it is worth having the argv in a printed
--- program: a flag nobody can forget is a flag a plan prints before it is spent.
-gitPushLease :: Party 'IsTool
-gitPushLease = tool "git-push" `running` ("git", ["push", "--force-with-lease"])
+-- /Source:/ @skills\/halt\/SKILL.md@ step 5 and its Hand-off: \"Push only when
+-- the halt request names it (\'and push\')\" and \"a halt \'and push\' authorizes
+-- a plain push only, and a force-push or a submit must be named as well\"; and
+-- @skills\/fix\/SKILL.md@'s \"push the fixes\", which names no flag. No force
+-- flag of any kind, so a remote that moved refuses the push rather than losing
+-- somebody else's work. A branch with no upstream refuses too: the push exits
+-- nonzero and the act abandons the run, saying so.
+gitPush :: Party 'IsTool
+gitPush = tool "git-push" `running` ("git", ["push"])
+
+-- | @git push --force-with-lease --force-if-includes REMOTE HEAD@ — the
+-- plain-git restack's publish of the current branch, and of nothing else.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 10: \"push the current branch
+-- only, and only if it already has a remote counterpart, with
+-- @git push --force-with-lease --force-if-includes \<its remote\> \<branch\>@\".
+-- The remote is explicit, as the skill writes it. The branch is named by
+-- position: @HEAD@ as a refspec pushes the checked-out branch to the remote
+-- branch of the same name, and the branch's name is a receipt, which can never
+-- become an argv. 'gitHasUpstream' is the counterpart test that must pass
+-- first.
+gitPushRestacked :: Text -> Party 'IsTool
+gitPushRestacked remote =
+  tool "git-push-restacked"
+    `running` ("git", ["push", "--force-with-lease", "--force-if-includes", remote, "HEAD"])
+
+-- | @git rev-parse --verify --quiet \@{upstream}@ — does the current branch
+-- have a remote counterpart? As an exit code: @0@ when it does.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 10's \"only if it already has a
+-- remote counterpart\". Asked as a flag, so a branch with none is an answer
+-- and not an abandoned run.
+gitHasUpstream :: Party 'IsTool
+gitHasUpstream =
+  tool "git-has-upstream" `running` ("git", ["rev-parse", "--verify", "--quiet", "@{upstream}"])
+
+-- | @git fetch REMOTE@ — the plain-git restack's sync.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 1: \"Fetch it (@git fetch
+-- \<remote\>@)\", which on the plain-git path is also step 3's sync.
+gitFetch :: Text -> Party 'IsTool
+gitFetch remote = tool "git-fetch" `running` ("git", ["fetch", remote])
+
+-- | @git branch --list --format=ahead:%(refname:short) --no-merged=REMOTE\/T T@
+-- — one line, @ahead:T@, when the local target holds a commit its
+-- remote-tracking ref does not; nothing at all otherwise.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 1's comparison of the local
+-- target with @\<remote\>\/\<target\>@. A local branch not merged into the
+-- remote one is the skill's \"ahead\" or its \"diverged\" case; no local
+-- branch, or one behind or equal, prints nothing, which is the case in which
+-- the skill rebases onto the remote-tracking ref. It exits @0@ either way, so it
+-- is safe at @text@; it exits nonzero only when @REMOTE\/T@ does not exist.
+-- See 'Workflows.Deciders.baseUnsafe'.
+gitLocalAhead :: Text -> Text -> Party 'IsTool
+gitLocalAhead remote target =
+  tool "git-local-ahead"
+    `running` ( "git",
+                [ "branch",
+                  "--list",
+                  "--format=ahead:%(refname:short)",
+                  "--no-merged=" <> remote <> "/" <> target,
+                  target
+                ]
+              )
+
+-- | @git for-each-ref --format=… refs\/remotes\/REMOTE\/HEAD@ — @other:\<ref\>@
+-- when the remote's default branch is not @REMOTE\/T@, and nothing otherwise.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 1: with no target the base is
+-- \"the branch that @git symbolic-ref --short refs\/remotes\/\<remote\>\/HEAD@
+-- names, with its @\<remote\>\/@ prefix stripped …, else @main@\". That answer
+-- is a receipt and cannot become the rebase's argv, so the program rebases onto
+-- @main@'s and asks this one question of the default instead: @%(if:equals=…)@
+-- prints nothing when the default is the target and @other:\<ref\>@ when it is
+-- not. A remote with no @HEAD@ prints nothing, which is the skill's \"else
+-- @main@\". It exits @0@ either way. See 'Workflows.Deciders.baseUnsafe'.
+gitRemoteDefault :: Text -> Text -> Party 'IsTool
+gitRemoteDefault remote target =
+  tool "git-remote-default"
+    `running` ( "git",
+                [ "for-each-ref",
+                  "--format=%(if:equals=" <> remote <> "/" <> target <> ")%(symref:short)%(then)%(else)other:%(symref:short)%(end)",
+                  "refs/remotes/" <> remote <> "/HEAD"
+                ]
+              )
+
+-- | @git log --oneline --decorate BASE..HEAD@ — the plain-git restack's record
+-- of its starting state.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 2: \"on the plain-git path
+-- @git log --oneline --decorate \<base\>..HEAD@, which shows every branch
+-- @--update-refs@ will move\".
+gitLogDecorated :: Text -> Party 'IsTool
+gitLogDecorated base =
+  tool "git-log-decorated" `running` ("git", ["log", "--oneline", "--decorate", base <> "..HEAD"])
+
+-- | @git for-each-ref@ over the local heads: every branch, and its tip.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 2: \"For each branch that will
+-- move, record its tip (@git rev-parse \<branch\>@)\" — a loop over branches,
+-- which is one argv here and therefore one receipt.
+gitBranchTips :: Party 'IsTool
+gitBranchTips =
+  tool "git-branch-tips"
+    `running` ("git", ["for-each-ref", "--format=%(objectname) %(refname:short)", "refs/heads"])
+
+-- | @git merge-base --is-ancestor BASE HEAD@ — is the branch up to date with
+-- its base? As an exit code.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 9: \"For each branch that moved,
+-- @git merge-base --is-ancestor \<base\> \<branch\>@ must succeed\" — asked
+-- here of the branch the run is on.
+--
+-- The Wiggum rows ask the same question of their own currency step
+-- (@skills\/wiggum\/resources\/git.md@, Bringing the branch current, step 6:
+-- \"@git merge-base --is-ancestor \<remote\>\/\<base\> \<new-tip\>@ succeeds\"), and
+-- they use this binding: one argv, one spelling.
+gitIsAncestor :: Text -> Party 'IsTool
+gitIsAncestor base =
+  tool "git-up-to-date" `running` ("git", ["merge-base", "--is-ancestor", base, "HEAD"])
+
+-- | @git cherry HEAD TIP@ — the proof of no loss, as lines a decider can read.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 9's \"prove nothing was lost\".
+-- For every commit reachable from @TIP@ (the pre-run tip) and not from @HEAD@,
+-- @git cherry@ prints @-@ when an equivalent patch exists in @HEAD@ and @+@ when
+-- none does. So a @+@ line /is/ a lost commit.
+gitCherry :: Text -> Party 'IsTool
+gitCherry tip = tool "git-cherry" `running` ("git", ["cherry", "HEAD", tip])
+
+-- | @git symbolic-ref HEAD@ — has the rewrite finished? As an exit code.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ steps 5 to 7: a rebase or restack
+-- that stops on a conflict leaves @HEAD@ detached until the last
+-- @continue@ (or an @abort@) puts the branch back, and @git symbolic-ref@
+-- exits nonzero, naming the detached @HEAD@, for exactly that long. It is the
+-- one test that is true after a clean start, true after the last continue and
+-- false in between — which is what a loop review must be.
+gitOnBranch :: Party 'IsTool
+gitOnBranch = tool "git-on-branch" `running` ("git", ["symbolic-ref", "HEAD"])
+
+-- | @env GIT_EDITOR=true git -c rerere.enabled=true rebase --update-refs
+-- --no-autostash BASE@ — the plain-git restack, started by the program.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 4, character for character
+-- apart from @env@: there is no shell here, so the variable is one more
+-- argument.
+gitRebaseOnto :: Text -> Party 'IsTool
+gitRebaseOnto base =
+  tool "git-rebase"
+    `running` ( "env",
+                [ "GIT_EDITOR=true",
+                  "git",
+                  "-c",
+                  "rerere.enabled=true",
+                  "rebase",
+                  "--update-refs",
+                  "--no-autostash",
+                  base
+                ]
+              )
 
 -- | @git log --reverse --date=format:%Y --format=%ad@ — one four-digit year per
 -- commit, oldest first.
@@ -494,19 +647,107 @@ gitStagedNames =
   tool "git-staged-names" `running` ("git", ["diff", "--cached", "--name-status"])
 
 -- ---------------------------------------------------------------------------
+-- Graphite
+-- ---------------------------------------------------------------------------
+
+-- $gt
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ and @skills\/bugbot\/SKILL.md@:
+-- \"Run every @gt@ command … with @GIT_EDITOR=true@ so nothing blocks waiting on
+-- an editor\", and \"give every @gt@ command that can restack or continue
+-- (@gt get@, @gt restack@, @gt move@, @gt continue@) the prefix
+-- @GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=rerere.enabled GIT_CONFIG_VALUE_0=true@\".
+-- "Agentic.Shell" runs an argv with @proc@ and never @sh -c@, so every variable
+-- is set by @env@: one argument list, printed in the plan.
+
+-- | The rerere prefix, as @env@ arguments.
+rerereEnv :: [Text]
+rerereEnv =
+  [ "GIT_CONFIG_COUNT=1",
+    "GIT_CONFIG_KEY_0=rerere.enabled",
+    "GIT_CONFIG_VALUE_0=true"
+  ]
+
+-- | @GIT_EDITOR=true gt parent@ — does Graphite track the current branch? As
+-- an exit code.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@'s path choice and
+-- @skills\/bugbot\/SKILL.md@'s publishing rule: \"Graphite tracks the current
+-- branch (@GIT_EDITOR=true gt parent@ names its parent)\". Asked as a flag; a
+-- machine without @gt@ answers no, because @env@ exits nonzero.
+gtParent :: Party 'IsTool
+gtParent = tool "gt-parent" `running` ("env", ["GIT_EDITOR=true", "gt", "parent"])
+
+-- | @GIT_EDITOR=true gt trunk@ — the stack's trunk, as bytes.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@'s Graphite path: \"The base is the
+-- stack's trunk (@GIT_EDITOR=true gt trunk@)\".
+gtTrunk :: Party 'IsTool
+gtTrunk = tool "gt-trunk" `running` ("env", ["GIT_EDITOR=true", "gt", "trunk"])
+
+-- | @GIT_EDITOR=true gt ls@ — the stack, as Graphite sees it.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 2's Graphite record.
+gtLs :: Party 'IsTool
+gtLs = tool "gt-ls" `running` ("env", ["GIT_EDITOR=true", "gt", "ls"])
+
+-- | @\<rerere prefix\> GIT_EDITOR=true gt get --no-interactive@ — sync trunk
+-- and the stack from the remote, never with @--force@.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 3, character for character apart
+-- from @env@.
+gtGet :: Party 'IsTool
+gtGet =
+  tool "gt-get"
+    `running` ("env", rerereEnv <> ["GIT_EDITOR=true", "gt", "get", "--no-interactive"])
+
+-- | @\<rerere prefix\> GIT_EDITOR=true gt restack --no-interactive@ — the
+-- Graphite restack, started by the program.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 4, character for character apart
+-- from @env@.
+gtRestack :: Party 'IsTool
+gtRestack =
+  tool "gt-restack"
+    `running` ("env", rerereEnv <> ["GIT_EDITOR=true", "gt", "restack", "--no-interactive"])
+
+-- | @GIT_EDITOR=true gt submit --stack --no-edit --no-interactive@ — publish
+-- the whole stack.
+--
+-- /Source:/ @skills\/restack\/SKILL.md@ step 10, character for character apart
+-- from @env@.
+gtSubmitStack :: Party 'IsTool
+gtSubmitStack =
+  tool "gt-submit"
+    `running` ("env", ["GIT_EDITOR=true", "gt", "submit", "--stack", "--no-edit", "--no-interactive"])
+
+-- ---------------------------------------------------------------------------
 -- GitHub
 -- ---------------------------------------------------------------------------
 
 -- $gh
 --
--- /Source:/ @commands\/fix-ci.md@, @commands\/bugbot.md@ and
--- @commands\/review-github-pr.md@, which shell out to @gh@ and then reason about
--- what a model said it saw.
+-- /Source:/ @skills\/fix-ci\/SKILL.md@, @skills\/bugbot\/SKILL.md@ and
+-- @skills\/fix\/SKILL.md@, which shell out to @gh@ and then reason about what a
+-- model said it saw.
+--
+-- __None of them carries the skills' account wrapper__,
+-- @GH_TOKEN=\"$(gh auth token --hostname github.com --user jwiegley)\" gh …@:
+-- it is shell, and "Agentic.Shell" runs an argv with @proc@ and never @sh -c@.
+-- See 'ghIssueView' for what that costs and how it fails.
 
--- | @gh pr checks N@ — the check run status. Nonzero while anything is red,
+-- | @gh pr checks N --watch --fail-fast@ — watch the pull request's checks
+-- until they finish, stopping at the first failure. Nonzero when one failed,
 -- which is what makes it a gate rather than a report.
+--
+-- /Source:/ @skills\/bugbot\/SKILL.md@ Phase 5 step 4, the @checks@ mode's
+-- watch: \"@gh pr checks \<pr-number\> --watch --fail-fast@\". Without
+-- @--watch@ a pending check exits nonzero too, and a gate would hand a repair
+-- trip a check that had not failed. __The watch runs under "Agentic.Shell"'s
+-- two-minute command clock__: checks that outlast it end the question as a gap
+-- (the gate did not run), never as green.
 ghPrChecks :: Text -> Party 'IsTool
-ghPrChecks n = tool "gh-pr-checks" `running` ("gh", ["pr", "checks", n])
+ghPrChecks n = tool "gh-pr-checks" `running` ("gh", ["pr", "checks", n, "--watch", "--fail-fast"])
 
 -- | @gh pr view N --json …@ — the fields a review needs, as JSON.
 ghPrView :: Text -> Party 'IsTool
@@ -517,9 +758,8 @@ ghPrView n =
 -- | @gh pr view --json …@ with __no number__ — the pull request of the branch
 -- the run is on.
 --
--- /Source:/ @commands\/assess.md@ (\"the PR for the current branch\") and
--- @commands\/fix.md@'s closing section, which sweeps the bot comments on a pull
--- request the same run has just created.
+-- /Source:/ @skills\/fix\/SKILL.md@'s closing section, which sweeps the bot
+-- comments on a pull request the same run has just created.
 --
 -- __This is the one @gh@ receipt whose subject is not in the invocation, and
 -- that is why it exists.__ A run that opens a pull request cannot know its
@@ -527,7 +767,7 @@ ghPrView n =
 -- argv — the argv is part of the printed program, which is what makes it
 -- program-authored. What such a run /does/ know is the branch it is on, so the
 -- subject is named by position rather than by number, and the acting half of
--- @fix.md@ becomes reachable where @green-ci@'s numbered gate is not. The limit
+-- the fix skill becomes reachable where @green-ci@'s numbered gate is not. The limit
 -- is named in "Workflows.Issue"'s header rather than papered over.
 ghPrCurrent :: Party 'IsTool
 ghPrCurrent =
@@ -538,10 +778,10 @@ ghPrCurrent =
 -- open pull request whose text mentions @N@, and __nothing at all__ when there
 -- are none.
 --
--- /Source:/ @commands\/fix.md@'s @NOTE@ — \"do not work on a bug that already
--- has a PR open that addresses it; in that case, just give the PR number and
--- stop immediately\" — which is the cheapest gate in the corpus and is checked
--- by nothing.
+-- /Source:/ @skills\/fix\/SKILL.md@'s @NOTE@ — \"Do not work on a bug that
+-- already has a PR open that addresses it. In that case, just give the PR
+-- number and stop immediately\" — which is the cheapest gate in the corpus and
+-- is checked by nothing.
 --
 -- __Why @--jq@ and not the default table.__ A decider's needles are literal
 -- program text, so the receipt has to have a shape this module chose: one line
@@ -557,16 +797,15 @@ ghPrSearch n =
 
 -- | @gh pr create --fill@.
 --
--- /Source:/ @commands\/push.md@ (\"create a PR for this work and push it to
--- GitHub\").
+-- /Source:/ @skills\/fix\/SKILL.md@'s \"Create a PR using my jwiegley user on
+-- GitHub\". The user is the host's @gh@ credential, not an argument.
 ghPrCreate :: Party 'IsTool
 ghPrCreate = tool "gh-pr-create" `running` ("gh", ["pr", "create", "--fill"])
 
 -- | @gh issue view N --json number,title,state,labels,body,comments@ — the
 -- issue, as JSON.
 --
--- /Source:/ @commands\/fix.md@ step 1 and @commands\/fix-github-issue.md@ step
--- 2, both of which spell it
+-- /Source:/ @skills\/fix\/SKILL.md@ step 1, which spells it
 --
 -- > GH_TOKEN="$(gh auth token --hostname github.com --user jwiegley)" gh issue view
 --
@@ -985,7 +1224,7 @@ mdFilesIn dir =
 
 -- | @test -f PATH@ — asked as a __flag__, because that is what an exit code is.
 --
--- /Source:/ @commands\/fix.md@'s @# If present, change confirmation tests into
+-- /Source:/ @skills\/fix\/SKILL.md@'s @# If present, change confirmation tests into
 -- regression tests@ section, whose whole condition is whether
 -- @test\/todo\/\<ISSUE-NUMBER\>.test@ exists.
 --

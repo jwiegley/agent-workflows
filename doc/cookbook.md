@@ -123,12 +123,14 @@ somewhere to edit.
 
 <!-- wf:begin green-ci -->
 
-`branch · 4 to 10 over 8 paths`
+`branch · 5 to 11 over 16 paths`
 
-`commands/fix-ci.md` and `commands/bugbot.md` as one program: build the
-inventory of unresolved bot items from the pull request's own record, run
-`bugbot`'s five phases as a called function rather than a copied paragraph,
-then repair until the checks exit 0.
+`skills/fix-ci/SKILL.md` as a program, which is also the `bugbot` skill's
+`checks` mode for one pull request: build the inventory of unresolved bot
+items from the pull request's own record, ask `gt parent` whether Graphite
+tracks the branch, run bugbot's phases as a called function whose publishing
+step is the right one for that answer, then repair failing checks until
+`gh pr checks --watch --fail-fast` exits 0.
 
 **Inputs.**
 
@@ -158,17 +160,28 @@ wf run green-ci --scripted --input-arg target=
 
 **Caveats.**
 
+* On a Graphite branch nothing in the run is told to `git push`: commits go
+  through `gt modify --commit` and publishing through
+  `gt submit --no-stack --update-only --no-edit --no-interactive`, which
+  force-pushes with lease every changed downstack branch with an open pull
+  request. A stack that is not restacked is refused, the sweep stops and
+  names `/restack`. On a plain branch it is `git push`, and
+  `git pull --rebase` when the remote moved.
 * The inventory is bound once, before the first repair, so a bot comment
-  that arrives mid-run has no way into it. That is `bugbot`'s scoping rule
-  made structural rather than requested, and it is why a sweep can be said
-  to be complete.
-* Three repair trips, and the number is printed before the first one. When
-  they run out the run reports the state it is holding and says still-red;
-  it does not claim green and it does not throw the repairs away.
-* The sweep is an act and not an ask: it pushes commits, posts replies and
-  resolves threads. Under `--engine acp` nobody is between it and your pull
-  request, so `--scratch "$PWD"` and a branch you are willing to have
-  written to are both part of the invocation.
+  that arrives mid-run has no way into it. A bot thread a human other than
+  the pull request's author has replied in is left open, never fixed or
+  resolved, and listed for you.
+* Three repair trips, which is the skill's own "three attempts at the same
+  failure", and the number is printed before the first. A cancelled or
+  unrelated failure is re-run rather than changed, and no test or check is
+  ever weakened to turn it green.
+* The watch is `gh pr checks --watch --fail-fast` under a two-minute command
+  clock: checks that take longer end the run as a gap, not as green.
+* Not covered: `bugbot` without `checks` (comments only) and its `stack`
+  mode, which walks every pull request of a Graphite stack.
+* The skills' `GH_TOKEN="$(gh auth token …)"` wrapper is shell: the run's own
+  `gh` argv use the host's credential, and only the acting turns are told
+  the wrapped form.
 
 <!-- wf:end green-ci -->
 
@@ -191,7 +204,7 @@ instead of hoped for. Empty is legal and reads as *no tree given*.
 
 `branch · 5 to 8 over 6 paths`
 
-`commands/commit.md`, whole, as a program: the working tree decomposed
+`skills/commit/SKILL.md`, whole, as a program: the working tree decomposed
 into an atomic, ordered series, staged and committed, then held to the
 repository's own tests.
 
@@ -241,10 +254,10 @@ wf run commit --scripted --input-arg scope= --input-arg tree=
   family exists for is `wf cost commit` beside
   `wf cost commit-bankruptcy`.
 * The gate is `make test`, asked of the suite and not of the agent that just
-  wrote the commits — `commit.md`'s own quality checklist item 4, and the
+  wrote the commits — the commit skill's own quality checklist item 4, and the
   objection each repair reads is the suite's first failing line.
 * When the trips run out the tree keeps every edit the repairs made and the
-  run reports the series it is holding. That is `commit.md`'s "prefer a
+  run reports the series it is holding. That is the commit skill's "prefer a
   slightly larger commit over a broken repository", as an ending rather than
   as advice.
 * It commits and stops. Nothing is pushed and no pull request is
@@ -258,10 +271,10 @@ wf run commit --scripted --input-arg scope= --input-arg tree=
 
 `branch · 5 to 10 over 9 paths`
 
-`commands/bankruptcy.md` as a program: recommit a branch whose history
-has already been unwound, and then check that the tree really did not
-move. The postcondition that file asks for is tested here, not hoped
-for.
+`skills/bankruptcy/SKILL.md` as a program: recommit a branch whose
+history has already been unwound, and then check that the tree really
+did not move. The postcondition that skill asks for is tested here, not
+hoped for.
 
 **Inputs.**
 
@@ -309,17 +322,20 @@ wf run commit-bankruptcy --scripted --input-arg scope= --input-arg tree=
   family exists for is `wf cost commit-bankruptcy` beside
   `wf cost commit`.
 * The gate is `make test`, asked of the suite and not of the agent that just
-  wrote the commits — `commit.md`'s own quality checklist item 4, and the
+  wrote the commits — the commit skill's own quality checklist item 4, and the
   objection each repair reads is the suite's first failing line.
 * When the trips run out the tree keeps every edit the repairs made and the
-  run reports the series it is holding. That is `commit.md`'s "prefer a
+  run reports the series it is holding. That is the commit skill's "prefer a
   slightly larger commit over a broken repository", as an ending rather than
   as advice.
-* It assumes the unwind already happened — the work sitting uncommitted
-  and the old history gone — and it tells the decomposition not to
-  reproduce the old commit boundaries, because those are what was
-  wrong. Capture the tree object before you unwind, or the
-  postcondition has nothing to be checked against.
+* It assumes the unwind already happened — the skill's stash,
+  `git remote update`, `git rebase main`, `git reset --soft main` and
+  `git reset HEAD`, a history rewrite the skill keeps for the user to
+  invoke — with the work sitting uncommitted and the old history gone.
+  It tells the decomposition not to reproduce the old commit
+  boundaries, because those are what was wrong. Capture the tree object
+  before you unwind, or the postcondition has nothing to be checked
+  against.
 
 <!-- wf:end commit-bankruptcy -->
 
@@ -405,29 +421,35 @@ nothing, and commits nothing.
 
 <!-- wf:begin stack -->
 
-`branch · 7 to 21 over 40 paths`
+`branch · 2 to 25 over 54 paths`
 
-`commands/restack.md` as a program: `gt restack` to a fixpoint, every
-conflict through one shared resolution step, then prove no commit was
-lost with `git cherry` rather than with a reading, then submit.
+`skills/restack/SKILL.md`, Graphite path, as a program: check that
+Graphite tracks the branch and that `gt trunk` is the base, record the
+stack and every tip, `gt get`, `gt restack` with rerere on, resolve
+every stop through the shared doctrine, prove nothing was lost, then
+`gt submit --stack --no-edit --no-interactive`.
 
 **Inputs.**
 
-* `trunk` — what the rewrite is brought up to date with. It is the *argv* of
-  the advancing command, and empty is `main`.
+* `trunk` — the skill's target: what the branch is brought up to date with.
+  Empty means the trunk, and the program reads that as `main`, the skill's
+  own fallback.
+  `gt trunk` must name it, or the run stops before anything moves: a
+  target that is not the trunk re-parents the stack, which the skill
+  stops to confirm, and the report names the `gt move` the human runs.
 * `tip` — this branch's tip *before* the run, and the input the proof is made
-  of. It is resolved in step 1, before the first act, so a run that cannot
-  name where it started never starts; it is then the argv of the `git cherry`
-  the loss decider reads. An empty one is `<no tip given>`, which is a
-  revision nothing resolves — so take it first:
+  of. It is resolved in the record, before the rewrite starts, so a run that
+  cannot name where it started never starts; it is then the argv of the `git
+  cherry` the loss decider reads. An empty one is `<no tip given>`, which is
+  a revision nothing resolves — so take it first:
   `--input-arg tip="$(git rev-parse HEAD)"`.
-* `agents` — the routing table the shared `resolve` step is called with: which
-  specialist resolves what. Empty is not an empty table, it is this rung's own
-  default doctrine, and `wf plan stack --raw` prints it.
+* `agents` — the routing table the shared resolution doctrine is called
+  with: which specialist resolves what. Empty is not an empty table, it is
+  the skill's step 5 routing, and `wf plan stack --raw` prints it.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
-own, and `--scratch "$PWD"`, because the sync and the publish are acts against
-your history and the scratch directory is the only place an acting turn may
+own, and `--scratch "$PWD"`, because the rewrite and the publish act on your
+history and the scratch directory is the only place an acting turn may
 write. A watched pane also works and is the choice to make when you want to
 see a rewrite as it happens.
 
@@ -438,9 +460,9 @@ wf run stack --engine acp --adapter claude --require-pinned \
    --input-arg agents=
 ```
 
-**Rehearsal.** All three inputs named empty; the canned table settles both
-loops on the first trip and reports no commit lost, so the run walks the
-publishing arm end to end:
+**Rehearsal.** All three inputs named empty; the canned table puts the run
+on this rung's path, passes the base, settles both loops on the first trip
+and reports no commit lost, so the run walks the publishing arm end to end:
 
 ```sh
 wf run stack --scripted --input-arg trunk= --input-arg tip= \
@@ -449,19 +471,28 @@ wf run stack --scripted --input-arg trunk= --input-arg tip= \
 
 **Caveats.**
 
-* It is the same program as `stack-rebase` — the header's numbers are
-  identical — and the only difference is which command advances the
-  stack. Choose by which tool owns your branches, not by price.
-* The proof is read by a decider and not by a reader. `git cherry` is asked
-  as a receipt and a free test over it decides whether a commit was lost; the
-  losing arm reports the loss and publishes *nothing*, and it costs no
-  question, which is why it adds a path and not a consultation.
-* There are two bounded loops, not one: the advancing command to a fixpoint,
-  and then `nix flake check` over the settled result. Either can run out, and
-  each has its own ending that keeps the work and says which one it was.
-* Conflict resolution is one called function shared with the other rung.
-  What `agents=` changes is the doctrine that function is called with — a
-  define, decided before the program exists — and never the shape of the run.
+* `gt submit` force-pushes, with lease, every changed branch of the
+  stack, which is the skill's own step 10. It refuses a stack that is
+  not restacked, and that refusal ends the run.
+* A conflict during `gt get` (step 3) abandons the run before the
+  restack starts: resolve it as the `resolve` skill directs, run the
+  skill's `gt continue`, and run this row again.
+* The path is checked, not assumed: `gt parent` is asked first, and a branch
+  that is not this row's path stops with nothing touched.
+* The rewrite is started by the program's argv and continued by the fixer
+  with the skill's own continue command after each resolution; the loop
+  reads `git symbolic-ref HEAD`, which fails exactly while the rewrite is
+  stopped. A resolution that would need a guess is aborted with the skill's
+  abort command, and the run then reports the branch as not up to date.
+* The proof is read by deciders, not by a reader: the base must be an
+  ancestor of HEAD and `git cherry` must find every pre-run commit, or
+  nothing is published. The proof covers the branch the run is on; the
+  skill's per-branch range-diffs of every other moved branch are not taken.
+* There are two bounded loops: the conflicts, then `nix flake check` over the
+  settled result. Either can run out, and each has its own ending that keeps
+  the work, publishes nothing, and says which one it was.
+* The skill's step 8 — return to the sync, or to step 1, when the base moved
+  during the run — is not taken.
 
 <!-- wf:end stack -->
 
@@ -469,42 +500,51 @@ wf run stack --scripted --input-arg trunk= --input-arg tip= \
 
 <!-- wf:begin stack-rebase -->
 
-`branch · 7 to 21 over 40 paths`
+`branch · 2 to 27 over 66 paths`
 
-`commands/rebase.md` as a program: the same shape with `git` deciding
-instead of `gt` — rebase onto the trunk to a fixpoint, prove nothing was
-lost, push with a lease.
+`skills/restack/SKILL.md`, plain-git path, as a program: check that
+Graphite does not track the branch, fetch, check the base, record the
+series and every tip, rebase the current branch with `--update-refs`,
+`--no-autostash` and rerere on, resolve every stop through the shared
+doctrine, prove nothing was lost, then push the current branch only —
+and only if it already has a remote counterpart — with
+`git push --force-with-lease --force-if-includes origin HEAD`.
 
 **Inputs.**
 
-* `trunk` — what the rewrite is brought up to date with. It is the *argv* of
-  the advancing command, and empty is `main`.
+* `trunk` — the skill's target: what the branch is brought up to date with.
+  Empty means the trunk, and the program reads that as `main`, the skill's
+  own fallback.
+  The rebase goes onto `origin/<target>`. It stops before anything moves
+  when the local target holds commits `origin/<target>` lacks, and —
+  with the target left empty — when the remote's default branch is not
+  `main`; name the target then.
 * `tip` — this branch's tip *before* the run, and the input the proof is made
-  of. It is resolved in step 1, before the first act, so a run that cannot
-  name where it started never starts; it is then the argv of the `git cherry`
-  the loss decider reads. An empty one is `<no tip given>`, which is a
-  revision nothing resolves — so take it first:
+  of. It is resolved in the record, before the rewrite starts, so a run that
+  cannot name where it started never starts; it is then the argv of the `git
+  cherry` the loss decider reads. An empty one is `<no tip given>`, which is
+  a revision nothing resolves — so take it first:
   `--input-arg tip="$(git rev-parse HEAD)"`.
-* `agents` — the routing table the shared `resolve` step is called with: which
-  specialist resolves what. Empty is not an empty table, it is this rung's own
-  default doctrine, and `wf plan stack-rebase --raw` prints it.
+* `agents` — the routing table the shared resolution doctrine is called
+  with: which specialist resolves what. Empty is not an empty table, it is
+  the skill's step 5 routing, and `wf plan stack-rebase --raw` prints it.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
-own, and `--scratch "$PWD"`, because the sync and the publish are acts against
-your history and the scratch directory is the only place an acting turn may
+own, and `--scratch "$PWD"`, because the rewrite and the publish act on your
+history and the scratch directory is the only place an acting turn may
 write. A watched pane also works and is the choice to make when you want to
 see a rewrite as it happens.
 
 ```sh
 wf run stack-rebase --engine acp --adapter claude --require-pinned \
    --scratch "$PWD" \
-   --input-arg trunk=origin/main --input-arg tip="$(git rev-parse HEAD)" \
+   --input-arg trunk=main --input-arg tip="$(git rev-parse HEAD)" \
    --input-arg agents='haskell-pro for .hs, nix-pro for .nix'
 ```
 
-**Rehearsal.** All three inputs named empty; the canned table settles both
-loops on the first trip and reports no commit lost, so the run walks the
-publishing arm end to end:
+**Rehearsal.** All three inputs named empty; the canned table puts the run
+on this rung's path, passes the base, settles both loops on the first trip
+and reports no commit lost, so the run walks the publishing arm end to end:
 
 ```sh
 wf run stack-rebase --scripted --input-arg trunk= --input-arg tip= \
@@ -513,19 +553,27 @@ wf run stack-rebase --scripted --input-arg trunk= --input-arg tip= \
 
 **Caveats.**
 
-* It is the same program as `stack`, at a different advancing command,
-  and the header's numbers say so. The publish is a lease push, which
-  is an act against a remote branch somebody else may have moved.
-* The proof is read by a decider and not by a reader. `git cherry` is asked
-  as a receipt and a free test over it decides whether a commit was lost; the
-  losing arm reports the loss and publishes *nothing*, and it costs no
-  question, which is why it adds a path and not a consultation.
-* There are two bounded loops, not one: the advancing command to a fixpoint,
-  and then `nix flake check` over the settled result. Either can run out, and
-  each has its own ending that keeps the work and says which one it was.
-* Conflict resolution is one called function shared with the other rung.
-  What `agents=` changes is the doctrine that function is called with — a
-  define, decided before the program exists — and never the shape of the run.
+* Only the current branch is pushed. Every other branch `--update-refs`
+  moved is listed in the report with the command to push it after you
+  confirm, and never pushed by this run. The skill's choice of the
+  local target when it is ahead, and its question when the two have
+  diverged, are both a stop here.
+* The path is checked, not assumed: `gt parent` is asked first, and a branch
+  that is not this row's path stops with nothing touched.
+* The rewrite is started by the program's argv and continued by the fixer
+  with the skill's own continue command after each resolution; the loop
+  reads `git symbolic-ref HEAD`, which fails exactly while the rewrite is
+  stopped. A resolution that would need a guess is aborted with the skill's
+  abort command, and the run then reports the branch as not up to date.
+* The proof is read by deciders, not by a reader: the base must be an
+  ancestor of HEAD and `git cherry` must find every pre-run commit, or
+  nothing is published. The proof covers the branch the run is on; the
+  skill's per-branch range-diffs of every other moved branch are not taken.
+* There are two bounded loops: the conflicts, then `nix flake check` over the
+  settled result. Either can run out, and each has its own ending that keeps
+  the work, publishes nothing, and says which one it was.
+* The skill's step 8 — return to the sync, or to step 1, when the base moved
+  during the run — is not taken.
 
 <!-- wf:end stack-rebase -->
 
@@ -545,7 +593,8 @@ the report says which one failed.
 The run first lists the paths in conflict with `git ls-files --unmerged`. An
 empty list ends it at once, having asked no model and changed nothing. With
 conflicts, it reads them with `git diff`, calls the resolution doctrine the
-`stack` rows share, and gives one acting turn the doctrine and the conflicts
+`stack` rows and the wiggums share — which commits nothing and leaves the
+operation stopped — and gives one acting turn the doctrine and the conflicts
 to resolve and stage. Three receipts follow: a `git grep` for conflict
 markers, `git ls-files --unmerged` again, and `git diff --cached
 --name-status`. The report then names one of four outcomes — resolved and
@@ -933,13 +982,14 @@ wf run teams --scripted --input-arg problem= --input-arg context= --input-arg kn
 
 <!-- wf:begin issue -->
 
-`branch · 2 to 14 over 4 paths`
+`branch · 2 to 15 over 6 paths`
 
-`commands/fix.md` as a program: three cheap gates, the fix under the fix-all
-discipline, the confirmation-test promotion, the commit discipline called as a
-function, the push, the pull request, and the bot sweep over it. Three of its
-callees belong to other rows, so what it costs is largely what the toolbox
-under it costs.
+`skills/fix/SKILL.md` as a program: three cheap gates, the plan and the fix
+under the fix-all discipline, the confirmation-test promotion, the commit
+skill's discipline called as a function, a plain `git push`, the pull
+request, and the bot sweep over it, publishing through `gt` when Graphite
+tracks the branch. Three of its callees belong to other rows, so what it
+costs is largely what the toolbox under it costs.
 
 **Inputs.**
 
@@ -970,7 +1020,12 @@ wf run issue --scripted --input-arg issue=
 
 **Caveats.**
 
-* It commits, pushes and opens a pull request.
+* It commits, pushes with a plain `git push` (no force flag; a branch with
+  no upstream refuses, and the run stops there), and opens a pull request.
+* The bot sweep after it follows the bugbot skill: on a branch Graphite
+  tracks it commits with `gt modify --commit` and publishes with
+  `gt submit --no-stack --update-only --no-edit --no-interactive`, never
+  `git push`; a bot thread a human has joined is left open and listed.
 * The three cheap gates are the reason the floor above is so far below the
   ceiling, and they decide before anything expensive is asked: an open pull
   request already addressing the issue is a `gh` receipt read by a decider for
@@ -993,12 +1048,15 @@ Three ways of writing down where the work stands. All three take one input:
 
 <!-- wf:begin account-halt -->
 
-`branch · 15 over 2 paths`
+`branch · 16 over 2 paths`
 
-`commands/halt.md` as a program: its four numbered steps in order — the
-journal written as a function call, the commit discipline called as
-another, the push, the remaining-scope panel, and one act that writes
-the handoff where the next session will find it.
+`skills/halt/SKILL.md` as a program. A halt: record the state at
+once, commit finished units only through the commit discipline, write
+the remaining-scope plan phase by phase into the work's tracker or
+handoff, update the journal when one is kept, record the state again
+and commit the records locally, push only when asked, and close the
+report with the Hand-off — the steps the human owns. A stop or a pause
+records the state and commits nothing.
 
 **Inputs.**
 
@@ -1006,11 +1064,24 @@ the handoff where the next session will find it.
   an input and therefore a define, so it rides into every member's closing
   line for zero extra questions. Empty is legal and costs nothing — the
   account is then about the work the receipts found.
+* `push` — the skill's "and push". `yes` (or `push`, or `and push`)
+  adds one plain `git push` after the records are committed; anything
+  else, empty included, leaves every commit local, and the program then
+  has no push in it at all. No force flag exists in either.
+* `mode` — `halt` (or empty), `stop` or `pause`. A stop or a pause
+  records the state and ends: no commit, no plan, no push. Any other
+  word is read as `stop`, the mode that commits nothing.
+* `journal` — the path of the learnings journal, when one is kept: the
+  journal skill keeps it beside the plan or handoff, with obr beside
+  `PLAN.org`. Empty means none is kept, and the journal is not
+  touched; a path means an entry is appended there, stamped from a
+  clock, if the session taught something durable, and the file rides
+  in the halt's record commit.
 
 **Transport.** A watched pane, which is what the line below spells. This kind is the
-one of the three that *acts on your repository*: it calls the commit
-discipline, it pushes, and it writes a handoff outside the tree, and
-in a pane all of that happens where you can watch it.
+one of the three that *acts on your repository*: it records state,
+commits, and may push, and in a pane all of that happens where you can
+watch it.
 The pane id is an `agent-deck` session id; `agent-deck list` prints them.
 Under `--engine acp` instead, give it `--scratch "$PWD"` so the run
 edits the tree you meant. The two are not interchangeable flags:
@@ -1022,23 +1093,34 @@ wf run account-halt --session "$PANE" --require-pinned \
    --input-arg scope='stopping for the week'
 ```
 
-**Rehearsal.** The one input named empty, every question answered from the
+**Rehearsal.** Every input named empty, every question answered from the
 row's own canned table, consulting nobody:
 
 ```sh
-wf run account-halt --scripted --input-arg scope=
+wf run account-halt --scripted --input-arg scope= --input-arg push= --input-arg mode= \
+     --input-arg journal=
 ```
 
 **Caveats.**
 
-* It is the only one of the three that changes anything. The other two
-  write a document; this one commits, pushes and leaves a handoff, so
-  run it when you mean to stop rather than when you want to look.
+* It is the only one of the three that touches your history, and only a
+  halt commits: finished units, never a half-done one, which stays in
+  the tree and is named in the report with the warning that it is lost
+  if this machine goes away. The records are committed locally.
+* It pushes only with `push=yes`, and then only plainly. Submitting a
+  stack, a force-push of a restacked branch, any history rewrite,
+  `bugbot`, and any script left to run are named in the Hand-off and
+  never run.
+* The remaining-scope plan goes where the work keeps its state: open
+  `obr` children of the work's active issue, with their dependencies,
+  when the project uses `obr`, otherwise the handoff file.
+* The skill's "touch nothing at all" stop is not a mode here: every
+  mode writes the record.
 * Every one of the three is built on *receipts* — the working tree, the
-  branch's log, the diff — collected before anything is asked, so an account
-  is about the repository rather than about what a model remembers of it. A
-  run in the wrong directory writes a confident account of the wrong project,
-  and no gate in the program can catch that.
+  branch's log — collected before anything is asked, so an account is about
+  the repository rather than about what a model remembers of it. A run in
+  the wrong directory writes a confident account of the wrong project, and
+  no gate in the program can catch that.
 
 <!-- wf:end account-halt -->
 
@@ -1048,10 +1130,10 @@ wf run account-halt --scripted --input-arg scope=
 
 `pipeline · 13 over 1 path`
 
-`commands/sitrep.md` as a program: eight sections over a dossier of four
-command receipts, with the filename scheme computed in Haskell instead
-of described in prose. It prices exactly, because it has no loop and no
-branch — it reads, it folds, it writes.
+`skills/sitrep/SKILL.md` as a program: eight sections over a dossier
+of command receipts — and the learnings journal when one is kept —
+written for a reviewer who has not watched the session, with the
+filename scheme computed in Haskell instead of described in prose.
 
 **Inputs.**
 
@@ -1059,6 +1141,8 @@ branch — it reads, it folds, it writes.
   an input and therefore a define, so it rides into every member's closing
   line for zero extra questions. Empty is legal and costs nothing — the
   account is then about the work the receipts found.
+* `journal` — the path of the learnings journal, when one is kept. It
+  becomes one more receipt, read with `cat`; empty reads none.
 
 **Transport.** Fine anywhere: it reads receipts, fans out over them and writes one
 report. An adapter of the run's own is the usual shape, and `--scratch`
@@ -1069,11 +1153,11 @@ wf run account-sitrep --engine acp --adapter claude --require-pinned \
    --input-arg scope='the token-refresh branch'
 ```
 
-**Rehearsal.** The one input named empty, every question answered from the
+**Rehearsal.** Every input named empty, every question answered from the
 row's own canned table, consulting nobody:
 
 ```sh
-wf run account-sitrep --scripted --input-arg scope=
+wf run account-sitrep --scripted --input-arg scope= --input-arg journal=
 ```
 
 **Caveats.**
@@ -1082,10 +1166,10 @@ wf run account-sitrep --scripted --input-arg scope=
   "how much is left and how long", that is `account-report`, whose
   estimate is a separate question on a separate engine.
 * Every one of the three is built on *receipts* — the working tree, the
-  branch's log, the diff — collected before anything is asked, so an account
-  is about the repository rather than about what a model remembers of it. A
-  run in the wrong directory writes a confident account of the wrong project,
-  and no gate in the program can catch that.
+  branch's log — collected before anything is asked, so an account is about
+  the repository rather than about what a model remembers of it. A run in
+  the wrong directory writes a confident account of the wrong project, and
+  no gate in the program can catch that.
 
 <!-- wf:end account-sitrep -->
 
@@ -1095,10 +1179,12 @@ wf run account-sitrep --scripted --input-arg scope=
 
 `pipeline · 11 over 1 path`
 
-`commands/report.md` as a program: seven categories as seven panel
-members over one dossier, and the estimate asked as a *separate*
-question on another engine — because the party that planned the work is
-the last one to ask how long it will take.
+The remaining-scope plan of `skills/halt/SKILL.md` step 3 as a
+document of its own: seven phases — open questions, design,
+implementation, verification, documentation, cleanup, review — as
+seven panel members over one dossier, each task with the evidence that
+will prove it done, and an estimate asked as a *separate* question on
+another engine.
 
 **Inputs.**
 
@@ -1106,6 +1192,7 @@ the last one to ask how long it will take.
   an input and therefore a define, so it rides into every member's closing
   line for zero extra questions. Empty is legal and costs nothing — the
   account is then about the work the receipts found.
+
 
 **Transport.** Fine anywhere: it reads receipts, fans out over them and writes one
 report. An adapter of the run's own is the usual shape, and `--scratch`
@@ -1116,7 +1203,7 @@ wf run account-report --engine acp --adapter claude --require-pinned \
    --input-arg scope='what remains before the release'
 ```
 
-**Rehearsal.** The one input named empty, every question answered from the
+**Rehearsal.** Every input named empty, every question answered from the
 row's own canned table, consulting nobody:
 
 ```sh
@@ -1125,14 +1212,17 @@ wf run account-report --scripted --input-arg scope=
 
 **Caveats.**
 
-* The estimate is deliberately not the panel's. Seven category members
-  write what remains; a different engine prices it, so the party that
-  enumerated the work is not the party that says how long it takes.
+* The estimate is deliberately not the panel's, and it has no live
+  source: halt step 3 asks for the phases and their evidence, not for a
+  time. It is kept from the retired command this row came from, and
+  the sitrep skill's "Distance To Completion" asks the same question.
+* It writes a file and touches nothing else; `account-halt` is the
+  one that puts the plan into the tracker.
 * Every one of the three is built on *receipts* — the working tree, the
-  branch's log, the diff — collected before anything is asked, so an account
-  is about the repository rather than about what a model remembers of it. A
-  run in the wrong directory writes a confident account of the wrong project,
-  and no gate in the program can catch that.
+  branch's log — collected before anything is asked, so an account is about
+  the repository rather than about what a model remembers of it. A run in
+  the wrong directory writes a confident account of the wrong project, and
+  no gate in the program can catch that.
 
 <!-- wf:end account-report -->
 

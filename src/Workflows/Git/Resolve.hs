@@ -56,11 +56,13 @@
 --     means every failing report carries the whole of the evidence — a
 --     marker report that could not say whether anything was staged would be
 --     answering half a question.
---   * __@Stack.stagingRule@ is not reused.__ Its second sentence — \"something
---     else in this run does that, and its exit code is what decides whether
---     your resolution worked\" — is true of the @stack@ rungs and false here:
---     nothing in this run advances the operation, the operator does. The
---     acting brief ('resolverBrief') quotes the skill instead.
+--   * __Who advances the operation is said here, not in the doctrine.__ The
+--     shared doctrine's staging rule says only what is true of every caller —
+--     resolved files are marked with @git add@, the doctrine commits nothing,
+--     and whether the stopped operation is continued, and by whom, is said
+--     where the doctrine is applied. Here nothing in the run advances it: the
+--     acting brief ('resolverBrief') quotes the skill and leaves finishing the
+--     operation to the operator.
 --   * __The staged check is a receipt and not @git diff --cached --quiet@.__
 --     The same yes\/no, but the listing is evidence the report can quote;
 --     see @'Workflows.Evidence.gitStagedNames'@.
@@ -442,7 +444,8 @@ resolveHelp =
   The run first lists the paths in conflict with `git ls-files --unmerged`. An
   empty list ends it at once, having asked no model and changed nothing. With
   conflicts, it reads them with `git diff`, calls the resolution doctrine the
-  `stack` rows share, and gives one acting turn the doctrine and the conflicts
+  `stack` rows and the wiggums share — which commits nothing and leaves the
+  operation stopped — and gives one acting turn the doctrine and the conflicts
   to resolve and stage. Three receipts follow: a `git grep` for conflict
   markers, `git ls-files --unmerged` again, and `git diff --cached
   --name-status`. The report then names one of four outcomes — resolved and

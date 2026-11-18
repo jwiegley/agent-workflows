@@ -1224,7 +1224,7 @@ Forbid process creation throughout setup; existing CLI smoke runs separately."
                    "wiggum's run facts %S are never prompted for"
                    (alist-get 'runFacts wiggum))
   (wf-smoke-assert (equal (wf--price wiggum)
-                          "branch · at most 48 over 34 paths")
+                          "branch · at most 49 over 36 paths")
                    "wiggum's annotation reads `%s'" (wf--price wiggum))
 
   ;; The em dash, not the word "nil", for a program with no path through it.

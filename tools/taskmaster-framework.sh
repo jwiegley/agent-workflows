@@ -61,22 +61,13 @@ PY
 }
 trap cleanup EXIT
 
-# The evidence specifications in tools/taskmaster-evidence.py name paths and
-# line ranges at one agent-cat revision, which the committed manifest records.
-# Analyzing any other revision stops at the evidence phase with "missing
-# evidence path", so that revision is the default and HEAD is not.
 if [ -z "$agent_cat_revision" ]; then
-  agent_cat_revision=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["repositories"]["agent-cat"]["revision"])' \
-    "$root/doc/research/taskmaster-evidence-manifest.json")
+  agent_cat_revision=$(git -C "$agent_cat_input" rev-parse HEAD)
 fi
 phase=runtime-source
-# agent-cat keeps its sources under several top-level directories, so the
-# check names the kinds of file its Cabal package compiles instead of one
-# directory. Untracked files are left out: a linked worktree kept under that
-# checkout is untracked, holds the same kinds of file, and is never built.
-runtime_haskell_status=$(git -C "$runtime_agent_cat" status --porcelain --untracked-files=no -- '*.hs' '*.c' '*.h' '*.cabal' cabal.project)
+runtime_haskell_status=$(git -C "$runtime_agent_cat" status --porcelain -- haskell)
 if [ -n "$runtime_haskell_status" ]; then
-  echo "taskmaster: runtime agent-cat sources are dirty" >&2
+  echo "taskmaster: runtime agent-cat Haskell subtree is dirty" >&2
   exit 2
 fi
 producer_revision=$(git rev-parse HEAD)

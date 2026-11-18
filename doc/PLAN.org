@@ -534,7 +534,7 @@ Red-before-green prompt/data-flow regressions; unchanged normal19 graph, strict 
 :LABELS:   []
 :ISSUE_TYPE: epic
 :CREATED:  [2026-11-17 Tue 14:34]
-:MODIFIED: [2026-11-17 Tue 18:32]
+:MODIFIED: [2026-11-17 Tue 18:57]
 :CREATED_BY: johnw
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
@@ -665,6 +665,13 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
     "author": "johnw",
     "text": "Handoff 2026-11-17 18:32 PST (clock read). HEAD 3ae0e53 on work/skills-alignment (commits e835fbb, a17aa66, 3ae0e53; state as in the previous comment). RUNNING, all dispatched at 3ae0e53, no git, final report inline: (1) wg-ua/tree: U-C+U-D+U-E (Partner, Discipline, Wiggum, WiggumDuet, Refocus, Fess provenance, historyAbsent whole-reply, Gates/Partner amendWith comments); (2) wg-resolve/tree: U-F+U-G (Account halt/journal/sitrep/report, Stack/restack, resolveFn wording, botSweep/green-ci, issue, commit); (3) wg-autoresearch/tree: U-H + nodered (Nix, Service, NodeRed); (4) wg-baseline/tree: U-I + U-N (Polish incl. new row prose-johnw, Voice, Teams menu, Translate pins, Qanda->decide, small drifts); (5) wg-docs/tree: U-P text (README.md, doc/design.md, doc/wiggum-two-sessions.md, doc/followups.md; written for 46 rows incl. prose-johnw, no prices); (6) fess audit of e835fbb+a17aa66. Step after each returns: git -C <ns>/tree add -A; git diff --cached --binary 3ae0e53 > <ns>/out/x.patch; git apply --3way in the main tree (hand-merge ci/workflows.sh, Registry.hs, Evidence.hs, Deciders.hs if conflicted); build; regenerate cookbook (tools/cookbook-gen.sh) ; ci/workflows.sh + ci/cookbook.sh + cabal tests; commit per unit group; bump emacs/wf-smoke.el row count to 46 with prose-johnw; fess audit per commit group. Then: remaining U-K README items are inside (5); ci/workflows.sh comment blocks citing design.md waves; close awork-green-web-j61 (webfix removed) and file follow-up issues (amendWith restructuring, obr channel for partner observations, taskmaster re-measurement, Emacs persona/timeout, autoresearch 120 s command clock); final gates incl. ci/translate-en.sh, ci/taskmaster.sh, ci/emacs.sh, nix build .#default; final fess; ancestry check vs origin/handoff/translate-en-20261023; fast-forward local main. Awaiting fess audit: 3ae0e53. Refocus checkpoint 18:30, next deadline 19:30. PAL SKIPPED. No open question.",
     "created_at": "2026-11-18T02:32:57Z"
+  },
+  {
+    "id": 18,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 18:57 PST (clock read). HEAD on work/skills-alignment after: e835fbb, a17aa66, 3ae0e53, 98a16f9 (audit fixes for e835fbb+a17aa66; fess audit 1 PASS-with-findings, all fixed: issue persona record, lens fidelity, empty scope = HEAD, single-probe disclosure, taskmaster C sources, timeout wording, ci comment), 667298c (U-I + U-N: prose/teams/qanda/translate + new row prose-johnw; 46 rows; qanda 15->16 paths), then the docs commit (U-P text: README, design.md note, wiggum-two-sessions, followups). Verified at 667298c: build warning-free, ci/workflows.sh 46 pinned 0 failed (gate-w2a.log), ci/cookbook.sh 46, both cabal tests PASS. Closed: U-A, U-B (awork-l56.1, .2), U-J (revision). STILL RUNNING at base 3ae0e53: wg-ua (U-C+U-D+U-E), wg-resolve (U-F+U-G), wg-autoresearch (U-H+nodered). Integrate each as before (patch vs 3ae0e53, git apply --3way). AWAITING fess audit: 3ae0e53, 667298c, docs commit, and the three pending integrations - plan: one audit over 3ae0e53..HEAD once wave 2 is in, then the final audit. Audit 1 refuted findings: none. Final sweep list (from workers' reports): doc statements that depend on wave-2 behaviour (wiggum-two-sessions: ceilings, push absence, DoD judge, observations; README table notes for account-halt, account-report, stack, teams, journalFn); ci/workflows.sh comment blocks citing design.md waves and row sets that are gone; flake.nix description; Registry.hs haddock (haskell/ci/examples.sh, test/corpus); Deciders.hs header commands/ paths; Rubrics/Ladder.hs uncalled; prose rows print 'Provenance: Provenance:'; ci/translate-en.sh agentic_datadir uses ../agent-cat; follow-up issues to file. Refocus check now: goal unchanged; no scope creep; next step integrate remaining three workers; next deadline 19:50. PAL SKIPPED. No open question.",
+    "created_at": "2026-11-18T02:57:51Z"
   }
 ]
 #+end_src
@@ -1448,7 +1455,7 @@ Replace the concrete broad model ladder in the beginner example with the deep-th
 :LABELS:   []
 :ISSUE_TYPE: bug
 :CREATED:  [2026-09-24 Thu 15:35]
-:MODIFIED: [2026-09-24 Thu 15:35]
+:MODIFIED: [2026-11-17 Tue 19:21]
 :CREATED_BY: johnw
 :SOURCE_REPO: .
 :ORIGINAL_SIZE: 0
@@ -1468,6 +1475,20 @@ tools/taskmaster-framework.sh analyzes agent-cat HEAD unless TASKMASTER_AGENT_CA
     "created_by": "johnw",
     "metadata": "{}",
     "thread_id": ""
+  }
+]
+#+end_src
+
+** Comments
+
+#+begin_src json
+[
+  {
+    "id": 19,
+    "issue_id": "awork-yfn",
+    "author": "johnw",
+    "text": "2026-11-17: a cheap fix was tried (default the analyzed revision to the manifest's; dirty check over *.hs/*.c/*.cabal) in a17aa66 and 98a16f9 and then reverted: doc/research's retained certificate records the SHA-256 of tools/taskmaster-framework.sh, and ci/taskmaster.sh asserts it, so any edit to the driver needs the bundle regenerated in the same change. Still valid at agent-cat 5ead6b89: the default revision is agent-cat HEAD, and the dirty check names a haskell/ directory that no longer exists. Fix = edit the driver and regenerate the bundle together (a live or fixture run, owner's approval for the retained artifacts).",
+    "created_at": "2026-11-18T03:21:51Z"
   }
 ]
 #+end_src

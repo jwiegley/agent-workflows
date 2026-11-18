@@ -25,41 +25,32 @@ table, `--engine acp` by starting a fresh adapter session *per question*, or
 `--route NAME=deck:<id>` sends the questions pinned to the serving model `NAME`
 somewhere else.
 
-**agent-workflows** (this repository) is the toolbox: 75 programs behind the `wf`
-binary. Three of them matter here — `wiggum-duet`, the two-pane loop this page
-teaches; `wiggum`, the same loop in one conversation; and `partner-reviewer`, the
-seven-pass review that runs *beside* the work rather than inside it.
+**agent-workflows** (this repository) is the toolbox: the programs behind the
+`wf` binary, which `wf list` names. Three of them matter here — `wiggum-duet`,
+the two-pane loop this page teaches; `wiggum`, the same loop in one
+conversation; and `partner-reviewer`, `heavy-review`'s passes run *beside* the
+work rather than inside it.
 
 ## Zeroth step: read the price
 
 Nothing below spends a token you haven't seen first:
 
 ```sh
-wf cost wiggum-duet
-#   costSummary   minFold 2, maxFold 54, over 34 paths
-#   no path through this program consults fewer than 2 addressees,
-#   and none consults more than 54.
-#
-#   the fold, path by path (34 in all):
-#     2, 3, 13, 26, 37 (×6), 39 (×6), 41 (×3), 50 (×6), 52 (×6), 54 (×3)
+wf cost wiggum-duet      # the costSummary line, then the fold path by path
+wf cost wiggum           # the single-pane row, for comparison
 ```
 
-`maxFold 54` is a promise, not an estimate: whatever any model says along the
-way, the run cannot cost more. The `minFold 2` is worth as much — that is the
-run that refuses to start, having asked one probe and written one report.
+The `maxFold` that `wf cost` prints is a promise, not an estimate: whatever any
+model says along the way, the run cannot cost more. The `minFold` is worth as
+much — it is the run that refuses to start, having asked one probe and written
+one report. This page quotes no numbers, because the binary is the authority
+for them; [`doc/cookbook.md`](cookbook.md) carries the same prices.
 
-Read it against the single-pane row:
-
-```sh
-wf cost wiggum
-#   costSummary   minFold 2, maxFold 48, over 34 paths
-#   the fold: 2, 3, 13, 20, 37 (×6), 39 (×6), 41 (×3), 44 (×6), 46 (×6), 48 (×3)
-```
-
-Same shape, same 34 paths, same floor. The six between them is exactly the
-review the duet buys: four partner seats, one publishing act, one directory
-listing, bought once and only on the arm where a second round runs — which is
-the arm that can consume them.
+Read the two rows against each other. They have the same shape, the same path
+count and the same floor; the difference between their ceilings is exactly the
+review the duet buys — the partner's review seats, one publishing act, one
+directory listing — bought once and only on the arm where a second round runs,
+which is the arm that can consume them.
 
 ## Standing up the two panes
 
@@ -107,8 +98,8 @@ the whole configuration:
   not pin itself lands there: every borrowed callee (the commit decomposition,
   the conflict resolution, the cleanup review), every tool, every person, every
   unrouted receipt. All of that is *work*, and work belongs in the work's pane.
-* **`--route "partner=deck:$PANE_R"` moves the judgment.** The four review
-  seats, the handoff, and the done-criteria judge are pinned to the serving model
+* **`--route "partner=deck:$PANE_R"` moves the judgment.** The review seats,
+  the handoff, and the done-criteria judge are pinned to the serving model
   `partner`, and that one flag is what sends them somewhere the work has not
   been.
 
@@ -145,10 +136,10 @@ The third line is the honest one and is worth more than a moment, because it is
 the line the gate is about. `worker` is a pin this row *does* declare, and it is
 on the default because no `--route` names it — which is exactly right, since the
 work belongs there anyway. The four model names beside it are the borrowed
-callees' own pins: `opus` carries the commit decomposition, the conflict
-resolution, the cleanup review and refocus, and the rest carry the audit's
-stances. They are on the default for the same reason `worker` is, and **routing any one of them
-is routing work.**
+callees' own pins: the commit decomposition, the conflict resolution, the
+cleanup review, refocus and the audit arrive on them. They are on the default
+for the same reason `worker` is, and **routing any one of them is routing
+work.**
 
 `run.routes` on the last line is that table as a program input: `(default) =
 deck:0f3a91c2-codex`, then `partner = deck:7b2e40aa-claude`, one line each with
@@ -277,14 +268,14 @@ saw — loud, and therefore fine.
 
 ## What flows between the panes
 
-Round one runs in pane W. Its account goes to the partner's four seats in pane R,
+Round one runs in pane W. Its account goes to the partner's review seats in pane R,
 which publish one observation file per finding into the directory the run was
 given (`observations=`, defaulting to `doc/observations`). The directory is then
 read back with `find`, and *that listing* is what round two is started from:
 
 ```
 pane W   round one  ──▶  its account
-pane R                        │  four seats, one file per finding
+pane R                        │  review seats, one file per finding
                               ▼
                     doc/observations/2026-…Z.md
                               │  find
@@ -294,8 +285,8 @@ pane W   round two  ◀───  the listing
 
 The old version of this page taught the same coupling as three commands and a
 copy-paste between two invocations. **It is now a bind inside one term, and it is
-priced** — those six consultations are the difference between `maxFold 48` and
-`maxFold 54`, and `wf cost` shows them before you spend them.
+priced** — that review is the difference between the two rows' ceilings, and
+`wf cost` shows it before you spend it.
 
 The checkpoint later drains the same directory through the standing cleanup
 discipline and commits it once, exactly as `wiggum` does.
@@ -340,20 +331,20 @@ wf run wiggum --engine acp --adapter claude --require-pinned \
 
 **The partner, separately.** The partner review is the opposite shape from the
 work: it *should* be one coherent conversation — a reviewer building a view
-across seven passes — and it should be somewhere you can watch. So a pane suits
+across `heavy-review`'s passes — and it should be somewhere you can watch. So a pane suits
 it, provided the pane is not the one doing the work:
 
 ```sh
 wf run partner-reviewer --session "$PANE_R" \
    --input-arg commit=HEAD \
-   --input-arg observations= \
-   --input-arg paths=
+   --input-arg observations=
 ```
 
-Its three inputs are `commit` (the revision under review, `HEAD` when empty),
-`observations` (the directory it publishes into) and `paths` (one file per line,
-which widens `partner-collaborator`'s roster and leaves this row's alone). It
-prices at `minFold 11, maxFold 11, over 2 paths` — a fixed-shape review.
+Its two inputs are `commit` (the revision under review, `HEAD` when empty) and
+`observations` (the directory it publishes into, `doc/observations` when
+empty). It is a fixed-shape review; `wf cost partner-reviewer` prints its price.
+`partner-cleanup`, run in the work's own pane, is the half that drains those
+files and commits once.
 
 **The hand-carried loop.** The two invocations couple through *inputs*, not
 through shared context:
@@ -380,10 +371,11 @@ TRAMP buffer on the host (`/ssh:hera:~/src/my-project/`) it runs on the host,
 beside the sessions it can see, with nothing configured. See "The Emacs
 interface" in the README.
 
-**`M-x wf-run` cannot yet drive the duet.** Its transport picker emits exactly
-one backend and has no `--route` in it, so `wiggum-duet` is a shell invocation
-for now; the requirement — one pane picker per declared pin — is recorded as a
-TODO above `wf--read-transport` in `emacs/wf.el`.
+**Run the duet from a shell.** `M-x wf-run`'s transport picker
+(`wf--read-transport` in `emacs/wf.el`) has no per-pin pane picker and no
+`--route` field of its own; its `arguments` choice passes target arguments
+through as CLI words. The shell invocation above is the one this page
+documents.
 
 **A long session is several invocations.** One `wf run` of either row is at most
 two work rounds and a verdict — K = 2 by design, so the price stays finite. When
@@ -394,15 +386,14 @@ scratch, feeding forward what changed. Both panes are still there.
 
 Guaranteed by construction:
 
-* the price ceiling — 54 consultations, over 34 paths, printed before the first
-  question;
+* the price ceiling, printed by `wf cost` before the first question;
 * **the judge's pane is not the work's pane**, checked before anything is spent,
   and checked against *every* other pin this row reaches — the worker's and the
   four the borrowed callees arrive on — as well as against the default, so no
   callee can be routed into the judge's conversation and none can inherit it by
   default. The comparison is over the pane selectors you typed, so one pane named
   two ways is two panes to it: use ids everywhere or titles everywhere;
-* the four review seats and the done-criteria judge have **no fall-back** — a
+* the review seats and the done-criteria judge have **no fall-back** — a
   dead partner pane is a dead question and the run fails, rather than quietly
   re-routing the judgment to whoever answers next;
 * pushing does not exist: no publish command is reachable from either row,
@@ -423,8 +414,8 @@ and does not close.
 
 ## The same pattern, other rows
 
-`review-heavy` runs exactly like the work side (`--engine acp`, independence
-checked the same way). `confer` — the decision panel — runs either way and *says
+`review-heavy` wants the work side's transport (`--engine acp`), and its report
+says, from `run.engine`, whether its passes shared a conversation. `confer` — the decision panel — runs either way and *says
 which*: its artefact states backends and session policy as facts. Any row that
 declares more than one pinned model can be split across panes the same way
 `wiggum-duet` is, with the same rule: **give the work the default and route the

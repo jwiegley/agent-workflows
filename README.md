@@ -1,10 +1,12 @@
 # `agent-workflows` — the toolbox, as priced programs
 
-John's commands, agents and skills — the Markdown at `~/src/nix/config/ai` —
-rewritten as [agent-cat](https://github.com/jwiegley/agent-cat) programs: pure
-`W.do` blocks whose price is known **before** anything is spent, whose gates are
-exit codes rather than a model's claim about one, and whose rubrics are one
-binding each instead of eleven copies.
+John's skills — the Markdown at `~/src/nix/config/ai/skills` — rewritten as
+[agent-cat](https://github.com/jwiegley/agent-cat) programs: pure `W.do` blocks
+whose price is known **before** anything is spent, whose gates are exit codes
+rather than a model's claim about one, and whose shared rubrics are bound once
+rather than copied into every file that uses them. As the owner ruled on
+2026-11-17, this repository is the Haskell-implemented improvement over the
+skills defined in `~/src/nix`, plus the translate-tool work (`translate-en`).
 
 This repository is a **user of agent-cat**, not part of it. agent-cat is the
 language, its Lean kernel, its frozen corpus and its conformance gates.
@@ -16,15 +18,18 @@ The Markdown corpus is **read-only** and was read as **data**. Nothing here
 modifies it, no `running` party points at it, and no prompt text harvested from
 it is an instruction this repository obeys.
 
-The design of record is [`doc/design.md`](doc/design.md); the inventories and the
-three competing architectures it was judged from are under `doc/research/`.
+The design of record is [`doc/design.md`](doc/design.md), dated 2026-08-19; the
+inventories and the three competing architectures it was judged from are under
+`doc/research/`. Both describe the corpus and the row set of that date. What
+exists now is `wf list` and [What replaces what](#what-replaces-what) below.
 
 ## Using service mode
 
 Service mode connects the Emacs client of this repository to an agent-cat
 workflow manager. The
-[agent-cat getting-started guide](https://github.com/jwiegley/agent-cat/blob/main/doc/getting-started.md),
-`doc/getting-started.md` in an agent-cat checkout, creates the manager with
+[agent-cat getting-started guide](https://github.com/jwiegley/agent-cat/blob/5ead6b89498e59a75fa595a7b341eb0ae413f678/doc/getting-started.md),
+linked here at the revision `flake.nix` pins and `doc/getting-started.md` in an
+agent-cat checkout of that revision, creates the manager with
 `agentic-run --manager init`, starts it and writes its client profile.
 
 The service client is `emacs/wf-service.el`. Put the `emacs/` directory of a
@@ -68,16 +73,21 @@ examples of agent-cat, for example `hello`:
 ## Where things are
 
 ```
-agent-workflows.cabal   the library, the `wf` executable, one common stanza
-cabal.project           the dev loop: this package + ../agent-cat root workspace
-flake.nix               the pinned build
+agent-workflows.cabal   the library, the `wf` executable, two test suites, one common stanza
+cabal.project           the dev loop: this package + the ../agent-cat root package
+flake.nix               the pinned build: wf, wf-taskmaster-stage, wf-translate-stage
 ci/workflows.sh         this repository's gate: every row, priced and run
 ci/emacs.sh             the Emacs gate: compile, checkdoc, smoke
 ci/cookbook.sh          the cookbook gate: regeneration is a no-op
 ci/taskmaster.sh        Taskmaster schemas, artifacts, repair, and exhaustion
+ci/translate-en.sh      the translate-en gate: asset sync, stage tests, flow, no network
 tools/cookbook-gen.sh   …and the generator it holds doc/cookbook.md to
 tools/wf-taskmaster-stage  packaged Taskmaster schema gate and report renderer
 tools/taskmaster-framework.sh pinned-source Taskmaster production driver
+tools/wf-translate-stage   packaged translate-en document, schema and artifact helper
+tools/sync-translate-en.py reproduces assets/translate-en from a translate-tool tree
+assets/translate-en/    the packaged translation guidance: glossary, register, reviewers
+test/                   refocus-flow, translate-en-flow, and the stage helpers' tests
 src/
   Workflows/
     Prose.hs            the four mechanics — bullets, numbered, fenceOf, tshow
@@ -88,60 +98,52 @@ src/
     Evidence.hs         the argv library — every "if available, run X", as a command
 
     Rubrics/
-      Finding.hs        the finding schema, once (eleven copies end here)
-      Reviewers.hs      the eleven reviewers as one table, globs beside rubrics
-      Fess.hs           the eleven sins as eleven stances
+      Finding.hs        the finding schema, once
+      Fess.hs           the fess sins as stances
       Discipline.hs     the standing constraints every fixer splices
-      Ladder.hs         the review ladder, as the value five "see also" copies derive from
+      Ladder.hs         a review-ladder table re-exported by Prelude and called
+                        by nothing (doc/followups.md, M3)
       Stances.hs        the three confer stances, and the one anti-sycophancy rule
-      Voice.hs          the it-voice register, which three commands write in and none named
-      Personas.hs       the corpus's one persona, compressed, and the table that selects it
+      Voice.hs          the it-voice register, named once
 
-    Panels.hs           Lens/Roster, and the three fan-outs
+    Panels.hs           Lens/Roster, and the fan-outs
     Deciders.hs         the free tests — every classification the corpus pays for
     Gates.hs            check, fix, recheck, written once
     Escalation.hs       the three-ending ladder: complete / remains / blocked
     Report.hs           the output contract, as functions every rung calls
 
-    Review/Ladder.hs    the review family     (review-quick|deep|sec|heavy)
-    Fix/Green.hs        the gated fix loop    (green-ci|tree|flaky)
-    Git/Commit.hs       the commit pipeline   (commit|-push|-recommit|-bankruptcy)
-    Git/Stack.hs        the git family        (stack|-rebase|-rebase-fix|-cleanup)
+    Review/Heavy.hs     heavy-review's passes (review-heavy)
+    Fix/Green.hs        the gated fix loop    (green-ci)
+    Git/Commit.hs       the commit pipeline   (commit|commit-bankruptcy)
+    Git/Stack.hs        the git family        (stack|stack-rebase)
+    Git/Resolve.hs      conflict resolution   (resolve)
     Fess.hs             the audit             (fess)
     Confer.hs           the confer family     (confer|confer-bare|debate|second-opinion)
-    ProcessChecklist.hs the warm-up           (checklist)
-    Teams.hs            the ten angles        (teams)
-    MeetingNotes.hs     the meeting report    (notes)
-    Effort.hs           the effort ladder     (effort-medium|-heavy|-forge)
-    Threads.hs          the PR comments       (pr-threads|-assess)
-    Issue.hs            the issue drivers     (issue|issue-worktree)
-    Account.hs          the four accounts     (account-halt|-sitrep|-report|-narrative)
-    Partner.hs          the partnership       (partner-reviewer|-collaborator|-cleanup)
-    OrgTasks.hs         the Org-mode pair     (org-tasks-breakdown|-infer)
-    ClaudeMd.hs         the briefing file     (claude-md|claude-md-advise)
-    Prose/Polish.hs     the prose dial        (prose-proofread|-smooth|-transcript|-compress)
+    Teams.hs            the team of angles    (teams)
+    Issue.hs            the issue driver      (issue)
+    Account.hs          the three accounts    (account-halt|-sitrep|-report)
+    Partner.hs          the partnership       (partner-reviewer|partner-cleanup)
+    Prose/Polish.hs     the prose dial        (prose-proofread|-smooth|-transcript|-johnw)
     EliminateDeadCode.hs the dead-code pass   (dead-code)
     CommentAudit.hs     the comment audit     (comments)
-    DiscoverBundles.hs  external bundles      (bundles)
-    Productize.hs       the deliverables      (productize|productize-lefthook)
+    Productize.hs       the deliverables      (productize)
     Nix.hs              the NixOS host        (nix-rebuild|-alert|-integration)
     Service.hs          services on the host  (service-install|-remove)
-    QueryBuilder.hs     the SQL query builder (query)
     ExpenseReport.hs    receipts to a sheet   (expense)
     Qanda.hs            the decision walk     (qanda)
-    TranscribeImage.hs  handwriting to Markdown (transcribe)
-    TronDebug.hs        the Torch Fx pipeline (tron)
-    Retest.hs           the model battery     (retest|retest-categorical)
     DenotationalDesign.hs denotational design (denote)
     Translate.hs        Persian/Spanish family (translate|translate-es), plus legacy En API
     TranslateEn.hs      complete translate-tool procedure (translate-en)
-    PrdArchitect.hs     the requirements pair (prd-draft|prd-critique)
     NodeRed.hs          flows on vulcan       (nodered)
+    Autoresearch.hs     controlled experiments (autoresearch)
+    SystemBaseline.hs   a machine's read-only baseline (system-baseline)
     Taskmaster.hs       pinned evidence to a framework design (taskmaster)
     Refocus.hs          scope against the frozen goal (refocus; called by each Wiggum round)
+    Wiggum.hs           the work loop         (wiggum)
+    WiggumDuet.hs       the loop in two panes (wiggum-duet)
     Hello.hs            the smoke row         (hello)
     HelloWorld.hs       the beginner example  (hello-world)
-    Registry.hs         the index: name -> program, blurb, canned table
+    Registry.hs         the index: name -> program, blurb, help, canned table
 bin/Main.hs             `wf`, two lines over Agentic.Cli
 emacs/wf.el             native setup, prepared runs, controls, history and lineage
 emacs/wf-smoke.el       batch contracts, run by ci/emacs.sh
@@ -165,9 +167,9 @@ ci/emacs-tramp.py       loopback SSH/TRAMP, typed controls and lineage acceptanc
 
 Workflow-definition modules with one canonical source follow that source's name
 mechanically: `foo-bar-baz` becomes `FooBarBaz.hs` and
-`Workflows.FooBarBaz`. A module that deliberately implements several commands
+`Workflows.FooBarBaz`. A module that deliberately implements several rows
 through one shared program keeps its aggregate family name (`Git.Commit`,
-`Review.Ladder`, and their peers) rather than pretending one source owns it.
+`Prose.Polish`, and their peers) rather than pretending one source owns it.
 
 ## Using it
 
@@ -188,7 +190,7 @@ also need their deterministic helpers. The Nix package installs those helpers
 and wraps `wf` with their PATH without changing the working directory. Source-tree
 runs place `tools/` on PATH.
 
-`translate-en` now implements the full Arabic/Persian sacred-text procedure from
+`translate-en` implements the full Arabic/Persian sacred-text procedure from
 translate-tool: calibrated drafting, two rounds of six reviews, independent
 back-translation, constrained verification, and saved artifacts. It accepts DOCX,
 UTF-8 files, and multiline Pi input. See [the translation guide](doc/translate-en.md)
@@ -198,10 +200,10 @@ Then, from whatever repository the work is in:
 
 ```sh
 wf list                                    # the toolbox, one line per row
-wf review-deep --help                      # the row's page; `wf help review-deep`
-wf plan review-deep                        # level, size, askNodes, codes, cost
-wf plan review-deep --raw                  # …and the program itself
-wf cost review-deep                        # the price, path by path
+wf review-heavy --help                     # the row's page; `wf help review-heavy`
+wf plan review-heavy                       # level, size, askNodes, codes, cost
+wf plan review-heavy --raw                 # …and the program itself
+wf cost review-heavy                       # the price, path by path
 ```
 
 `wf <row> --help` is the per-row page: what the row is for, what each of its
@@ -218,24 +220,26 @@ four numbers are a pre-spend contract.
 $ wf plan review-heavy
 review-heavy, as elaborated:
 
-  level     branch
+  level     …
   size      …
   askNodes  …
-  cost      minFold 3, maxFold 12, over 3 paths
+  cost      minFold …, maxFold …, over … paths
 ```
 
-`maxFold 12` is the promise: twelve consultations is the worst this run can cost,
-whatever any model says on the way. Compare the rungs side by side — that is why
-each is its own row and not a flag:
+`maxFold` is the promise: that many consultations is the worst this run can
+cost, whatever any model says on the way. Compare the rungs of a family side by
+side — that is why each is its own row and not a flag:
 
 ```
-$ for r in review-quick review-deep review-sec review-heavy; do wf cost $r; done
+$ for r in commit commit-bankruptcy; do wf cost $r; done
 ```
 
-**[`doc/cookbook.md`](doc/cookbook.md) is the per-row guide**: all seventy-five,
-by family, each with its price, what each of its inputs means, one worked command
+**[`doc/cookbook.md`](doc/cookbook.md) is the per-row guide**: every row, by
+family, each with its price, what each of its inputs means, one worked command
 line, and the `--scripted` rehearsal to try it dry. This section is the grammar;
-that page is what to type for a given row.
+that page is what to type for a given row. Prices are deliberately not repeated
+here: `wf list`, `wf cost <row>` and the cookbook's per-row sections come from
+the binary, and this page does not.
 
 ### Start here: `hello-world`
 
@@ -349,13 +353,13 @@ output, and optional live-smoke contract is
 # The rehearsal. Reaches nothing, spends nothing, needs no adapter and no
 # network: every question is answered from the row's own canned table, and every
 # `running` party's command is skipped rather than run.
-wf run review-deep --scripted --input-arg scope= --input-arg paths=
+wf run review-heavy --scripted --input-arg scope= --input-arg agents=
 
 # The unattended run. `wf` starts an ACP adapter of its own and speaks JSON-RPC
 # to it over a pipe this process owns; a turn that does not complete abandons the
 # run rather than recording a receipt for something that did not happen.
-wf run review-deep --engine acp --adapter claude --require-pinned \
-   --input-arg scope='the last three commits' --input-arg paths=src/Foo.hs
+wf run review-heavy --engine acp --adapter claude --require-pinned \
+   --input-arg scope=HEAD~3..HEAD --input-arg agents=
 
 # The watched run. Every question — model, tool and person alike — goes to one
 # live agent-deck pane, which is where a `person` party belongs: somebody is
@@ -379,7 +383,8 @@ line generated for this run and put nowhere else. `run` binds all four from the
 run it is making and a flag naming one is refused, because a command line cannot
 say what a run did: they are not part of the count when a row says how many
 inputs it takes, and `--input FILE` still means the one input that is yours.
-Thirteen rows declare one or more of them, and what each does with a fact is its
+A row's `runFacts` line in `wf help <row>` (and the `runFacts` field of
+`wf list --json`) names the ones it declares, and what each does with a fact is its
 own business — `confer` and `partner-reviewer` quote the engine in their provenance
 so a reader can see whether the answerers shared a conversation, while `wiggum`
 *refuses to start* when they did. `plan` and `cost` make no run, so all four
@@ -392,7 +397,7 @@ line first and then each `--route` in the order it was typed, in the backend's
 own spelling — the same table the run's header prints. `run.backends` cannot
 substitute for it, because that roster is deduplicated and carries no names, and
 no arithmetic over it can answer *does the judge share a conversation with the
-worker*. `wiggum-duet` is its first consumer: it reads the table and the engine
+worker*. `wiggum-duet` reads the table and the engine
 together and refuses, before spending anything, any invocation where the judge's
 backend is the backend of **any** other pin the row reaches — or is the
 **default**, which is where every borrowed callee lands when no `--route` names
@@ -410,10 +415,13 @@ runner must provide the
 shared `frontend` preparation service and read-only `frontend-io` queries.
 An older runner is refused rather than falling back to an unreviewed launch.
 agent-cat `main` provides both, so the `agentic-run` of agent-cat `main` serves
-local mode, and so does a `wf` that Cabal builds through `cabal.project` while
-`../agent-cat` is on agent-cat `main`. The agent-cat revision that `flake.lock`
-pins also provides both, so the `wf` of the Nix package of this repository
-serves local mode.
+local mode. The agent-cat revision that `flake.nix` pins (5ead6b89, on
+agent-cat's branch `handoff/translate-en-20261023`) also provides both, so the
+`wf` of the Nix package of this repository serves local mode, and so does a `wf`
+that Cabal builds through `cabal.project` while `../agent-cat` is on that pinned
+line. A `../agent-cat` on agent-cat `main` does not build this repository at
+all: `main` lacks `amendWith`, which `Workflows.TranslateEn` uses (see
+[Building it](#building-it)).
 
 ```elisp
 (use-package wf
@@ -1806,584 +1814,182 @@ hexadecimal digits signals `wf-manager-invalid-request` before any request.
 
 ## What replaces what
 
-The seventy-five rows that exist today include three workflows that are not corpus
-replacements: `hello`, the transport smoke test; `hello-world`, the public tutorial;
-and `taskmaster`, a pinned external-source analysis. Collectively, the corpus-derived
-toolbox covers **twelve more files** than the sixty-one-row stage did — ninety-one,
-plus wave 5's nine, plus the two files the last two rows absorb
-(`skills/wiggum` and `commands/run-orchestrator`), plus `skills/refocus` — plus
-one PAL MCP tool that is not a file at all and the translate-tool procedure
-packaged in `translate-en`. `wiggum-duet` stands for no new file either: it is the same
-two files across two panes, which is the owner's own ruling and not a corpus
-document. Each program module's haddock carries its own map in full, with the reason
-for every cell; this is the index across those modules.
+`wf` registers forty-six rows. Thirty-seven transcribe a current skill under
+`~/src/nix/config/ai/skills`; nine are this repository's own and transcribe no
+corpus file. Each program module's haddock carries its own map, with the reason
+for every cell; this is the index across those modules. What a row asks, what it
+costs and how to run it are `wf help <row>` and [`doc/cookbook.md`](doc/cookbook.md),
+not this table.
 
 | `~/src/nix/config/ai` | row | note |
 |---|---|---|
-| `commands/quick-review.md` | `review-quick` | the one-member roster |
-| `commands/deep-review.md` | `review-deep` | the whole Step 1..Step 5 pipeline |
-| `commands/code-review.md` | `review-deep --input-arg paths=` | the "named-agent health checkup" *is* the language roster, selected by the file list |
-| `commands/sec-audit.md` | `review-sec` | three fixed greps as three receipts, plus the security lens |
-| `commands/heavy-review.md` | `review-heavy` | the seven independent passes over one snapshot handle |
-| `commands/review-github-pr.md` | `review-deep` with a PR scope | its six shouted "NEVER post" bullets become an absence: a review question is asked at `text`, which has no write authority |
-| `commands/alexey.md`, `skills/alexey-review` | the `alexey` lens of `review-heavy` | |
-| `agents/*-reviewer.md` (eleven) | `Workflows.Rubrics.Reviewers` | one table; the finding schema's eleven copies end here |
-| `skills/{abstraction-review,validated-code-review,comment-audit,eliminate-dead-code}` | four lenses of `review-deep`/`review-heavy` | the review-sized slice of each |
-| `skills/parallelize` | the parent-history sentinel probe | one spelling where three files carry three — and it is reported for what it tests, which is that no line *this runner planted* was inherited. Whether an answerer had already read the work is `run.engine`'s to say, and the rows that care state it beside the probe or gate on it |
-| `commands/fix-ci.md` | `green-ci` | |
-| `commands/bugbot.md` | `botSweepFn`, called by `green-ci` and `stack-rebase-fix` | a call, not `fix-ci`'s lossy prose copy |
-| `commands/bugbot-stack.md` | `green-ci` per pull request | the stack walk is `stack`'s |
-| `commands/flaky-rust.md` | `green-flaky` | three drawn runs, then a fourth that says flaky or broken |
-| `commands/nix-rebuild.md`, `lefthook.md` | `green-tree` | one gate over the working tree |
-| `commands/commit.md` | `commitFn` + `commit` | the whole file as one callable function |
-| `commands/push.md` | `commit-push` | `commit` + 2, as a number |
-| `commands/recommit.md` | `commit-recommit` | each commit held to standalone CI |
-| `commands/bankruptcy.md` | `commit-bankruptcy` | its stated-and-unchecked postcondition becomes a free decider |
-| `agents/fess-auditor.md` | `fess` | eleven stances over three receipts, and the downgrade arm written |
-| `commands/restack.md` | `stack` | nine numbered steps: four become structure, one becomes an argv |
-| `commands/rebase.md` | `stack-rebase` | the same body with `git` deciding instead of `gt` |
-| `commands/rebase-and-fix.md` | `stack-rebase-fix` | `stack-rebase` + the CI gate + the bot sweep |
-| `commands/cleanup.md` | `stack-cleanup` | four obligations behind one real hook gate |
-| `commands/resolve.md` | `resolveFn` | one body every `stack` rung calls |
-| `skills/fix-all` | `Workflows.Rubrics.Discipline` | spliced into every repair prompt |
-| `commands/gravity.md` | the `against` seat of `confer`, and the anti-sycophancy rubric **every** seat stands under — all three confer seats, through `underChallenge`, and `second-opinion`'s single party | the command stays as Markdown for interactive use (§7 row 23, **K**); its second half is harvested into `Workflows.Rubrics.Stances`, compressed and reworded, and its framing sentences are not |
-| *not a corpus file:* PAL MCP's `consensus`, `challenge`, `chat` | `confer`, `confer-bare`, `debate`, `second-opinion` | the workflow-native counterpart: three stances, a fenced document, a synthesis that must account for every block, and an artefact on disk — priced at `askNodes 5` before the first token. **PAL MCP stays configured**; this is an alternative offered, not a replacement mandated |
-| `commands/process-checklist.md` | `checklist` | two rounds, each entered behind a `decide` over a `cat` receipt: the loop's exit condition costs zero questions where the file spends a re-read |
-| `commands/teams.md` | `teams` | ten angles, the devil's advocate correctly a **second tier** over the fold, and a review of all the work that must account for every block first. `wf cost teams` says 13 |
-| `commands/meeting-notes.md` | `notes` | ten sections over one `cat` receipt, and the file's five quality checkpoints as a **separate** panel on a serving model none of the sections used — a fact-only discipline audited by the same model is not audited |
-| `commands/medium.md`, `skills/toolkit` | `effort-medium` | the toolkit as one define, and its working discipline as an exit code |
-| `commands/heavy.md` | `effort-heavy` | its one conditional (`positron`/`pos`) decided in Haskell before the program exists: zero questions and zero paths |
-| `skills/forge/SKILL.md`, `commands/forge.md` | `effort-forge` | six phases as six binds, the approval as a flag with an arm for "no", and the remediation loop's three endings as `SettledOn`/`UnsettledOn`/`AbandonedOn` — which is where `Workflows.Escalation` earns its keep |
-| `commands/respond.md` | `pr-threads` | one answer per open colleague comment; never-posting is an **absence** — no party in the program carries a write verb, and the empty pull request is an ending that costs 3 |
-| `commands/assess.md` | `pr-threads-assess` | its "haskell-pro and/or cpp-pro and/or rust-pro" is tier-1 roster selection over `--input-arg paths=`, and its "use the `opus` model" is a `servedBy` pin `--require-pinned` enforces |
-| `commands/fix.md` | `issue` | three cheap gates decide whether anything expensive happens; then `commitFn`, the push, the pull request, and `botSweepFn` over the ledger that now exists |
-| `commands/fix-github-issue.md` | `issue-worktree` | the `work/fix-<n>` naming scheme computed in Haskell, and "leave it uncommitted" as a `git -C … status --porcelain` receipt read by a decider |
-| `commands/halt.md` | `account-halt` | `journalFn`, `commitFn`, the push, the remaining-scope panel, and its emitted `fess` instruction as a **hole** rather than a hope; its step-2 postcondition is finally tested |
-| `commands/sitrep.md` | `account-sitrep` | eight sections over four command receipts, so `Measurements` cannot invent a number, and the `YYYYMMDDTHHMM-SITREP-$PROJECT-$BRANCH.md` scheme computed here from two of them |
-| `commands/report.md` | `account-report` | seven categories as seven panel members, and the estimate as a separate question on a different engine over the fold |
-| `commands/narrative.md` | `account-narrative` | **reworked**: a receipt dossier, a chronology over it, a writer over that, and "distinguish fact from inference" as a sourcing gate on a third engine |
-| `commands/journal.md` | `journalFn` | called by `account-halt`, read as a `cat` receipt by `account-narrative` — a function, not a program (§7.1 row 30) |
-| `commands/partner-reviewer.md` | `partner-reviewer` | `heavy-review`'s seven passes, which is the review command that file names, and the observation count as a `find` receipt. `ideas=off` is one fewer consultation in `ci/workflows.sh` — 11 against 12 — because that file has no ideation section and this row therefore asks no ideation question. **Run it somewhere else than the work**: `--session <pane>` in an `agent-deck` pane that is not the one doing the work, or an `--engine acp` invocation of its own, which opens a session per question. A partner review put down the same conversation as the work is the work reviewing itself, and `run.engine` in the report says which you did. That last sentence is advice this row cannot check; `wiggum-duet` is where it became a refusal a program computes |
-| `commands/partner-collaborator.md` | `partner-collaborator` | `deep-review`'s roster plus "three wild ideas" as `drawing 3` on one lateral party; one contract with the `Idea` category **derived**, ending an enum that had already drifted |
-| `commands/partner-cleanup.md` | `partner-cleanup` | two drain rounds, each behind a free test over a `find` receipt, then exactly one `commitFn` call — and the ending its prose loop cannot have |
-| `commands/breakdown.md`, `agents/task-breakdown.md` | `org-tasks-breakdown` | `[ATOMIC]`, `[AMBIGUOUS]` and `[NO-EXPERTISE]` as three deciders and three arms, and the completeness check asked of somebody else |
-| `commands/infer-tasks.md` | `org-tasks-infer` | its `NO-OVERLAP RULE` as a free decider over `** `, its own no-tasks sentence read for nothing, and its two judgments on a second party |
-| `commands/initialize.md` | `claude-md` | **reworked**: the "if one already exists" clause split into two named outcomes — one decider, two `Fn`s, two terminals — and the mandatory prefix as a `lit` |
-| `commands/prepare-with.md` | `claude-md-advise` | the `$ARGUMENTS` roster as a Haskell table, and the eight usage notes as an auditor over the draft on another engine |
-| `commands/proofread.md` | `prose-proofread` | its five prohibitions as a diff auditor elsewhere, and the per-file count as a `git diff` receipt rather than a claim |
-| `commands/smooth.md` | `prose-smooth` | "do not change it overmuch" gets a measure: a bounded restraint gate amending *toward a lighter touch*, with the ending for a reviewer that will not judge |
-| `commands/fix-transcript.md`, `skills/fix-transcript` | `prose-transcript` | the rule-priority order over a `cat` receipt spliced as its own chunk, the two reference corpora as an `--input-file`, and a fidelity check on another engine |
-| `skills/caveman/SKILL.md` | `compressFn` + `prose-compress` | the first genuinely reusable prompt combinator: its answer *is* the artefact, so "output ONLY the compressed text" is not a rule it can break |
-| `skills/it-voice/SKILL.md` | `Workflows.Rubrics.Voice` | the register `narrative`, `smooth` and `proofread` all write in and none of them names; its self-check is a question put to somebody else |
-| `prompts/emacs.md` | `Workflows.Rubrics.Personas` | compressed at authoring time for zero questions, and selected by `paths` in ordinary Haskell — the corpus stacks 169 lines by hand |
-| `commands/eliminate-dead-code.md`, `skills/eliminate-dead-code` | `dead-code` | four phases as four segments of one block, two hard gates before a model is asked anything, and the three-advocate debate folded in the **verdict monoid** — so "this is not a majority vote" is a fold and not a rubric |
-| `skills/comment-audit` | `comments` | the extractor as three receipts, the manifest read back off disk, and the false-positive guard on a serving model that did none of the auditing — **fixes are applied only in the arm where it approved** |
-| `commands/discover-bundles.md` | `bundles` | the six hard rejections decided **before** any paid scoring, so a batch that all fails costs 3 questions instead of 12; the seven weighted criteria as seven seats each carrying its own weight; the candidate text a `{hole}` |
-| `commands/productize.md` | `productize` | twenty-one deliverables as a roster **priced at twenty-one before the first one is written**, the copyright year range as a `git log` receipt, and `nix flake check` as the gate that verifies deliverable 5 by running it |
-| `commands/lefthook.md` | `productize-lefthook` | `call_ lefthookFn` and seven of the twenty-one, where the corpus slices a section out of a sibling command by prose reference. Same body, half the ceiling |
-| `commands/nix-rebuild.md` | `nix-rebuild` | the host's own build driver at **`verdict`** — the one kind of ask that survives a nonzero exit — so the failing line the diagnosis reads is the driver's own; one build, three arms |
-| `commands/fix-alert.md` | `nix-alert` | **reworked**: `caveman` is dropped from the diagnostic path, because a compressor sheds exactly the labels and thresholds that decide the diagnosis. The routing it was meant to make cheap is free instead — tier 1 over the payload's own `severity=` |
-| `commands/fix-integration.md` | `nix-integration` | its hard-coded `Invalid handler specified` becomes an input whose **default** carries that text, so it generalises without losing its default |
-| `skills/nixos/SKILL.md` | `Workflows.Evidence.nixosBuild` + `hostFlags` | three prohibitions as **absences**: there is no `sops`, no `rm` and no build command but the driver anywhere in the tree, and no prompt in `Workflows.Nix` states any of the three. The VPS `--max-jobs 1 --cores 1` is tier 1 in the printed argv |
-| `commands/install-service.md` | `service-install` | nine obligations as nine `call_`s of one body, in the file's own order; its two capital-letter pleas as a **consent file the program is forbidden to create**, with `ask_ owner` as the terminal; item 10 as `systemctl` and `curl`, read as three endings |
-| `commands/remove-service.md` | `service-remove` | the tree's **exemplar of structural read-only**: twelve discovery questions at `text`, which cannot write whatever they are told, and one act that writes a script it does not run. The SOPS exception needs no rule — there is no `sops` argv |
-| `commands/query-builder.md` | `query` | its three repetitions of "never reveal data" collapse into **no `act` at all**: the schema is a `cat` receipt, there is no database argv anywhere in the tree, and a draft opening a line with a write verb is refused by a free decider before the audit is asked anything. The mssql MCP is **narrowed** to an exported schema plus a dialect input whose default is that MCP's |
-| `commands/expense-report.md` | `expense` | the owner in **binding position** driving `revisingOn` — accept settles, an edit amends with his one line spliced, an empty answer stops — and its decorative `REVIEW` flag as the free decider that chooses between that loop and a single yes/no. Four of six endings build nothing; the corpus's `nix-shell --run` shell string becomes `nix shell … --command`, four argv elements with no shell |
-| `commands/qanda.md` | `qanda` | **the rework is the input**: "these decisions" becomes `--input-file decisions=`, read in Haskell before the program exists, and the agenda is spliced into every round. The owner is the loop's verdict, and an empty answer is an ending — a person who walks away from a decision review has not consented to its conclusions |
-| `commands/transcribe-image.md` | `transcribe` | `revisingOn (atMost 2)` gives "re-review" the stopping rule the sentence has no way to state, and "use pal mcp" becomes a `servedBy` pin rather than a tool call. The honest limit is §7.2 row 64's own: an `ls` receipt over the image paths proves the files, and nothing in the run can see the handwriting |
-| `commands/tron-debug.md` | `tron` | its three `<command>` blocks as four receipts — the `&&` is sequencing, not a shell — with the **sglang control run first**, so a differential whose control did not build refuses to diagnose. Four IR boundaries over one dossier, and the diagnosis node reachable only through the arms in which every command ran |
-| `commands/retest.md`, `skills/retest` | `retest` | the phase battery as an exhaustive sweep: three `panel`s and four verdict binds, so "**do not stop at the first failure**" is a fold rather than a rule. The 674-line spec is an `--input-file`; the five-value taxonomy is read by two free deciders; and the empty derived set is INCOMPLETE **structurally**, from the model-set audit's own answer rather than from a grader's summary |
-| `commands/retest-categorical.md` | `retest-categorical` | the same body, nine override rows as nine fields of one table — so **phase numbering ceases to exist** and the off-by-one that file spends a paragraph warning about is unrepresentable. Its fixed eight-model roster is argv, and `wf cost` says **37** before a single FPGA card is opened, which is §7.2 row 57's whole ask |
-| `skills/denotational-design` | `denote` | the admission test as a `confirm` **before** the body; the four meaning phases as a chain; every phase's exit test applied by a party that wrote none of it, bounded; and phases 5–8 reachable **only** through the arm where the meaning settled — which is phase 7's own Gate expressed as reachability. A retrofit's "start over" verdict is a free decider and a **successful** ending |
-| `skills/persian`, `agents/persian-translator.md` | `translate` | the six-seat review team as a panel folded in the **priority order phase 4 resolves conflicts by**, so the conflict list cannot drift from the fan-out; the unbounded "run Phase 3 again" as `revisingOn (atMost 2)`; the 52-term glossary as one define under `TERMS.csv`; and `TeamCreate`/`TeamDelete` dissolved, because a panel is a fan-out and not a resource |
-| translate-tool code, skill, glossary, and specifications | `translate-en` | the authoritative English procedure: preparation, calibrated draft, two complete six-seat text panels with separate source-hidden back-translations, priority-guided synthesis, deterministic validation, ordered document assembly, and private final artifacts. [Guide and provenance](doc/translate-en.md) |
-| `prompts/spanish.md` | `translate-es` | `call translateFn` and one delivery — `pipeline`, one path, **2**. It retains the drafting helper shared with the Persian row. |
-| `agents/prd-architect.md` | `prd-draft`, `prd-critique` | **the rework is the split.** One file was two agents selected by an unstated condition; §6's own "if one doesn't already exist" is the condition, and a `test -f` decides it — so the two rows are each other's arms. `prd-draft` puts the owner in binding position and reads `[TODO:` for nothing, sending an incomplete draft back to him rather than to a reviewer; `prd-critique` contains no `act` but the report |
-| `skills/node-red` | `nodered` | the three-signature admin boundary **is** the argv — no `curl`, no HTTP client, no flow-file path, no credential read, so six prohibitions become commands that do not exist. The `FLOW_ID` regex is checked in Haskell before the program exists; "zero rows → upstream issue" is a free decider over `psql`'s own footer; "don't fabricate entity IDs" is a `jq` receipt; and the put is the single node with write authority |
-| `skills/refocus/SKILL.md` | `refocus`; `Workflows.Refocus.refocusFn` in both Wiggum rows | one clock receipt and one scope assessment against the frozen plan and current standing; the result identifies the unmet requirement, scope correction and next step, and flows into the round's work and handoff. Hourly checks during long turns and after resume remain the active agent's responsibility |
-| `skills/wiggum`, `commands/run-orchestrator.md` | `wiggum` | **the loop's inner step, priced** — two work rounds with a refocus check before each, one checkpoint audit and a bounded done-criteria verdict at `minFold 2, maxFold 48, over 34 paths`, which is wave 5's gate. It is *not* the skill's unbounded continuation: the rounds are unrolled at the program level (a bounded revision's body reviews and amends and holds no other statement, so the work cannot loop inside one), and the unroll count — two — is a design decision the gate records in its own words: "a third round would be a design decision and would show here." A long session is several `wf run wiggum` invocations, each re-priced — continuation, compaction refresh and the cross-session durable files stay with the skill. What the program wins: the frozen plan is an *input* ("read-only for the purpose of lowering the bar" becomes true rather than requested); the loop will not start at all under an engine whose questions share one conversation — that is `run.engine` read in Haskell, so it costs no question and no path, and it is the gate the sentinel probe could never be, since a session already carrying the work answers `PARENT_HISTORY_ABSENT` truthfully; the probe is then the *first* question and gates every path, over the residual the engine fact cannot see; the evaluator answered none of the work's questions by construction; "Do NOT submit or push" becomes an **absence** — there is no push argv reachable from the module, verified transitively. `run-orchestrator`'s steps 5–6 are a layered topological sort in Haskell, so the fan-out cap is computed where `parallelize` guesses 3–5 |
-| the owner's ruling of 2026-08-20 (no corpus file) | `wiggum-duet` | **the same loop across two live panes**, and the row that made `run.routes` worth having. Its two pins are `worker` and `partner`, neither with a fall-back — a dead pane is a dead question, not a question that silently tries the pane about to judge it — and everything it does not pin itself stays on the default, which is the work's pane. The partner's four seats review round one *inside the term* and round two reads their observations, which is the bind `wiggum` does not have: the old guide's copy-paste between two invocations, priced at `minFold 2, maxFold 54, over 34 paths`. Its gate is `judgeIsElsewhere` over `run.routes`, `run.engine` and the row's own list of work-side pins, shared with `wiggum` so the two cannot drift; it refuses the *inverted* split as well as the shared one, and it refuses a borrowed callee's pin routed at the judge's pane, which is the same contamination spelled as an extra `--route` |
+| `skills/commit` | `commit` | the working tree as an ordered series of atomic commits; the same body is `commitFn`, which other rows call |
+| `skills/bankruptcy` | `commit-bankruptcy` | the branch's commits unwound and recommitted as an orderly series |
+| `skills/restack` | `stack` | the skill's Graphite path |
+| `skills/restack` | `stack-rebase` | the skill's plain-git path |
+| `skills/resolve` | `resolve` | the tree's conflicts resolved and staged, never committed; the same doctrine is `resolveFn`, which the git family and both Wiggum rows call |
+| `skills/fix-ci` | `green-ci` | a pull request repaired until its checks pass |
+| `skills/fix` | `issue` | a GitHub issue analysed, fixed, committed through `commitFn` and opened as a pull request |
+| `skills/halt` | `account-halt` | a clean stopping point and its handoff |
+| `skills/halt`, step 3 | `account-report` | the remaining-scope plan |
+| `skills/sitrep` | `account-sitrep` | the situational report |
+| `skills/wiggum/resources/partner-review.md`, reviewer role | `partner-reviewer` | `heavy-review`'s passes over one commit, published as observations |
+| `skills/wiggum/resources/partner-review.md`, consumer role | `partner-cleanup` | the observations drained, then one commit |
+| `skills/heavy-review` | `review-heavy` | the skill's five passes over one snapshot, folded into one report |
+| `skills/teams` | `teams` | several angles on one problem, and a review of all of it |
+| `skills/proofread` | `prose-proofread` | clear errors only, with the restraint checked by another party |
+| `skills/smooth` | `prose-smooth` | a light polish, with the restraint checked by another party |
+| `skills/fix-transcript` | `prose-transcript` | a transcript cleaned without changing its words |
+| `skills/johnw` | `prose-johnw` | the owner's voice, as a rung of the prose dial |
+| `skills/eliminate-dead-code` | `dead-code` | the mark, debate, act and verify phases, gated before anything is asked |
+| `skills/comment-audit` | `comments` | every comment checked against the tree, with a false-positive guard that is not the auditor |
+| `skills/productize` | `productize` | the deliverables as a roster priced before the first is written |
+| `skills/nixos` | `nix-rebuild`, `nix-alert`, `nix-integration` | three symptoms on a NixOS host — a failed build, an Alertmanager alert, a failing Home Assistant integration — over one diagnosis-and-verify spine |
+| `skills/install-service` | `service-install` | a service on the host, behind a consent file the run cannot create |
+| `skills/remove-service` | `service-remove` | read-only discovery, then a removal script written and not run |
+| `skills/expense-report` | `expense` | receipts to a spreadsheet, with the owner's answer as the loop's verdict |
+| `skills/decide` | `qanda` | a walk through open decisions, with the agenda as an input and the owner's answer as the loop's verdict |
+| `skills/denotational-design` | `denote` | the meaning first, and representations reachable only through it |
+| `skills/persian`, `agents/persian-translator.md` | `translate` | English into Persian, with a review team folded in the skill's priority order |
+| `skills/spanish` | `translate-es` | English into literary Latin-American Spanish |
+| `skills/node-red` | `nodered` | flows on the owner's host, through the admin boundary only |
+| `skills/refocus` | `refocus`; `refocusFn` in both Wiggum rows | one clock-backed check of the work against its frozen goal |
+| `skills/fess` | `fess` | the audit, as independent stances over receipts |
+| `skills/wiggum` | `wiggum` | the loop's inner step, priced; a long session is several runs, and continuation stays with the skill |
+| `skills/autoresearch` | `autoresearch` | a baseline and keep-or-revert experiments over one fixed evaluation command |
+| `skills/system-analysis`, steps 1–2 | `system-baseline` | a machine's read-only baseline; no remediation is reachable |
+| *not a corpus file:* translate-tool's code, skill, glossary and specifications | `translate-en` | the authoritative Arabic/Persian-to-English procedure; [guide and provenance](doc/translate-en.md) |
+| *not a corpus file:* PAL MCP's `consensus`, `challenge`, `chat` | `confer`, `confer-bare`, `debate`, `second-opinion` | the workflow-native counterpart of PAL's `consensus`. **PAL MCP stays configured**; this is an alternative offered, not a replacement mandated |
+| *not a corpus file:* the owner's ruling of 2026-08-20 | `wiggum-duet` | the Wiggum loop across two live panes; [`doc/wiggum-two-sessions.md`](doc/wiggum-two-sessions.md) |
+| *not a corpus file* | `hello` | the transport smoke row |
+| *not a corpus file* | `hello-world` | the public tutorial (above) |
+| *not a corpus file* | `taskmaster` | a pinned external-source analysis (above) |
 
-**The original triage — all 119 files, each marked T (its own program), R (rework
-first), F (folds into a named host) or K (honestly Markdown) — is
-[`doc/design.md` §7](doc/design.md), with §7.5's tally.** It projected twenty-five
-programs and roughly sixty rows behind the corpus; **seventy-five** rows exist today, and
-with `wiggum` landed the roadmap's five waves are complete. The newest row,
-`refocus`, transcribes the scope check and supplies the same checkpoint to each
-Wiggum work round. The external `taskmaster` analysis and `hello-world` tutorial
-remain outside the corpus tally. §7.5's "roughly sixty"
-was an underestimate rather than a target that has
-been met, and the reason is the naming rule doing its job: a rung whose roster,
-receipts and *price* differ is a row, and wave 5 alone found nine of them behind
-five programs.
+Three skills are carried as shared code rather than rows: `skills/it-voice` as
+`Workflows.Rubrics.Voice`, `skills/journal` as `journalFn`, which `account-halt`
+calls, and the parent-history sentinel probe of `skills/parallel` as the
+independence attestation in `Workflows.Rubrics.Discipline`.
 
-## The roadmap
+**What was removed, 2026-11-17.** The owner reorganized the corpus: every
+command became a skill or was removed, a number of skills and the eleven
+`*-reviewer` agents were removed on 2026-11-13, and on 2026-11-17 he ruled that this
+repository is the Haskell-implemented improvement over the skills in
+`~/src/nix` plus the translate-tool work. Every row with no current skill behind
+it was therefore removed, with the reviewer roster and the modules that served
+only those rows, and the registry went from seventy-five rows to forty-two
+before the rows for `resolve`, `autoresearch`, `system-baseline` and
+`prose-johnw` were added. The removed rows were `review-quick`, `review-deep`,
+`review-sec`, `pr-threads`, `pr-threads-assess`, `partner-collaborator`,
+`org-tasks-breakdown`, `org-tasks-infer`, `claude-md`, `claude-md-advise`,
+`prose-compress`, `notes`, `effort-medium`, `effort-heavy`, `effort-forge`,
+`account-narrative`, `transcribe`, `retest`, `retest-categorical`, `bundles`,
+`query`, `tron`, `checklist`, `prd-draft`, `prd-critique`, `commit-push`,
+`commit-recommit`, `stack-rebase-fix`, `stack-cleanup`, `green-flaky`,
+`green-tree`, `issue-worktree` and `productize-lefthook`. Their programs are in
+the git history.
 
-From [`doc/design.md` §8](doc/design.md). Waves are sequential; rows inside a
-wave are independent.
+## How it got here, and what exists now
 
-| wave | what | gate |
-|---|---|---|
-| **0** | the move: the tree, the package, the flake, the gate | done — `cabal build all` warning-free, `./ci/workflows.sh` green on every registered row |
-| **1** | the flagships finished, plus `checklist` as the warm-up | **done** — the five, and `checklist` at `minFold 2, maxFold 8, over 4 paths` |
-| **2** | **`confer`**, then `teams`, `notes`, `effort` (medium/heavy/forge) | **done, 10 rows** — `Lens` served the stance roster, the ten team angles, the ten notes sections and the five checkpoints with no field added, so §10's first risk did not fire. `asksOver` **was** widened, which is R1 and is a different thing: see below |
-| **3** | the daily drivers: `pr-threads`, `issue`, `account`, `partner`, `org-tasks`, `claude-md`, `prose` | **done, 19 rows** — and §8's claim is testable from `ci/workflows.sh`: the two largest rows in the wave are the two that call waves 1–2 (`issue` at 14 calls `commitFn` and `botSweepFn`; `account-halt` at 15 calls `journalFn` and `commitFn`), and four rows price at 5 or under |
-| **4** | the audits and specialists: `dead-code`, `comments`, `bundles`, `productize`, `nix`, `service`, `query`, `expense`, `qanda`, `transcribe`, `tron` | **done, 15 rows** — and §10's first risk still has not fired: `Lens` carried three advocates, seven weighted criteria, twenty-one build deliverables, twelve removal surfaces and four compiler-pipeline boundaries with no field added. The widest ceiling in the wave is `productize` at 31, which is what §7.2 row 42 asked for |
-| **5** | the long ones and the top of the loop: `retest`, `denote`, `translate`, `prd-draft`/`prd-critique`, `nodered`, and finally **`wiggum`** | **done, 10 rows.** The wave's claim was that these transplant whole *procedures* rather than rubrics, and the table shows it: `retest-categorical` at 37 was the widest ceiling in `ci/workflows.sh` until the last row landed, and it is an eight-model FPGA sweep priced before a card is opened; `denote` and `prd-draft` are the two rows whose expensive halves are *unreachable* until a gate said yes. §10's first risk never fired — `Lens` carried eight PRD sections, seven analysis axes, six translation reviewers and six Node-RED house-style seats with no field added. **The wave's gate is paid:** `wf cost wiggum` reports `minFold 2, maxFold 48, over 34 paths` — a finite worst case, printed before the first round |
+The original rows were delivered in six waves, 0 to 5, between 2026-08-19 and
+2026-08-20, against the triage of 119 corpus files in
+[`doc/design.md` §7](doc/design.md) and the roadmap of §8, with `wiggum-duet`
+added on the owner's ruling of 2026-08-20 (§6.6) and `refocus` on 2026-09-09
+(§8.2). That account, its gates and the prices it quotes are dated history: they
+describe a corpus and a row set that no longer exist. `doc/design.md` keeps them
+as the design of record; the later rows, and the removals above, are in the git
+history.
 
-`confer` is the workflow-native counterpart of PAL's `consensus` — a roster of
-model parties, optional stance rubrics, one question each, a fold, and a
-synthesis. PAL MCP stays configured; confer is an alternative offered, not a
-replacement mandated. Its four decisions are `doc/design.md` §8.1, and the two
-one-line generalizations it asks of `Workflows.Panels` (R1, R2) are recorded
-there. **R1 landed with the rest of wave 2**: `Workflows.Panels.asksOver` is now
-typed `(Says a s) => Roster -> Text -> a -> [Ask s]`, which is exactly the three
-things a `{hole}` may resolve to and not one value further, so a fan-out whose
-subject is a program *input* no longer has to copy the body. `Confer`'s written-
-down copy of it is deleted, `teams` and `effort` never wrote one, and the four
-confer rows price as they did.
+What exists now, by family. [`doc/cookbook.md`](doc/cookbook.md) has the
+prices, the inputs and a command line for each row.
 
-### Wave 2's residue: `checklist`, `teams`, `notes`, and the effort ladder
-
-```sh
-wf cost effort-medium ; wf cost effort-heavy ; wf cost effort-forge
-#   minFold 4, maxFold  7, over  3 paths
-#   minFold 7, maxFold 10, over  3 paths
-#   minFold 10, maxFold 24, over 16 paths
-```
-
-`skills/toolkit/SKILL.md` declares the owner's own cost model — `medium ⊂ heavy ⊂
-forge` — in three bullets, and has no way to say what the containment costs. It
-costs **7 → 10 → 24**, and pricing `forge` before running it is what
-`doc/design.md` §7.4 row 10 calls the demo.
-
-Three things in these four rows are worth naming, because each is a place a
-Markdown file said something it had no mechanism for:
-
-* **`forge`'s "do not fall back to single-model operation" is the absence of a
-  ladder.** `Workflows.Effort.partnerOne` and `partnerTwo` are pinned with
-  `servedBy` and carry **no** `fallingBackTo` — alone in this tree — so a partner
-  that will not answer cannot be silently replaced by the house model, and
-  `--require-pinned` refuses the run before a plan is printed if a pin is
-  missing.
-* **`forge`'s three overall assessments become a sum type**, and that is where
-  `Workflows.Escalation` earns its keep. It was built in the foundation wave and
-  had no caller; `escalating` is the right loop exactly when the review is a model
-  *whose refusal must end the run*, which is forge's prerequisite halt, and its
-  `SettledOn` / `UnsettledOn` / `AbandonedOn` are forge's own "ready to merge,
-  needs fixes, or needs rework". The module is **kept, and called**; nothing in it
-  had to change.
-* **`checklist` is not a `revising`, and the design sketched one.** A bounded
-  revision's review clause is a *verdict* question, so a `decide` cannot be one,
-  and a revision's body is exactly one review and one amendment, so a per-round
-  pipeline cannot stand in one. `Workflows.Gates`' own haddock names the shape to
-  use instead — K unrolled rounds, each a `call_` behind a `decide` on the
-  previous round's receipt — and that is what landed, with the deviation recorded
-  in the module header. The design's "zero questions per trip" survives intact: it
-  is the *decider* that is free, in either spelling.
-
-
-```sh
-wf cost confer                             # 5, before a word of the decision exists
-wf run confer --require-pinned --engine acp --adapter claude \
-   --input-arg decision='Should the parser be rewritten as a table-driven DFA?' \
-   --input-file context=./doc/parser-notes.md
-```
-
-`minFold 5, maxFold 5, over 1 path`: confer is one of the six rows whose ceiling
-*is* its price — `hello`, `fess` and the four confer rows — because nothing in it
-branches. The three seats are pinned to three **distinct** primaries — `opus`,
-`gemini-3.1-pro-preview`, `fable` — which is what lets `--route` put them on
-three providers **with the roster unchanged**. Routing is live, and it keys on
-the **serving model** and never on the party, so those pins are already the
-keys: `--route 'gemini-3.1-pro-preview=deck:gemini-pane'` moves the `against`
-seat and nothing else.
-
-Unrouted, the three seats are three fresh sessions of one model, which is
-independence of *context* and not of *judgement*. Prefer `--engine acp` for a
-confer either way: the deck engine is one durable session for the whole run, so
-the third seat reads the first two. The provenance paragraph the artefact opens
-with carries both conditions — how many backends answered, and whether the seats
-shared a session — and names the run's header as the authority for each.
-
-### Wave 3: the daily drivers
-
-```sh
-wf cost prose-compress ; wf cost claude-md ; wf cost issue ; wf cost account-halt
-#   minFold 2,  maxFold  2, over  2 paths
-#   minFold 3,  maxFold  4, over  2 paths
-#   minFold 2,  maxFold 14, over  4 paths
-#   minFold 15, maxFold 15, over  2 paths
-```
-
-Nineteen rows over seven programs, and the four numbers above are the wave read
-end to end: the smallest is one call to a shared transform, and the largest is a
-program whose whole body is calls to waves 1–2. `issue`'s `minFold 2` is the one
-worth pausing on — `fix.md`'s own `NOTE` says "do not work on a bug that already
-has a PR open; just give the PR number and stop immediately", and that sentence
-now costs one receipt and one report instead of sitting eleven paragraphs above
-the work it is meant to prevent.
-
-Four things in this wave are worth naming, because each is a place a Markdown
-file said something it had no mechanism for:
-
-* **Never posting is an absence.** `respond.md` wants a report and no comments;
-  `pr-threads` has exactly one `act` in it and that act writes a file. There is
-  no `gh pr comment` in `Workflows.Evidence` for a run to reach for, so the rule
-  is not enforced, it is *unavailable*.
-* **Two reworks are discharged.** `initialize`'s "if one already exists" clause
-  silently changed the output *kind*; it is now one decider over an `ls` receipt
-  and two functions with two terminals — and the decider is what makes the `cat`
-  after it safe, which is the one place in the tree where a free test licenses a
-  command. `narrative`'s evidence-gathering and prose were one ask; they are now
-  a dossier, a chronology, a writer, and a sourcing gate on a third engine.
-* **A drift that had already happened is closed.** `partner-reviewer.md` and
-  `partner-collaborator.md` are an ~85 % duplication whose `Category` enums had
-  diverged. There is now one contract, one vocabulary, and the `Idea` row is
-  *derived* from the one setting that distinguishes the two commands.
-* **The honest count of "the mechanical eleven".** §7.2 row 27 asks for eleven of
-  `infer-tasks.md`'s thirteen validation items to become deciders. Exactly one of
-  them is expressible by `Agentic.Text.Decider`'s four constructors — the nesting
-  rule, which is the load-bearing one — and a character count is not a line
-  prefix. The other ten stay in the brief, the two judgments went to a second
-  party, and `Workflows.OrgTasks`' header states the deviation rather than
-  leaving it to be discovered.
-
-**One rework remains** — `webfix` (`green-web`), deferred with its reason
-recorded in `doc/design.md` §8's completion amendment. Of the original seven,
-`initialize` and `narrative` landed with wave 3 (above), `fix-alert` with
-wave 4 (below), and `run-orchestrator` and `prd-architect` with wave 5;
-`johnw`'s split is **decided and deliberately unwritten**:
-`Workflows.Rubrics.Voice`'s header records the ruling and the reason there is no
-code for it yet, which is that no row in waves 1–5 writes in the owner's personal
-voice and a 487-line define with no call site would be the largest unpaid prompt
-in the tree.
-
-### Wave 4, first half: the audits and the specialists
-
-```sh
-wf cost bundles ; wf cost service-install ; wf cost productize
-#   minFold  3, maxFold 12, over  3 paths
-#   minFold  2, maxFold 23, over  4 paths
-#   minFold 27, maxFold 31, over  6 paths
-```
-
-Ten rows over six programs, and the three numbers above are the wave read end to
-end. Two of them are the same shape as each other and neither is anything waves
-1–3 produced: **a cheap refusal in front of an expensive body.** `bundles` spends
-three questions when nothing survives its six hard rejection conditions and
-twelve when something does; `service-install` spends two when the operator has not
-issued the certificate and twenty-three when he has. In both cases the corpus has
-the refusal — in a paragraph before the scoring table, and in capital letters
-twice — and no mechanism that makes it come first.
-
-`productize`'s 27-to-31 is the opposite shape and is the wave's other point: a
-program with almost no branch and a large fixed body. `productize.md` is
-twenty-one bullets and contains no number at all; this row is those bullets
-priced, which is the whole of what §7.2 row 42 asked for.
-
-Five things in this half are worth naming, because each is a place a Markdown file
-stated a discipline it had no mechanism for:
-
-* **A debate no majority can win.** `eliminate-dead-code`'s phase 2 says, in bold,
-  "this is not a majority vote", and then asks one reader to hold three
-  advocates' arguments and be conservative. Here the three are a `panel`, which
-  folds right in the noncommutative verdict monoid where **every member must
-  approve** — so the keep advocate objecting *is* the verdict, and "uncertainty
-  resolves to keep" is not a rule the fold can break.
-* **Two gates before anything is asked.** The same skill's phase 1.2 says abort on
-  a dirty tree and abort on a red baseline. Those are now the run's first two
-  statements — a free decider over `git status --porcelain`, then an exit code —
-  and each has an arm that reports and stops. The eleven paths of `dead-code` are
-  almost all places the corpus says "stop".
-* **A guard that is not the author.** `comment-audit`'s verification guide names
-  the stakes exactly — "the most damaging failure is declaring a correct comment
-  wrong and then 'fixing' it" — and then asks the classifier to guard itself. The
-  guard is now `revisingOn` on a different primary, and **the fixes are applied in
-  one arm only**: an objection is not a licence to edit, and a guard that declined
-  to judge is not an approval.
-* **A completion gate with one decidable conjunct.** That skill's step 6 wants zero
-  pending *and* a reconciled denominator, and warns against treating the first as
-  proof of the second. The extractor prints the first itself, so a decider reads it
-  for nothing; the second is a judgment about a heuristic tokenizer's blind spots
-  and is one question put to somebody who did no auditing. Two conjuncts, two
-  mechanisms, and the file's own warning is now the shape of the program.
-* **Three prohibitions that are absences.** `skills/nixos` forbids decrypting the
-  SOPS secrets, forbids seizing the `.nixos-build` lock, and requires the host's
-  own driver. There is no `sops`, no `rm` and no other build command anywhere in
-  `Workflows.Evidence` — and **no prompt in `Workflows.Nix` states any of the
-  three**, which is `doc/design.md` §7.4 row 26's ruling honoured rather than
-  described.
-
-And one deviation, recorded rather than absorbed: §7.2 row 12 asks for the six
-bundle rejections as **six** deciders. They are one, because each of the six is a
-judgment about a repository's contents rather than a test on text a command
-produced — so the six are the screening question's rubric and one free decider
-reads its answer. What the design was actually buying is intact: the test is free
-and it fires before any scoring.
-
-### Wave 4, second half: the specialists
-
-```sh
-wf cost query ; wf cost expense ; wf cost tron
-#   minFold  3, maxFold  8, over 16 paths
-#   minFold  4, maxFold 10, over 17 paths
-#   minFold  2, maxFold 14, over  9 paths
-```
-
-Five rows over five programs, no rungs, and the wave's closing claim is what they
-have in common: **each one's read-only or human-gated character is a type rather
-than an instruction.**
-
-* `query` contains **no `act` at all**. `query-builder.md` says "never reveal any
-  of it" three times in five lines; here there is no database argv anywhere in the
-  tree, the schema is a `cat` receipt, and `Agentic.Acp.permissionByCode` grants
-  write authority only to an act at `receipt` — so "an SQL query that I can run
-  myself" is a property of `wf plan query --raw` and not a sentence in a prompt.
-  What it adds on top is the ending the corpus cannot have: a draft opening a line
-  with `DELETE `, `DROP ` or `TRUNCATE ` is refused by a free decider for zero
-  questions, which is the row's `minFold 3`.
-* `expense` and `qanda` put **the owner in binding position**, which is
-  `doc/design.md` §7.2 row 14's phrase and is the thing three waves of programs
-  had not yet needed. His answer is the loop's *verdict*, so the language reads it
-  three ways: an approval settles, an objection is spliced into the correcting or
-  folding turn as the only thing it is told, and an **empty answer abandons the
-  loop**. That third tag is the one that matters and neither Markdown file has it:
-  an unattended run must not be able to read silence as consent, and four of
-  `expense`'s six endings build nothing at all.
-* `transcribe` and `qanda` price **identically** — `branch, 15 paths, ceiling 8` —
-  and that is worth one line, because they are two completely different subjects
-  over one shape: a preparatory question, a three-way bounded loop, one artefact.
-  A shared shape pricing to the digit is what the library is for.
-* `tron` is the row whose *range* is the point: **2 to 14 over 9 paths.** Seven of
-  the nine are "a command did not do what this run needed" and each costs 5 or
-  less; the 14 is the full differential. `tron-debug.md`'s three `<command>` blocks
-  are text addressed to a model, and whether any of them ran is a thing a
-  transcript may or may not record — so here the diagnosis node sits at the bottom
-  of four nested successes and the sglang control runs *first*. That is §7.2 row
-  65's "the differential's diagnosis cannot rest on a run that did not happen",
-  expressed as reachability.
-
-Three narrowings in this half are recorded in the module headers rather than
-absorbed, and each is a real limit:
-
-* **"One `ask` per decision" is not writable** (§7.2 row 45), because the decision
-  count is a run-time value and every bind extends a `W.do` block's scope index —
-  so a variable-length chain of binds is not a Haskell program. What is writable is
-  `skills/wiggum`'s shape: K rounds, each carrying the whole agenda and the whole
-  walkthrough so far. The owner is in binding position once per *round*; what is
-  bought is a finite `wf cost qanda` over any agenda.
-* **Nothing in `transcribe` or `expense` can see an image**, which is §7.2 row 64's
-  own honest limit. An agent-cat question carries text. So the receipt proves and
-  names the *files* — `ls` exits nonzero on a missing path and a `text` ask
-  abandons on a nonzero exit — and the answering party is an agent with its own
-  file-reading tools. An extraction that *invented* a receipt file is caught; one
-  that misread a real one is not, and both reports are told which.
-* **The mssql MCP is not carried**, and the reason is the row's own claim: a
-  program that can reach the data is a program whose read-only character is a
-  promise rather than a type. The dialect input's default carries that MCP's
-  dialect, which is `fix-integration`'s arrangement (§7.2 row 18) applied to a
-  dialect instead of an error string.
-
-One thing this half wanted from the foundation and did not take: **the judge of
-`Workflows.Escalation.escalating` is typed `Party 'IsModel`**, so the two loops in
-the tree whose judge is a *person* — `expense` and `qanda` — write their
-`revisingOn` out by hand instead. The three arms are the same three and the
-generalisation is one word in that signature; it is recorded here and in both
-module headers rather than made, because the foundation is not this wave's to
-widen.
-
-### Wave 5's last row: `wiggum`, and the gate it pays
-
-```sh
-wf cost wiggum
-#   minFold 2, maxFold 48, over 34 paths
-```
-
-That line is the roadmap's own gate for the whole wave (`doc/design.md` §8): **a
-finite worst case, printed before the first round.** It is the one number an
-autonomous work→checkpoint→verify loop must have and the one
-`skills/wiggum/SKILL.md` cannot state — every bound in that file is a word ("a
-bounded number of attempts (default 3)", "roughly 3–5 at a time", "every four
-hours or so"), and all three are numbers here.
-
-**48 is the second widest ceiling in `ci/workflows.sh`** — past
-`retest-categorical`'s 37 and `productize`'s 31, and displaced only by
-`wiggum-duet`'s 54, which is this same loop run across two panes — and that is
-the right shape
-rather than a worrying one: five of the row's eight declared callees belong to
-other rows — `commitFn`, `resolveFn`, `cleanupRoundFn`, `fessReportFn`, and
-`refocusFn` — so what the top of the loop costs
-is what the toolbox under it costs. Read it against the **minFold of 2**, which is
-the refusal to start: the parent-history sentinel probe did not pass, so no round
-ran, nothing was committed and nothing was audited. The two cheapest paths in the
-row change the tree not at all.
-
-Four things in it are worth naming, because each is a sentence in the skill that
-had nowhere to go:
-
-* **The durable-state section dissolves, exactly as §7.4 row 1 predicted.** The
-  frozen plan is a program *input* — which is what makes "never edit the plan or
-  the done-criteria to lower the bar" true rather than requested, since no
-  question in the program can reach an input — and the handoff is a *handle*,
-  assembled from receipts and revised by the bounded verdict loop. The journal is
-  `account-halt`'s `journalFn`, which is a different row.
-* **"Do NOT submit or push the stack" is an absence.** The skill says it three
-  times because it is the one irreversible thing an unattended loop could do.
-  There is no `gitPushLease`, no `gh pr create` and no `gt submit` anywhere in
-  `Workflows.Wiggum`: the currency step is local, and the prohibition is a command
-  that does not exist rather than a rule a tired runner is trusted with.
-* **The three endings finally have a caller.** `WORK COMPLETE` / `WORK REMAINS` /
-  `WORK BLOCKED` is `Workflows.Escalation`'s vocabulary, transplanted *from this
-  skill* in wave 1 and used here for the first time. The exhausted arm yields its
-  candidate, which is literally the skill's "report where you are, what you tried,
-  and what you need".
-* **`run-orchestrator`'s steps 5–6 stop being questions.** "Check task
-  dependencies" and "identify tasks that can run in parallel" are, in that file,
-  work given to a coordinator model. Here the round's obligations are a
-  `[(Text, [Text])]` and `stageWaves` is a layered topological sort over it: zero
-  questions, zero paths, and the fan-out cap is *computed* where `parallelize`
-  guesses three to five.
-
-Six things stay with the skill and the module header says so in full, because
-pretending otherwise would be the manufacture `fess-auditor` exists to catch: the
-refresh-after-compaction re-read (a compaction is an event in the harness's
-context window and is invisible to a program — what it *demands*, the baseline
-verification, is the flag at the top of the run), the durable files themselves,
-the working policies (`CARGO_TARGET_DIR`, `~/Products`, `direnv exec .`,
-`git-surgeon` — none of them expressible, since `Agentic.Shell` runs an argv with
-`proc` and never a shell), "do not enter this mode on your own", the four-hour
-clock, and conferring through PAL.
-
-### `refocus` — scope checked before each work round
-
-`wf refocus` supplies one checkpoint from `skills/refocus/SKILL.md`. The `plan`
-input carries the goal and accepted completion criteria; `standing` carries the
-current work, latest corrections and proposed next step. One clock receipt and
-one reasoning question return a short assessment: what remains required, which
-detours to stop, the next sound step, the check time and the next deadline.
-
-```sh
-wf cost refocus
-#   minFold 2, maxFold 2, over 1 path
-wf run refocus --scripted --input-arg plan= --input-arg standing=
-```
-
-Both Wiggum rows call the same `refocusFn` before each work round. The result
-reaches the work brief and the round account carried into the handoff, so the
-next action stays tied to the frozen criteria. Two rounds add four consultations
-without changing the path count or either early refusal.
-
-The active agent keeps refocus in force during long turns and across resume or
-compaction: check immediately on resume, then at least every 60 minutes of
-wall-clock time during active work, and record the clock evidence and next deadline in existing task state.
-The runner cannot interrupt an opaque model call to enforce a timer, and no
-scheduler is added. A boundary check alone does not verify the hourly deadline.
-
-### The seventy-second row: `wiggum-duet`, two panes and one command
-
-```sh
-wf cost wiggum-duet
-#   minFold 2, maxFold 54, over 34 paths
-```
-
-The owner's own ruling, and the shape it asks for: **two `agent-deck` sessions he
-primes himself, one `wf run` that starts a work loop in the first and a review in
-the second, and no ownership of either.** `wf` is the driver and not the
-governor — nothing in the deck transport can start, stop or kill a session, so a
-run that finishes leaves both panes attached and his, and the next run picks them
-up where they are.
-
-```sh
-wf run wiggum-duet --session "$PANE_W" --route "partner=deck:$PANE_R" --poll 250 \
-   --input-arg goal='…' --input-arg base=main \
-   --input-arg observations= --input-arg parity=
-```
-
-**Three of the four numbers are `wiggum`'s to the digit** — `branch`, 34 paths, a
-minimum of 2 — because the duet adds one `call` and no branch, and a call is
-consultations rather than paths. The one that moves is the ceiling, and it is
-exactly the review: four partner seats, one publishing act, one directory
-receipt, bought once and only on the two-round arm. `54` is now the widest in the
-table.
-
-**What it buys is a judge that provably is not the worker under a transport that
-shares one conversation** — which is the combination the old gate had to refuse
-outright, and the only combination a two-pane workflow can be. The mechanism is
-the fourth run fact: `run.routes` and `run.engine` read together, in ordinary
-Haskell, before the program exists. So the refusal is finer than `wiggum`'s and
-sharper: it fires when the judge's backend is the backend of **any** of the five
-other pins this row reaches, and it fires when the judge's backend is the
-**default**, because everything this row does not pin itself — every borrowed
-callee, every tool, every person — lands on the default and is work. Writing the
-split the other way round is therefore refused rather than accepted, which is the
-mistake worth catching: it *looks* like the split. So is routing a borrowed
-callee's own pin at the judge's pane (`--route opus=deck:<judge>` beside the
-judge's own route), which looks harmless and is the same contamination by another
-route.
-
-**What it deletes** is the hand-carried loop the guide used to teach: three
-commands and a copy-paste between two invocations become one command and a bind,
-and the coupling is priced. **What it does not close** is a one-poll-interval
-window in which a message the owner submits while `wf` is waiting on that pane
-can be read as `wf`'s own answer. `--poll 250` shrinks it fourfold, the guide
-states it plainly, and [`doc/wiggum-two-sessions.md`](doc/wiggum-two-sessions.md)
-is where an operator should start.
+* **Review and audit:** `review-heavy`, `fess`, `dead-code`, `comments`,
+  `partner-reviewer`, `partner-cleanup`.
+* **Git and CI:** `commit`, `commit-bankruptcy`, `stack`, `stack-rebase`,
+  `resolve`, `green-ci`, `issue`.
+* **Accounts of the work:** `account-halt`, `account-sitrep`, `account-report`.
+* **The work loop:** `wiggum`, `wiggum-duet`, `refocus`. Operators of the
+  two-pane row should start at
+  [`doc/wiggum-two-sessions.md`](doc/wiggum-two-sessions.md).
+* **Deliberation and decisions:** `confer`, `confer-bare`, `debate`,
+  `second-opinion`, `teams`, `qanda`.
+* **Prose and translation:** `prose-proofread`, `prose-smooth`,
+  `prose-transcript`, `prose-johnw`, `translate`, `translate-en`,
+  `translate-es`.
+* **The host and its services:** `nix-rebuild`, `nix-alert`, `nix-integration`,
+  `service-install`, `service-remove`, `nodered`, `system-baseline`.
+* **Method and specialists:** `denote`, `autoresearch`, `productize`, `expense`,
+  `taskmaster`.
+* **Examples:** `hello`, `hello-world`.
 
 ## Building it
 
 ```sh
-nix build              # -> ./result/bin/{wf,wf-taskmaster-stage}
+nix build              # -> ./result/bin/{wf,wf-taskmaster-stage,wf-translate-stage}
 ./result/bin/wf list
 ```
 
 That is the whole of a first build: no devShell, nothing installed. The `wf` binary
 is the one every command on this page and in
-[`doc/cookbook.md`](doc/cookbook.md) is written against; its packaged
-`wf-taskmaster-stage` companion is the deterministic gate used only by the
-Taskmaster row.
+[`doc/cookbook.md`](doc/cookbook.md) is written against. Its two packaged
+companions are deterministic helpers that call no model: `wf-taskmaster-stage`
+is the Taskmaster row's schema gate and report renderer, and
+`wf-translate-stage` is `translate-en`'s document, schema and artifact helper.
+The package wraps `wf` so that both are on its `PATH`, without changing the
+working directory.
 
 Beyond that there are two build paths, and they answer different questions.
 
 ```sh
-nix develop            # the devShell: GHC, cabal, HLS
-cabal build all        # this package and ../agent-cat root workspace
-./ci/workflows.sh      # the gate: 75 rows, priced and run
+nix develop            # the devShell: GHC, cabal, HLS, Emacs, Python
+cabal build all        # this package and the ../agent-cat root package
+./ci/workflows.sh      # the gate: every registered row, priced and run
 ./ci/taskmaster.sh     # Taskmaster unit, artifact, repair and exhaustion gate
 ./ci/emacs.sh          # the Emacs gate: compile, checkdoc, smoke over the binary
 ./ci/cookbook.sh       # the cookbook gate: regenerating doc/cookbook.md is a no-op
+TRANSLATE_TOOL_SOURCE=/absolute/path/translate-tool \
+  ./ci/translate-en.sh # translate-en: asset sync, stage tests, flow, no network
 ```
 
 `doc/cookbook.md`'s per-row sections are **generated** from the help texts by
 `./tools/cookbook-gen.sh`; edit the text in the module that owns the row and
 regenerate. `ci/cookbook.sh` refuses any difference, which is what keeps the
-page and `wf help` from ever saying different things.
+page and `wf help` from ever saying different things. `assets/translate-en/` is
+reproduced from a translate-tool checkout by `tools/sync-translate-en.py`, and
+`ci/translate-en.sh` checks that it still is; [the translation
+guide](doc/translate-en.md) has the details.
 
 ```sh
 nix flake check
-nix build .#default    # the same pinned build, named: agent-cat at the revision
-                       # flake.lock names. `nix build` above is this by default
+nix build .#default    # the same pinned build, named. `nix build` above is this
+                       # by default
 ```
 
-> **The pin and the build agree whenever the lock is current.** When
-> `flake.lock` names an agent-cat revision carrying everything this tree
-> consumes — the one thing this repository cannot supply for itself —
-> `nix build .#default` succeeds against it: the
-> closure builds and `result/bin/wf` runs. When agent-cat's working tree runs
-> ahead of the pin (a new module, a changed signature), the pinned build fails
-> in exactly the shape it once did here — `Could not find module ‘Agentic.Cli’`
-> from `src/Workflows/Registry.hs` — and the fix is two commands, in the other
-> repository first:
+> **The pin is a revision in the flake URL.** `flake.nix` names agent-cat as
+> `github:jwiegley/agent-cat/5ead6b89…`, the tip of agent-cat's branch
+> `handoff/translate-en-20261023`, and `flake.lock` records that same commit.
+> agent-cat `main` is not a substitute: it lacks `amendWith`, which
+> `Workflows.TranslateEn` uses, so this repository does not build against it.
+> Because the revision is in the URL, `nix flake update agent-cat` re-locks the
+> same commit and moves nothing. Moving the pin is two steps, after the new
+> agent-cat revision is pushed:
 >
 > ```sh
-> # in ../agent-cat: commit and push the new surface
+> # 1. edit the agent-cat url in flake.nix to name the new revision
+> # 2. re-lock it
 > nix flake update agent-cat
 > ```
 >
-> To build against the sibling working tree without touching the pin:
+> When the pinned revision lacks something this tree consumes (a new module, a
+> changed signature), the pinned build fails in the shape it once did here —
+> `Could not find module ‘Agentic.Cli’` from `src/Workflows/Registry.hs` — and
+> the fix is to move the pin as above, never to unpin it.
+>
+> To build against the sibling working tree without touching the pin, for paired
+> development only, use a Git override, which leaves out ignored build products
+> and caches:
 >
 > ```sh
-> nix build --override-input agent-cat path:../agent-cat
+> nix build .#default --override-input agent-cat "git+file:$PWD/../agent-cat" --no-write-lock-file
 > ```
 >
 > To build `wf` against another agent-cat working tree, such as a worktree,
@@ -2399,28 +2005,34 @@ nix build .#default    # the same pinned build, named: agent-cat at the revision
 > is what `nix build` and any machine other than this one will use, and it is the
 > only statement this repository makes about what it builds against.
 > `cabal.project` is a development convenience: it points at `../agent-cat`'s
-> *working tree*, which may be ahead of the pin, behind it, or dirty.
+> *working tree*, which may be ahead of the pin, behind it, or dirty, and which
+> must be on the pinned line (`handoff/translate-en-20261023`, or a descendant
+> that keeps `amendWith`) for `cabal build` to succeed at all.
 >
 > When the two disagree — `cabal build` green and `nix build` red — the meaning
-> is almost always **"you have agent-cat changes that are not pushed"**, and the
-> fix is to push agent-cat and `nix flake update agent-cat`. The reverse — `nix
-> build` green and `cabal build` red — means the sibling checkout is on another
-> branch. Neither is a bug in this repository.
+> is almost always **"the sibling has agent-cat changes the pin does not name"**,
+> and the fix is to push them and move the pin as above. The reverse — `nix build`
+> green and `cabal build` red — means the sibling checkout is on another branch,
+> most often agent-cat `main`. Neither is a bug in this repository.
 
 ## Two registries, one CLI
 
 `agentic-run` serves agent-cat's worked examples; `wf` serves this tree. Both are
-`Agentic.Cli.cliMain` applied to a `Registry` value, so the thousand lines of verb
-parsing, input flags, engine selection and exit codes are shared and cannot
-drift. `Agentic.Cli`'s record is the contract between the two repositories:
-`Registry`, `Row`, `cliMain`, six field names. Changing it is a breaking change
-to `agentic`.
+`Agentic.Cli.cliMain` applied to a `Registry` value, so the verb parsing, input
+flags, engine selection and exit codes are shared and cannot drift.
+`Agentic.Cli` (`cli/src/Agentic/Cli.hs` in agent-cat) is the contract between
+the two repositories, and this repository uses three names from it: `Registry`
+with its four fields (`regBinary`, `regNoun`, `regBanner`, `regRows`), `Row`
+with its five (`rowExample`, `rowDoc`, `rowHelp`, `rowScript`, `rowTools`), and
+`cliMain`. Every row here leaves `rowTools` empty. Changing those records is a
+breaking change to `agentic`.
 
 The registries are **not** shared, and the reason is a gate. agent-cat's
-`ci/examples.sh` pins `level`, `size`, `askNodes`, `costSummary` and both bills by
-equality for every registered program — right for seven fixtures whose numbers
-are evidence about the language, and wrong for a toolbox where adding a lens to a
-roster moves `askNodes`, `costMax` and every path count at once. `ci/workflows.sh`
+`cli/ci/examples.sh` pins `level`, `size`, `askNodes`, `costSummary` and both
+bills by equality for every registered program — right for example programs
+whose numbers are evidence about the language, and wrong for a toolbox where
+adding a lens to a roster moves `askNodes`, `costMax` and every path count at
+once. `ci/workflows.sh`
 instead pins `level` and `paths` by equality and holds `costMax` as a **ceiling
 that only ratchets down**: a budget is a promise about the worst case, it may
 fall freely, and it rises only by editing one number in that file — which is
@@ -2440,9 +2052,9 @@ of 24".
 3. **Every argv lives in `Workflows.Evidence`.** That is the one module where the
    read-only rule could be broken, so it is reviewable as a unit. `proc`, never
    `sh -c`; and there is no interpolation syntax at an argv, deliberately.
-4. **Never import from agent-cat's `test/corpus` or `tier1`.** The toolbox is not
-   conformance and must not be able to make a corpus gate red. (It cannot: this
-   package depends on `agentic` and can see neither.)
+4. **Never import from agent-cat's `bisim/corpus` or `cli/verification/tier1`.**
+   The toolbox is not conformance and must not be able to make a corpus gate
+   red. (It cannot: this package depends on `agentic` and can see neither.)
 5. **A rubric over roughly sixty lines is a program input, not a define.** Prompt
    bulk is the corpus's largest avoidable cost.
 6. **A roster-shaping input must be total on `""`.** `plan` and `cost` bind the

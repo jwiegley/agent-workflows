@@ -3,6 +3,11 @@
 > **Tracking moved to obr (2026-08-20).** The live items below are now issues
 > in this repository's tracker — `obr list` — under `awork-*`; this file stays
 > as the narrative record of what each finding was and why it was deferred.
+>
+> **The row set changed (2026-11-17).** The rows with no current skill behind
+> them were removed, with the modules that served only them (see the README's
+> "What replaces what"). Entries below that concern removed rows or modules are
+> marked where they stand; the rest are unchanged.
 
 The landing verification (agent-cat session, workflow `ai-config-workflows`,
 verify pass over both repos) confirmed all gates green and filed findings.
@@ -23,6 +28,10 @@ lightly compressed — each is a decision, not just a chore:
   `seeAlso` has zero call sites; `Review/Ladder.hs` §2 argues (convincingly)
   that four priced rows supersede the paragraph. Decide: delete the module,
   or wire it and make the README's description true.
+  *[2026-11-17: `Review/Ladder.hs` is now `Review/Heavy.hs`, and the review
+  rows it priced other than `review-heavy` were removed. `Rubrics.Ladder` is
+  still re-exported by `Workflows.Prelude` and still has no caller, so the
+  decision stands.]*
 - **M4 — `Workflows.Evidence`'s "every argv is here" is stale.**
   `Git/Stack.hs:185–270` defines ten `running` parties locally and
   self-declares the debt. Move them into Evidence or amend Evidence's
@@ -42,6 +51,8 @@ lightly compressed — each is a decision, not just a chore:
   (`independenceAttestationKey`), and asks whether such a line was in the
   answerer's context *before* this request. `reviewLadder`, `fessAudit` and
   `wiggum` all declare the input.
+  *[2026-11-17: `reviewLadder` went with `Review/Ladder.hs`; today
+  `review-heavy`, `fess`, `wiggum` and `wiggum-duet` declare `run.sentinel`.]*
 - **F1-followup — runner-supplied backend count.**
   `Rubrics/Stances.hs`'s `conferProvenance` closes on a conditional —
   "unless the run's header names more than one backend" — whose authority
@@ -87,6 +98,8 @@ lightly compressed — each is a decision, not just a chore:
 - **L6 — `green-web` is deferred and the deferral unrecorded.** Design §6.2
   names four green rows; `Fix/Green.hs` has three. §7.2 #66 triaged
   `webfix` as REWORK, so deferring is right — record it in §6.2.
+  *[2026-11-17: superseded. The corpus has no `webfix` file or skill now, and
+  the green family is `green-ci` alone.]*
 - **L9 (agent-cat side) — `pal-note.md` remains in agent-cat's
   `doc/research/ai-config-workflows/`** naming the owner's skills; the same
   boundary case §4.4 resolved for `confer-design.md`, currently resolved by
@@ -97,6 +110,9 @@ lightly compressed — each is a decision, not just a chore:
   it. The program bodies hold the design's under-60-line thesis; the
   modules read long because the rubrics moved in with them. Either move
   the text and leave the programs, or amend §6 to bless colocation.
+  *[2026-11-17: the counts are of the 2026-08-19 tree; the review module they
+  name is now `Review/Heavy.hs`, and the commit, stack and green modules carry
+  fewer rows. Not re-counted.]*
 
 ## Roadmap head (from the verifier's ranking)
 
@@ -113,6 +129,7 @@ lightly compressed — each is a decision, not just a chore:
   design §8's amendment and `Fix/Green.hs`'s header carry the reason. Building
   it means a Playwright `running` party in `Workflows.Evidence` and one more
   green rung — do it when a web project actually wants the gate.
+  *[2026-11-17: superseded, as L6 above.]*
 - **§7.4's `git-surgeon` cell is unaddressed as an argv promise.**
   `Wiggum.hs` records why the *policy* (git-surgeon over plain git) stays with
   the skill; the design cell also promised hunk-level staging argv as parties
@@ -134,6 +151,8 @@ lightly compressed — each is a decision, not just a chore:
   still answers "what would this cost" — but future waves should weight
   toward rows that get typed, and `translate-es` (a unit test wearing a row's
   clothes) is the marker for where to stop.
+  *[2026-11-17: the tranche this ratio described was cut to the rows with a
+  current skill behind them.]*
 
 ## From the wft sweep (2026-08-20)
 
@@ -266,3 +285,6 @@ rewritten to match the code stops being a record.
   rather than a silently contaminated one. The picker's job is therefore to make
   the safe invocation easy and not to make the unsafe one unreachable: name which
   pins are the row's own and default every field to blank.
+  *[2026-11-17: `emacs/wf.el` carries no such TODO now. `wf--read-transport`
+  offers an `arguments` choice that passes target words through unchanged;
+  whether a routed duet run prepares through it has not been checked.]*

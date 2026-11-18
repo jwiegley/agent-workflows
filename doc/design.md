@@ -12,6 +12,25 @@ migrated here, §5), `agent-cat/haskell/agentic.cabal`,
 `agent-cat/haskell/src/Agentic/Cli.hs` and `agent-cat/haskell/ci/workflows.sh`
 (now `ci/workflows.sh` in this repository).*
 
+> **[Note, 2026-11-17 — this record describes a corpus and a tree that have
+> since changed.]** The owner reorganized the corpus at `~/src/nix/config/ai`:
+> every command became a skill (`skills/<name>/SKILL.md`) or was removed, so
+> its `commands/` directory is empty, and the `*-reviewer` agents were removed.
+> On 2026-11-17 he ruled that this repository is the Haskell-implemented
+> improvement over the skills defined in `~/src/nix`, plus the translate-tool
+> work, and the row set was reduced to the rows with a current skill behind
+> them plus this repository's own rows (`translate-en`, the four confer rows,
+> `hello`, `hello-world`, `taskmaster`, `wiggum-duet`). The layout facts of
+> §1–§4 (the module list and the `haskell/` subdirectory, the flake and
+> `.envrc` snippets, the three-field `Row`, `ci/examples.sh`), §6's rows and
+> §7's triage of 119 files describe the tree and the corpus as of 2026-08-19,
+> and §8's waves and prices are history. The
+> body is left as written, with dated amendments only where a statement would
+> now lead a reader to do the wrong thing. The current truth is the
+> [README](../README.md) (its "What replaces what", "Building it" and "Two
+> registries, one CLI" sections), `wf list`, and `cli/src/Agentic/Cli.hs` at
+> the agent-cat revision `flake.nix` pins.
+
 This repository is **a user of agent-cat**, not part of it. agent-cat is the
 language, its Lean kernel, its frozen corpus and its conformance gates, and it is
 public. This is John's toolbox — his commands, agents and skills rewritten as
@@ -306,6 +325,16 @@ result-*
 > build` green and `cabal build` red — means the sibling checkout is on another
 > branch. Neither is a bug in this repository, and the README says so in these
 > words so that neither is diagnosed twice.
+
+> **[Amendment, 2026-11-17 — the pin is now a revision in the URL.]**
+> `flake.nix` names agent-cat as `github:jwiegley/agent-cat/<rev>` (5ead6b89,
+> the tip of agent-cat's branch `handoff/translate-en-20261023`), so
+> `nix flake update agent-cat` alone re-locks the same commit. Moving the pin
+> means editing the revision in `flake.nix` and then updating the lock.
+> `cabal.project` names `../agent-cat`, the repository root, not
+> `../agent-cat/haskell`, and that working tree must be on the pinned line:
+> agent-cat `main` lacks `amendWith`, which `Workflows.TranslateEn` uses. The
+> README's "Building it" section is the current procedure.
 
 ---
 
@@ -1354,6 +1383,11 @@ the same reason `wf` must be a real binary on `PATH` (§2.4).
 whatever CI this repository eventually gets. They are what catches the divergence
 §3.5 describes: green under `cabal.project` and red under the flake means
 agent-cat has unpushed changes.
+
+> **[Amendment, 2026-11-17.]** Or that the pin in `flake.nix` does not yet name
+> the revision those changes are on; see §3.5's amendment. The gates are now
+> `ci/workflows.sh`, `ci/emacs.sh`, `ci/cookbook.sh`, `ci/taskmaster.sh` and
+> `ci/translate-en.sh`, and agent-cat's examples gate is `cli/ci/examples.sh`.
 
 ---
 

@@ -336,6 +336,22 @@ followups.md M1 + systematic + L: the design promised commitFn four call sites (
 
 Owner approved publication and Hera activation. Pin agent-cat 1858e000 containing d3be3f22, build the exact committed wf package, verify header-free prompts and explicit session precedence with the deterministic deck fixture, and publish the pin without including unrelated Emacs edits.
 
+* TODO [#D] translate-en from Pi: text typed after the workflow name is bound to file and the run fails at preparation
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-dl8
+:LABELS:   []
+:ISSUE_TYPE: bug
+:CREATED:  [2026-11-17 Tue 22:57]
+:MODIFIED: [2026-11-17 Tue 22:57]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+Observed 2026-11-17: /wf wf:translate-en with the Arabic passage on the command line produced run native-27485-1160698711611000, whose prepare stage received the passage as both file and text and exited 1 ('exactly one input'); the operator saw only a failed run. The descriptor binds the unsplit command tail to file. Either refuse in Pi before launch with a sentence that says to put pasted text in the message body, or have wf-translate-stage's refusal reach the operator as the failure text. doc/translate-en.md now states the rule (2596e9d).
+
 * DOING [#B] Correct calibration source pairing and reviewer guidance
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17

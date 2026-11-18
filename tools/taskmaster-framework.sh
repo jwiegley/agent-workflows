@@ -70,11 +70,13 @@ if [ -z "$agent_cat_revision" ]; then
     "$root/doc/research/taskmaster-evidence-manifest.json")
 fi
 phase=runtime-source
-# agent-cat keeps its Haskell under several top-level directories, so the
-# check names the file kinds the build reads instead of one directory.
-runtime_haskell_status=$(git -C "$runtime_agent_cat" status --porcelain --untracked-files=no -- '*.hs' '*.cabal' cabal.project)
+# agent-cat keeps its sources under several top-level directories, so the
+# check names the kinds of file its Cabal package compiles instead of one
+# directory. Untracked files are left out: a linked worktree kept under that
+# checkout is untracked, holds the same kinds of file, and is never built.
+runtime_haskell_status=$(git -C "$runtime_agent_cat" status --porcelain --untracked-files=no -- '*.hs' '*.c' '*.h' '*.cabal' cabal.project)
 if [ -n "$runtime_haskell_status" ]; then
-  echo "taskmaster: runtime agent-cat Haskell sources are dirty" >&2
+  echo "taskmaster: runtime agent-cat sources are dirty" >&2
   exit 2
 fi
 producer_revision=$(git rev-parse HEAD)

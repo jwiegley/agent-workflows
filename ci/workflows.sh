@@ -260,7 +260,7 @@ pin hello-world         pipeline      1       2
 # The heavy review (`Workflows.Review.Heavy`). `heavy-review`'s five passes over
 # one snapshot. The ceiling is the snapshot, the probe, the file-list receipt,
 # the five passes, the synthesis and the report: 1 + 1 + 1 + 5 + 1 + 1 = 10. The
-# three paths are the probe refusing (2), the fan-out coming back short, and the
+# three paths are the probe refusing (3), the fan-out coming back short, and the
 # complete review. A named agent in `agents=` widens pass 1 and moves the
 # ceiling by one per name beyond the first; the empty input is the one pass.
 pin review-heavy        branch        3      10

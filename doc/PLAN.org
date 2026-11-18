@@ -534,7 +534,7 @@ Red-before-green prompt/data-flow regressions; unchanged normal19 graph, strict 
 :LABELS:   []
 :ISSUE_TYPE: epic
 :CREATED:  [2026-11-17 Tue 14:34]
-:MODIFIED: [2026-11-17 Tue 17:51]
+:MODIFIED: [2026-11-17 Tue 18:32]
 :CREATED_BY: johnw
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
@@ -651,19 +651,35 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
     "author": "johnw",
     "text": "Handoff 2026-11-17 17:51 PST. John's addition recorded in the description (translate-en = translate-tool checkout 54ca322 + 15 commits; fast-forward local main at the end). Sentinel probe PASS: runner Claude Code Agent tool, fresh dispatch (no fork), agent type fess-auditor, model inherited (claude-fable-5-2); response ~/Products/agent-workflows/probe/probe-response.txt checked by verify-history-isolation.py exit 0. Probe again for any other agent type used for a review. Running jobs unchanged (wg-ua, wg-resolve, wg-autoresearch, wg-baseline). Meanwhile working U-K in files the implementers do not touch (README build sections, tools/taskmaster-framework.sh, ci/emacs.sh, doc/translate-en.md). Refocus checkpoint 17:42, next deadline 18:42.",
     "created_at": "2026-11-18T01:51:24Z"
+  },
+  {
+    "id": 16,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 18:29 PST (clock read). Commits on work/skills-alignment: e835fbb (U-A+U-B removal, review-heavy five passes; 42 rows), a17aa66 (part of U-K: translate-en help/guide, taskmaster default revision, ci/emacs wf lookup), 3ae0e53 (U-L, U-M, U-O: rows resolve, autoresearch, system-baseline; 45 rows). Verified at 3ae0e53: build warning-free, ci/workflows.sh 45 pinned 0 failed (~/Products/agent-workflows/gate-rows.log), ci/cookbook.sh 45 rows 0 failed, cabal test refocus-flow + translate-en-flow PASS; resolve's marker argv tested on a real stopped merge. RUNNING: fess audit of e835fbb+a17aa66 (fess-auditor, no-history, probe PASS; range = first two work commits, parent 9d4baed). Awaiting fess audit: 3ae0e53. NEXT: wave 2, four implementers in the reused worktrees at 3ae0e53 (wg-ua = U-C+U-D+U-E wiggum family; wg-resolve = U-F+U-G account+git; wg-autoresearch = U-H nix/service + nodered; wg-baseline = U-I rest + U-N prose-johnw); integrate each by patch (git apply --3way; hand-merge Registry.hs and ci/workflows.sh), then U-K remainder (Gates/Partner comments, README build sections), U-P docs, final gates incl. nix build, final fess, fast-forward local main. Refocus check now: goal unchanged, no scope correction, next step wave 2; next deadline 19:30. Attempt counts: none. PAL SKIPPED (unavailable). No open question. Wiggum base /Users/johnw/.config/claude/positron/skills/wiggum. Mailbox agent-workflows; store /nix/store/6wpwhpaqpss4vdqjcij1jrnmngmn28w1-agent-mail-2.4.1/bin/agent-mail.",
+    "created_at": "2026-11-18T02:29:22Z"
+  },
+  {
+    "id": 17,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 18:32 PST (clock read). HEAD 3ae0e53 on work/skills-alignment (commits e835fbb, a17aa66, 3ae0e53; state as in the previous comment). RUNNING, all dispatched at 3ae0e53, no git, final report inline: (1) wg-ua/tree: U-C+U-D+U-E (Partner, Discipline, Wiggum, WiggumDuet, Refocus, Fess provenance, historyAbsent whole-reply, Gates/Partner amendWith comments); (2) wg-resolve/tree: U-F+U-G (Account halt/journal/sitrep/report, Stack/restack, resolveFn wording, botSweep/green-ci, issue, commit); (3) wg-autoresearch/tree: U-H + nodered (Nix, Service, NodeRed); (4) wg-baseline/tree: U-I + U-N (Polish incl. new row prose-johnw, Voice, Teams menu, Translate pins, Qanda->decide, small drifts); (5) wg-docs/tree: U-P text (README.md, doc/design.md, doc/wiggum-two-sessions.md, doc/followups.md; written for 46 rows incl. prose-johnw, no prices); (6) fess audit of e835fbb+a17aa66. Step after each returns: git -C <ns>/tree add -A; git diff --cached --binary 3ae0e53 > <ns>/out/x.patch; git apply --3way in the main tree (hand-merge ci/workflows.sh, Registry.hs, Evidence.hs, Deciders.hs if conflicted); build; regenerate cookbook (tools/cookbook-gen.sh) ; ci/workflows.sh + ci/cookbook.sh + cabal tests; commit per unit group; bump emacs/wf-smoke.el row count to 46 with prose-johnw; fess audit per commit group. Then: remaining U-K README items are inside (5); ci/workflows.sh comment blocks citing design.md waves; close awork-green-web-j61 (webfix removed) and file follow-up issues (amendWith restructuring, obr channel for partner observations, taskmaster re-measurement, Emacs persona/timeout, autoresearch 120 s command clock); final gates incl. ci/translate-en.sh, ci/taskmaster.sh, ci/emacs.sh, nix build .#default; final fess; ancestry check vs origin/handoff/translate-en-20261023; fast-forward local main. Awaiting fess audit: 3ae0e53. Refocus checkpoint 18:30, next deadline 19:30. PAL SKIPPED. No open question.",
+    "created_at": "2026-11-18T02:32:57Z"
   }
 ]
 #+end_src
 
-* DOING [#C] U-A Remove rows and modules for Nov 13 deletions and the reviewer roster
+* DONE [#C] U-A Remove rows and modules for Nov 13 deletions and the reviewer roster
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.1
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 18:24]
+:MODIFIED: [2026-11-17 Tue 18:45]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 18:45]
+:CLOSE_REASON: Completed: commit e835fbb (33 rows, 15 modules deleted, Review.Heavy added; 42 rows). fess audit (fess-auditor, no-history fresh Agent dispatch, probe PASS) reproduced: build warning-free, ci/workflows.sh 42 pinned 0 failed, ci/cookbook.sh 42 rows, both tests PASS; its findings fixed in the following commit. Correction of the record: e835fbb also removed issue's paths input and the Emacs persona splice (Rubrics.Personas), which issue itself read; the persona's source prompts/emacs.md and its successor skill are gone from the corpus.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -897,15 +913,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* DOING [#C] U-B review-heavy and duet seats to heavy-review's five passes
+* DONE [#C] U-B review-heavy and duet seats to heavy-review's five passes
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.2
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 18:24]
+:MODIFIED: [2026-11-17 Tue 18:45]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 18:45]
+:CLOSE_REASON: Completed: commit e835fbb (review-heavy five passes, agents input; partner-reviewer 9, wiggum-duet 55, paths unchanged) plus the audit-fix commit that follows (lens fidelity: evasion catalog, severity scale, calibration, alexey guardrails, premise-first; empty scope = HEAD; single-probe disclosure).
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0

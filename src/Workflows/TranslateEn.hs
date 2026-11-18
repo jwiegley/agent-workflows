@@ -198,9 +198,9 @@ translateEnHelp = [wft|
   calibration guidance, not active controls. Report unsupported adapter settings;
   never simulate them through prompts.
   A shared conversation without an isolated back-translator refuses thorough work.
-  Each consultation needs a 7200-second budget: Pi supplies it through its
-  `workflowTimeoutMs` setting, and a direct run names `--timeout 7200000`,
-  because the runner's own default is shorter than a section's review.
+  Each consultation needs a 7200-second budget: Pi supplies it only where its
+  `workflowTimeoutMs` setting names this workflow, and a direct run names
+  `--timeout 7200000`, because the runner's own default is 900 seconds.
 
   ```sh
   wf run translate-en --engine acp --adapter claude --scratch "$PWD" --timeout 7200000 --require-pinned --input-arg file= --input-arg text='يا أهل العالم اسلكوا سبيل العدل.'

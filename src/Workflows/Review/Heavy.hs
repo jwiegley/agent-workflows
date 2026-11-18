@@ -95,9 +95,15 @@
 -- the number @ci\/workflows.sh@ pins.
 --
 -- __An empty @scope@ is the uncommitted changes, where the skill's is the whole
--- repository.__ The scope is the /argv/ of @git diff@, and @git diff@ with no
--- revision is the working tree against the index. Naming a range reviews that
--- range; there is no spelling here for \"the whole repository\".
+-- repository.__ The scope is the /argv/ of @git diff@, and an empty one is
+-- given as @HEAD@: staged and unstaged changes against @HEAD@, which is the
+-- skill's @working-tree@. Naming a range reviews that range; there is no
+-- spelling here for \"the whole repository\", which is not a diff.
+--
+-- __The probe is asked once, of one party.__ The skill says to \"probe once per
+-- agent type you dispatch\". This row asks the sentinel probe of the default
+-- party only, so a pass dispatched to a named agent (@agents=@) is not covered
+-- by it; 'heavyProvenance' says so in the report whenever such a pass ran.
 --
 -- __\"Every named block arrived\" is not decidable by the four pure deciders.__
 -- @'Agentic.Workflow.ContainsLine'@ takes its needle list __disjunctively__
@@ -173,7 +179,7 @@ reviewHeavyHelp =
   **Inputs.**
 
   * `scope` — what to review: a git ref, a range, or empty for the uncommitted
-    changes. It becomes the *argv* of the snapshot command and not a phrase a
+    changes, staged and unstaged, against `HEAD`. It becomes the *argv* of the snapshot command and not a phrase a
     model interprets, so `HEAD~3..HEAD` means to `git diff` what it means to
     you. The snapshot is bound once and every pass below reads that one
     handle, so no two of them can be looking at different trees.
@@ -215,6 +221,9 @@ reviewHeavyHelp =
   * The other short ending is the fan-out's own: the consolidation must account
     for every block it was promised, and a document that came back short is
     reported as incomplete rather than ranked.
+  * The sentinel probe is asked of one party. A pass given to a named agent
+    is not probed, where the skill asks for a probe per agent type; the
+    report says so whenever `agents=` named one.
   |]
 
 -- ---------------------------------------------------------------------------
@@ -349,10 +358,17 @@ heavyProvenance r engine =
   context, so whether these passes were reached independently of each other and
   of the work is settled by the engine fact above and not by the probe. Under a
   new session per question they were; under one shared session they were not,
-  however clean each block reads.|]
+  however clean each block reads.{unprobed}|]
   where
     row = reviewHeavyName
     table = rosterTable r
+    -- The skill asks for a probe per agent type; this row asks one. Said in
+    -- the report only when a named agent ran, since only then is it a gap.
+    unprobed :: Text
+    unprobed
+      | any ("deep-" `T.isPrefixOf`) (lensNames r) =
+          " The probe was asked of the default party only: the passes given to named agents were not probed, so for them the engine fact alone speaks."
+      | otherwise = ""
 
 -- | The provenance line the failed-attestation arm carries.
 --
@@ -390,7 +406,7 @@ shortFanOutNote =
 --
 -- /Source:/ @skills\/heavy-review\/SKILL.md@ pass 1, whose one sentence names
 -- the concerns below in this order and ends with the rule about fixes, missing
--- tests and missing documentation. The concerns are given as an ordered walk.
+-- tests and missing documentation.
 deepLens :: Lens
 deepLens =
   Lens
@@ -444,8 +460,6 @@ deepBrief =
   would reduce complexity; duplicated prompts, system prompts, or schema
   definitions the code sends to a model; behavior that should be covered by
   tests before release but is not; and documentation that is stale or missing.
-  Walk them in that order and say something about each -- a heading with
-  "nothing found" is an answer, and a heading you skipped is not.
 
   Recommend only fixes that keep current functionality intact, and report
   missing tests and documentation as findings rather than writing them.
@@ -462,10 +476,11 @@ deepBrief =
 -- /Source:/ @skills\/alexey-review\/SKILL.md@ — the rules its @## Running the
 -- review@ section gives the reviewer (inspect enough to substantiate, findings
 -- only, the clean-pass sentence, carry each severity gate into the brief's
--- format, no changes and no comments), the identity guardrails (verbatim in
--- substance, because they are the part that must not be paraphrased), the
+-- format, no changes and no comments), the identity guardrails (in substance,
+-- without the corpus registers they quote and the typography note), the
 -- twelve-step review procedure compressed to its named steps, and the severity
--- gates. The two reference files the skill names are not carried: they are
+-- gates; and @skills\/heavy-review\/SKILL.md@ pass 2's \"challenge the premise
+-- first\". The two reference files the skill names are not carried: they are
 -- reference material, and house rule 5 makes material of that size an input
 -- rather than a define.
 alexeyLens :: Lens
@@ -481,10 +496,16 @@ alexeyLens =
         Findings are your own. Never sign as him, never write "Alexey would
         say", never attribute an opinion to him. Never simulate frustration,
         impatience or scorn: treat the code aggressively, remain a
-        dispassionate agent. Do not invent benchmark numbers, repository
-        history, or expertise you have not verified here. Own every judgment:
-        never grade by proxy -- the severity call is yours and is stated as
-        yours.
+        dispassionate agent. Avoid the quirk trap: never force a mannerism
+        where substance does not call for it; judgment first, the register
+        follows. Do not invent benchmark numbers, repository history, or
+        expertise you have not verified here. Echo guard: never reuse a
+        verbatim phrase of his near the code it was written about; re-derive
+        the point in your own words. Own every judgment: never grade by proxy
+        -- the severity call is yours and is stated as yours.
+
+        Challenge the premise first: ask whether the change should exist in
+        this form before reviewing how it is written.
 
         Inspect the diff and enough surrounding code to substantiate each
         finding; follow the repository's own guidance and do not invent
@@ -553,10 +574,11 @@ alexeyLens =
 --
 -- /Source:/ @skills\/abstraction-review\/SKILL.md@ — its one question, its
 -- failure mode, its extension\/evasion discriminator and its paragraph on laws,
--- step 3's six-way classification, step 4's amplifier rule for laws, and step
--- 5's severities for @LAW-WEAKENING@: the part a reviewer acts on. The evasion
--- catalog's seven patterns and the per-finding template are not carried; the
--- finding format is this tree's one schema.
+-- the evasion catalog's seven patterns by name, step 3's six-way
+-- classification, step 4's amplifier rule for laws, step 5's severity scale
+-- and the calibration rules: the part a reviewer acts on. The catalog's
+-- detection signatures, the case studies and the per-finding template are not
+-- carried; the finding format is this tree's one schema.
 abstractionLens :: Lens
 abstractionLens =
   Lens
@@ -603,6 +625,18 @@ abstractionLens =
         fix available: name the law it weakens, and list it with the premises
         that need an owner's answer.
 
+        The evasion patterns to look for: a parallel mechanism (a second
+        implementation of a responsibility the codebase already owns);
+        identity dispatch (shared code branching on who calls, not on what is
+        needed); name-carried semantics (behavior chosen by matching an
+        identifier's spelling); runtime rediscovery (a fact the producer knew
+        statically, reconstructed downstream by search); guard-as-gospel (a
+        rejection or TODO treated as fundamental and contorted around);
+        contract shoehorning (an existing mechanism overloaded with semantics
+        its contract does not cover); and test-reality substitution (mocks,
+        fixtures or weakened assertions bent around the workaround -- such
+        tests amplify the premise, they are not evidence for it).
+
         Classify each divergence: EXTENSION (through the seam -- credit it),
         EVASION (around the seam), SHOEHORN (wrong seam), JUSTIFIED-LOCAL
         (genuinely local concern), LAW-WEAKENING (a verified narrow fix that
@@ -611,9 +645,24 @@ abstractionLens =
         guess). For an evasion, sketch the representation that would have made
         it unnecessary.
 
-        A LAW-WEAKENING of a law that consumers outside the changed module
-        reason through is high; any other LAW-WEAKENING is medium; a stated law
-        left without an executable test is low.
+        Severity. Critical: a parallel subsystem for an owned responsibility;
+        contract shoehorning that redefines a core mechanism's semantics;
+        test-reality substitution masking either. High: identity dispatch or
+        name-carried semantics on the shared path; runtime rediscovery;
+        guard-as-gospel with cross-module reach; a LAW-WEAKENING of a law that
+        consumers outside the changed module reason through. Medium: a
+        contained single-site special case; enumeration growth; an unverified
+        premise; any other LAW-WEAKENING. Low: a divergence in leaf code worth
+        a pointer to the right seam; a verified-real invariant left
+        undocumented; a stated law left without an executable test.
+
+        Calibration: do not demand generality for its own sake. Generalize
+        exactly the parameter this task proved variable; the right fix is
+        usually one concept, not a framework rewrite. Fitting the existing
+        abstraction as it is, even awkwardly, is success and not a finding;
+        greenfield, leaf and prototype code cannot evade a shared path. A
+        premise that verifies as real needs only its invariant documented,
+        unless it weakens a stated law.
 
         {schema}
 
@@ -759,7 +808,12 @@ reviewHeavy =
     )
     \scopeArg agentsArg engine sentinel ->
       let attestation = independenceAttestation sentinel
-          revs = T.words scopeArg
+          -- An empty scope is the skill's `working-tree`: staged and unstaged
+          -- changes against `HEAD`. Bare `git diff` would compare the working
+          -- tree with the index and leave the staged half unreviewed.
+          revs = case T.words scopeArg of
+            [] -> ["HEAD"]
+            ws -> ws
           roster = heavyRosterFor agentsArg
           dossier = [("files", gitDiffNames revs)]
           -- Derived from the roster the panel is ACTUALLY built from, and not

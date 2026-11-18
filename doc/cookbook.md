@@ -67,7 +67,7 @@ must account for every block it was promised before it may rank anything.
 **Inputs.**
 
 * `scope` — what to review: a git ref, a range, or empty for the uncommitted
-  changes. It becomes the *argv* of the snapshot command and not a phrase a
+  changes, staged and unstaged, against `HEAD`. It becomes the *argv* of the snapshot command and not a phrase a
   model interprets, so `HEAD~3..HEAD` means to `git diff` what it means to
   you. The snapshot is bound once and every pass below reads that one
   handle, so no two of them can be looking at different trees.
@@ -109,6 +109,9 @@ wf run review-heavy --scripted --input-arg scope= --input-arg agents=
 * The other short ending is the fan-out's own: the consolidation must account
   for every block it was promised, and a document that came back short is
   reported as incomplete rather than ranked.
+* The sentinel probe is asked of one party. A pass given to a named agent
+  is not probed, where the skill asks for a probe per agent type; the
+  report says so whenever `agents=` named one.
 
 <!-- wf:end review-heavy -->
 
@@ -2181,9 +2184,9 @@ verification profile. Draft sampling at 0.3 and verification at 0.0 are source
 calibration guidance, not active controls. Report unsupported adapter settings;
 never simulate them through prompts.
 A shared conversation without an isolated back-translator refuses thorough work.
-Each consultation needs a 7200-second budget: Pi supplies it through its
-`workflowTimeoutMs` setting, and a direct run names `--timeout 7200000`,
-because the runner's own default is shorter than a section's review.
+Each consultation needs a 7200-second budget: Pi supplies it only where its
+`workflowTimeoutMs` setting names this workflow, and a direct run names
+`--timeout 7200000`, because the runner's own default is 900 seconds.
 
 ```sh
 wf run translate-en --engine acp --adapter claude --scratch "$PWD" --timeout 7200000 --require-pinned --input-arg file= --input-arg text='يا أهل العالم اسلكوا سبيل العدل.'

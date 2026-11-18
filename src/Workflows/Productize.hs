@@ -184,7 +184,7 @@ productizeHelp =
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own and `--scratch "$PWD"`, because this row *writes files into your
   repository* — that is the whole of what it is for — and the scratch directory
-  is the only place an acting turn may write.
+  is where an acting turn works (a working directory, not a sandbox).
 
   ```sh
   wf run productize --engine acp --adapter claude --require-pinned --scratch "$PWD" \

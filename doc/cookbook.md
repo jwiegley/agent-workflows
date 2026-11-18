@@ -635,7 +635,7 @@ the first is a success.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own, and `--scratch "$PWD"`, because the resolving turn edits and stages
-files and the scratch directory is the only place an acting turn may write.
+files and the scratch directory is where an acting turn works (a working directory, not a sandbox).
 Start it from the root of the checkout whose merge, rebase, cherry-pick or
 stash has stopped on a conflict.
 
@@ -1461,7 +1461,7 @@ corrections.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, because this rung *edits your files* and the
-scratch directory is the only place an acting turn may write.
+scratch directory is where an acting turn works (a working directory, not a sandbox).
 
 ```sh
 wf run prose-proofread --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -1587,8 +1587,8 @@ only when you ask for one.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, because the cleaned transcript is written back to
-the file you named and the scratch directory is the only place an acting turn
-may write.
+the file you named and the scratch directory is where an acting turn
+works (a working directory, not a sandbox).
 
 ```sh
 wf run prose-transcript --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -1731,7 +1731,7 @@ independent evidence, not a vote.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, because the ACT phase removes code from your tree
-and the scratch directory is the only place an acting turn may write. Without
+and the scratch directory is where an acting turn works (a working directory, not a sandbox). Without
 the flag it deletes from a copy.
 
 ```sh
@@ -1867,7 +1867,7 @@ the gate the whole thing is held to.
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
 own and `--scratch "$PWD"`, because this row *writes files into your
 repository* — that is the whole of what it is for — and the scratch directory
-is the only place an acting turn may write.
+is where an acting turn works (a working directory, not a sandbox).
 
 ```sh
 wf run productize --engine acp --adapter claude --require-pinned --scratch "$PWD" \

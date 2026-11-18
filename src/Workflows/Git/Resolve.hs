@@ -483,7 +483,7 @@ resolveHelp =
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own, and `--scratch "$PWD"`, because the resolving turn edits and stages
-  files and the scratch directory is the only place an acting turn may write.
+  files and the scratch directory is where an acting turn works (a working directory, not a sandbox).
   Start it from the root of the checkout whose merge, rebase, cherry-pick or
   stash has stopped on a conflict.
 

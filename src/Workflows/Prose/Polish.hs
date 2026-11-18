@@ -223,7 +223,7 @@ proseHelp Proofread =
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own and `--scratch "$PWD"`, because this rung *edits your files* and the
-  scratch directory is the only place an acting turn may write.
+  scratch directory is where an acting turn works (a working directory, not a sandbox).
 
   ```sh
   wf run prose-proofread --engine acp --adapter claude --require-pinned --scratch "$PWD" \
@@ -323,8 +323,8 @@ proseHelp Transcript =
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own and `--scratch "$PWD"`, because the cleaned transcript is written back to
-  the file you named and the scratch directory is the only place an acting turn
-  may write.
+  the file you named and the scratch directory is where an acting turn
+  works (a working directory, not a sandbox).
 
   ```sh
   wf run prose-transcript --engine acp --adapter claude --require-pinned --scratch "$PWD" \

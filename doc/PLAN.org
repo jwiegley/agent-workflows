@@ -678,7 +678,7 @@ Red-before-green prompt/data-flow regressions; unchanged normal19 graph, strict 
 :LABELS:   []
 :ISSUE_TYPE: epic
 :CREATED:  [2026-11-17 Tue 14:34]
-:MODIFIED: [2026-11-17 Tue 18:57]
+:MODIFIED: [2026-11-17 Tue 19:32]
 :CREATED_BY: johnw
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
@@ -816,6 +816,20 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
     "author": "johnw",
     "text": "Handoff 2026-11-17 18:57 PST (clock read). HEAD on work/skills-alignment after: e835fbb, a17aa66, 3ae0e53, 98a16f9 (audit fixes for e835fbb+a17aa66; fess audit 1 PASS-with-findings, all fixed: issue persona record, lens fidelity, empty scope = HEAD, single-probe disclosure, taskmaster C sources, timeout wording, ci comment), 667298c (U-I + U-N: prose/teams/qanda/translate + new row prose-johnw; 46 rows; qanda 15->16 paths), then the docs commit (U-P text: README, design.md note, wiggum-two-sessions, followups). Verified at 667298c: build warning-free, ci/workflows.sh 46 pinned 0 failed (gate-w2a.log), ci/cookbook.sh 46, both cabal tests PASS. Closed: U-A, U-B (awork-l56.1, .2), U-J (revision). STILL RUNNING at base 3ae0e53: wg-ua (U-C+U-D+U-E), wg-resolve (U-F+U-G), wg-autoresearch (U-H+nodered). Integrate each as before (patch vs 3ae0e53, git apply --3way). AWAITING fess audit: 3ae0e53, 667298c, docs commit, and the three pending integrations - plan: one audit over 3ae0e53..HEAD once wave 2 is in, then the final audit. Audit 1 refuted findings: none. Final sweep list (from workers' reports): doc statements that depend on wave-2 behaviour (wiggum-two-sessions: ceilings, push absence, DoD judge, observations; README table notes for account-halt, account-report, stack, teams, journalFn); ci/workflows.sh comment blocks citing design.md waves and row sets that are gone; flake.nix description; Registry.hs haddock (haskell/ci/examples.sh, test/corpus); Deciders.hs header commands/ paths; Rubrics/Ladder.hs uncalled; prose rows print 'Provenance: Provenance:'; ci/translate-en.sh agentic_datadir uses ../agent-cat; follow-up issues to file. Refocus check now: goal unchanged; no scope creep; next step integrate remaining three workers; next deadline 19:50. PAL SKIPPED. No open question.",
     "created_at": "2026-11-18T02:57:51Z"
+  },
+  {
+    "id": 21,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 19:23 PST (clock read). Commits on work/skills-alignment since 9d4baed: e835fbb, a17aa66, 3ae0e53, 98a16f9, 667298c, 0e1e61a, db01f2b (U-H + nodered), eeaed7e (U-C+U-D+U-E), ec7130c (U-F+U-G), cda726a (taskmaster driver restored to 9d4baed bytes: its SHA-256 is asserted by ci/taskmaster.sh against the retained certificate; wf-smoke wiggum price), then a README/PLAN commit. Gates at ec7130c+cda726a: build warning-free; ci/workflows.sh 46 pinned 0 failed (gate-w2d.log); ci/cookbook.sh 46; cabal tests PASS; ci/translate-en.sh PASS (TRANSLATE_TOOL_SOURCE=~/work/translation/translate-tool); ci/emacs.sh PASS (needs WF_CONTROL_RUNNER=dist/.../routing-fixed-point-probe, WF_CONTROL_ADAPTERS=agent-cat/engine/acp/test, WF_MANAGER_VECTORS=agent-cat/test/manager_client_vectors.json, all from the pinned clone); ci/taskmaster.sh PASS when run in a tree whose sibling ../agent-cat is the pinned clone (wg-docs/tree) - it FAILS in the main checkout because ~/src/agent-cat is on main, which lacks amendWith (environment, not this branch); nix build .#default PASS at ec7130c (three binaries; log nix-build.log). RUNNING: fess audit 2a (3ae0e53, 667298c, 0e1e61a) and 2b (db01f2b, eeaed7e, ec7130c), both fess-auditor fresh dispatch, probe PASS; provenance comment sweep in wg-ua/tree at cda726a (comment-only; must keep wf plan --raw byte-identical). NEXT: fix audit findings; integrate the sweep; rerun all gates incl. nix build; final fess audit over everything after the last audited commit (cda726a, the README commit, the sweep, and the audit-fix commits); ancestry check vs origin/handoff/translate-en-20261023; close child issues with evidence; fast-forward local main; final report with hand-off. Follow-up issues filed: awork-9n3, awork-wmp, awork-wss, awork-0i8, awork-vyn, awork-6eh, awork-mq2, awork-43d, awork-n6t; awork-yfn commented; awork-green-web-j61 closed obsolete. Plan item changed on evidence: the taskmaster 'cheap fix' in U-K cannot be done without regenerating the certificate, so it is not done; awork-yfn stays open. Refocus check now: goal unchanged; no scope creep; next deadline 20:15. PAL SKIPPED (unavailable). No open question.",
+    "created_at": "2026-11-18T03:23:26Z"
+  },
+  {
+    "id": 22,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 19:32 PST (clock read). HEAD 7fa86e5. fess audit 2a (3ae0e53, 667298c, 0e1e61a) and 2b (db01f2b, eeaed7e, ec7130c) returned: gates reproduced by both (builds warning-free, 45/46 pinned 0 failed, cookbook, both tests). OPEN FINDINGS BEING FIXED (all verified-by-reproduction by the auditors; none refuted): 2a: HIGH autoresearch mutable-path validation (., :/, .autoresearch) + subdirectory-blind scope gate; MED invalid baseline not blocking, logs discarded, judge sees no diff, stray-arm wording, empty objective; MED false 'different serving model' claims (system-baseline, prose-johnw) and CPU-sample ordering claim; MED qanda bound off by one, owner's last answer not passed, briefing vs one-per-round; MED-LOW markdownCopy can overwrite the source; LOW dead citations, resolve caveats. 2b: HIGH stack-rebase pushes when @{upstream} exists though no origin counterpart; HIGH issue runs git push + gh pr create on a Graphite branch and claims no-upstream refuses (false under push.autoSetupRemote); MED-HIGH Wiggum currency passes during a stopped rebase (needs gitOnBranch); MED git cherry '+' reported as lost; MED 'absence' claims overstated where an act exists, permissionByCode citations stale; MED nodered validated bytes != put bytes, stale staging dir, placeholder node id gives a false 'never fired'; MED partner-cleanup commits blind to its review; LOW wording items. RUNNING (all no git in tree, report inline): (1) wg-ua/tree at cda726a: comment-only provenance sweep; (2) wg-autoresearch/tree at 7fa86e5: fixes for 2a; (3) wg-resolve/tree at 7fa86e5: fixes for 2b. Integrate each by patch against its base with git apply --3way, then build, regenerate cookbook, all gates, commit as audit-fix commits (not re-audited individually), then the FINAL fess audit over cda726a..HEAD plus these fixes, then ancestry check, close child issues, fast-forward local main. Attempt counts: none. Refocus checkpoint 19:23, next deadline 20:15. PAL SKIPPED. No open question.",
+    "created_at": "2026-11-18T03:32:39Z"
   }
 ]
 #+end_src
@@ -884,15 +898,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-K agent-cat 5ead6b89 staleness
+* DONE [#C] U-K agent-cat 5ead6b89 staleness
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.11
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed except one item changed on evidence: a17aa66+98a16f9 (translate-en help timeout and guide limits; ci/emacs.sh wf lookup), eeaed7e (amendWith comments in Gates/Partner/Wiggum), 0e1e61a (README build and pin sections, Registry/Row facts). NOT done: the taskmaster driver fix - the retained certificate pins the driver's SHA-256 (ci/taskmaster.sh), so it was restored in cda726a and awork-yfn stays open with the reason.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -914,15 +930,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-L New row resolve
+* DONE [#C] U-L New row resolve
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.12
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: 3ae0e53 (Workflows.Git.Resolve; 5 paths/8); marker argv tested on a real stopped merge; caveats made truthful in 4ad533d.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -944,15 +962,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-M New row autoresearch
+* DONE [#C] U-M New row autoresearch
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.13
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: 3ae0e53 (Workflows.Autoresearch) and 4ad533d (unsafe mutable paths refused before the program exists, repository-wide scope gates, unscored baseline blocks, judge reads the diff; 35 paths/42; gate block checks 11 refused inputs). Limits: evaluation output not kept (stated); 120 s command clock (awork-0i8).
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -974,15 +994,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-N New row prose-johnw
+* DONE [#C] U-N New row prose-johnw
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.14
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: 667298c (prose-johnw rung in Prose.Polish; 20 paths/7; johnwSlop decider) and 4ad533d (serving-model wording).
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1004,15 +1026,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-O New row system-baseline
+* DONE [#C] U-O New row system-baseline
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.15
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: 3ae0e53 (Workflows.SystemBaseline; 6 paths/13; nine read-only Apple probes, no act) and 4ad533d (CPU sample sequenced after the probes; primary-model wording).
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1034,15 +1058,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-P Docs, cookbook, counts
+* DONE [#C] U-P Docs, cookbook, counts
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.16
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: 0e1e61a (README, design.md dated note, wiggum-two-sessions, followups), 7fa86e5, 598d6fd (library provenance, cabal/flake descriptions, ci comments; raw plans byte-identical), cookbook regenerated at every commit (ci/cookbook.sh 46 rows, 0 failed).
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1096,15 +1122,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-C Partner rows to partner-review.md; re-source Discipline
+* DONE [#C] U-C Partner rows to partner-review.md; re-source Discipline
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.3
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: eeaed7e (Partner to partner-review.md; fixAllRule re-sourced to reviews.md rung 2) and a00855b (cleanup reads its own review; no commit on UNRESOLVED; partner-cleanup 4->6 paths). fess audit 2b reproduced gates; its findings fixed in a00855b.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1126,15 +1154,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-D Wiggum and wiggum-duet to the current skill
+* DONE [#C] U-D Wiggum and wiggum-duet to the current skill
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.4
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: eeaed7e (seven DoD bullets, five verdicts, triage, currency per git.md, ancestry receipt, Hand-off) and a00855b (gitOnBranch decides a stopped rebase; wiggum 38 paths/50, wiggum-duet 38/57). Gate 46 pinned 0 failed; refocus-flow PASS.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1156,15 +1186,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-E Refocus text, fess provenance, sentinel probe
+* DONE [#C] U-E Refocus text, fess provenance, sentinel probe
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.5
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: eeaed7e (Refocus text, fess provenance to skills/fess, parallelize->parallel). Limit recorded as awork-wss: the sentinel decider still reads the last line because agent-cat has no whole-answer decider; stated in help.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1186,15 +1218,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-F account-halt, journalFn, account-sitrep to halt/journal/sitrep skills
+* DONE [#C] U-F account-halt, journalFn, account-sitrep to halt/journal/sitrep skills
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.6
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: ec7130c (account-halt: push input, no force flag, mode stop/pause, finished units only, tracker instead of ~/dl, journal when kept, Hand-off; journalFn; sitrep; account-report to halt step 3). Audit 2b verified 10 push x mode combinations from wf plan --raw; wording fixes in a00855b.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1216,15 +1250,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-G Git family to restack/resolve/bugbot/fix/commit skills
+* DONE [#C] U-G Git family to restack/resolve/bugbot/fix/commit skills
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.7
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: ec7130c (stack/stack-rebase to restack; bot sweep and green-ci to bugbot/fix-ci; issue to fix; commit provenance) and a00855b (stack-rebase counterpart receipt tested over 7 scratch cases; issue's Graphite arm commits and hands off; cherry '+' = not proven intact). Follow-ups: awork-43d and the green-ci repair issue.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1246,15 +1282,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-H Nix and service rows to nixos/install-service/remove-service
+* DONE [#C] U-H Nix and service rows to nixos/install-service/remove-service
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.8
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: db01f2b (nix rows to skills/nixos: ./build system on Hera/Clio, VPS refused before the program exists, no verified-on-build claims; service-install owner confirmation 5 paths/24; service-remove refuses VPS) and a00855b (caveats on lock, clock, host). nodered: envelope-only put, validFlowId = validator's rule (20,015 fuzz cases by audit 2b, 0 mismatches), validator reads the put's bytes, no placeholder node (3 paths/15).
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1276,15 +1314,17 @@ Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, cle
 ]
 #+end_src
 
-* TODO [#C] U-I Remaining surviving rows: text and provenance
+* DONE [#C] U-I Remaining surviving rows: text and provenance
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17
 :ID:       awork-l56.9
 :LABELS:   []
 :ISSUE_TYPE: task
 :CREATED:  [2026-11-17 Tue 17:41]
-:MODIFIED: [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 20:07]
 :CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 20:07]
+:CLOSE_REASON: Completed: 667298c (prose-transcript markdown input, teams menu, qanda as decide, translate pins and glossary, small drifts, provenance) and 4ad533d (markdownCopy normalisation, qanda bound and one-per-round, serving-model wording). Merged rows re-sourced: nix->nixos, stack-rebase->restack, qanda->decide, account-report->halt step 3.
 :SOURCE_REPO: agent-workflows
 :SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
 :ORIGINAL_SIZE: 0
@@ -1470,6 +1510,38 @@ proseReportFn prints 'Provenance:' and the notes passed to it repeat the label. 
 :END:
 
 The installed wf embeds agent-cat 828e8cac. Its ambient deep-thinker routing overrides --session hello, so hello-world sends no questions to the requested Pi session. Pin published agent-cat 2d98ecfd, build the Nix package, and verify the packaged hello-world sends exactly two questions through the deterministic deck fixture despite conflicting ambient routing. Preserve unrelated Emacs work.
+
+* TODO [#C] green-ci repair trips are text consultations that cannot commit or publish
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-qss
+:LABELS:   []
+:ISSUE_TYPE: bug
+:CREATED:  [2026-11-17 Tue 20:06]
+:MODIFIED: [2026-11-17 Tue 20:06]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+Fix/Green.hs: the gate's repair trips are text questions, yet the repair brief tells them to commit and publish the fix; under --engine acp they have no write authority, so the gate re-checks CI against an unchanged pull request. Needs a design change (an act per trip), which moves prices. Found by the implementer of the 2b audit fixes. Related: awork-vyn.
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-qss",
+    "depends_on_id": "awork-l56",
+    "type": "discovered-from",
+    "created_at": "2026-11-18T04:06:59.837653Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
 
 * DONE [#C] Add production Taskmaster analysis workflow
 :PROPERTIES:

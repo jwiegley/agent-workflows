@@ -396,8 +396,9 @@ Guaranteed by construction:
 * the review seats and the done-criteria judge have **no fall-back** — a
   dead partner pane is a dead question and the run fails, rather than quietly
   re-routing the judgment to whoever answers next;
-* pushing does not exist: no publish command is reachable from either row,
-  verified transitively;
+* neither row has a publish command of its own: no push, submit or
+  pull-request argv is reachable from either program, and the acting turns are
+  told not to publish, which is an instruction and not a mechanism;
 * the goal is an *input*, so nothing in the run can edit its own bar;
 * every work round receives a fresh refocus checkpoint, and its result flows
   into the work brief and the handoff;

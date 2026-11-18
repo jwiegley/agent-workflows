@@ -1198,7 +1198,7 @@ deadCodeHelp =
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own and `--scratch "$PWD"`, because the ACT phase removes code from your tree
-  and the scratch directory is the only place an acting turn may write. Without
+  and the scratch directory is where an acting turn works (a working directory, not a sandbox). Without
   the flag it deletes from a copy.
 
   ```sh

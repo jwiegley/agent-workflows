@@ -1372,7 +1372,8 @@ operatorCommand t = case T.words t of
   [] -> tool "evaluate" `running` ("false", [])
   (cmd : args) -> tool "evaluate" `running` (cmd, args)
 
--- | @awk PROGRAM PATH@ — the question's words, then the score file's bytes, and
+-- | @awk PROGRAM PATH@ — the question's words, then the score file's bytes, or
+-- the line @SCORE NOT WRITTEN@ when the file is missing, empty or blank, and
 -- then the file overwritten with @SCORE NOT WRITTEN@; exit 0 whether or not the
 -- file was there.
 --
@@ -1389,8 +1390,9 @@ operatorCommand t = case T.words t of
 --
 -- __Why @awk@ and not @cat@.__ @cat@ of a missing file exits nonzero, and at
 -- text that is the same abandoned run. This never fails: @getline@ from a file
--- that is not there reads nothing. A missing score therefore reaches the judge
--- as an absence, which its brief rules a failed run.
+-- that is not there reads nothing. A missing, empty or blank score therefore
+-- reaches the judge as the line @SCORE NOT WRITTEN@, which its brief rules a
+-- failed run.
 --
 -- __Why the words come first.__ The receipt is the evidence so far followed by
 -- the new score, so one bind carries both — which is what lets the experiment

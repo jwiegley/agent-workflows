@@ -730,8 +730,8 @@ roundCommitStyle =
 -- @commitFn@ has no empty-tree arm, so the no-commit rule reaches it here.
 --
 -- __Kept in step with 'Workflows.Partner.cleanupCommitStyle'__, with one
--- difference the language forces. @partner-cleanup@ reads the review's last
--- line (@RESOLVED@ or @UNRESOLVED@) with a free decider and does not call
+-- difference the language forces. @partner-cleanup@ reads each round's review by its
+-- last line (@RESOLVED@ or @UNRESOLVED@) with a free decider and does not call
 -- @commitFn@ at all on an unresolved batch. Here the drain and the commit sit
 -- inside the checkpoint, a function body, which cannot branch; so the same
 -- rule reaches the commit step as this instruction, and the handoff carries

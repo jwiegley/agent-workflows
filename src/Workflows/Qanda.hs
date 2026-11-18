@@ -340,7 +340,7 @@ foldBrief =
   none of them has been lost. And nothing is recorded as DECIDED that he did not
   say -- an inference from what he said is not a decision, it is part 3.|]
 
--- | What the support audit asks, on a serving model that was not in the room.
+-- | What the support audit asks, of a party that was not in the room.
 --
 -- The one question in this row that exists because of a failure mode the corpus
 -- cannot see: the walkthrough is written by the party that conducted it, so the

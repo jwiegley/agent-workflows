@@ -457,7 +457,8 @@ scoreResetBrief =
 -- blocks optimization\". Before the baseline the score file holds exactly the
 -- one line @SCORE NOT WRITTEN@ ('scoreResetBrief'), and the score read prints
 -- the file last, so an evaluation that exited 0 and wrote nothing leaves that
--- line last in the receipt. 'LastNonEmptyLineIs' is exact equality on it, so a
+-- line last in the receipt; one that truncated the file gets the same line
+-- from the reader itself ('Workflows.Evidence.scoreTaken'). 'LastNonEmptyLineIs' is exact equality on it, so a
 -- score file the evaluation did write is never read as the marker. A decider
 -- with one caller is that caller's, so it lives here.
 scoreUnwritten :: (Decider, [Text])

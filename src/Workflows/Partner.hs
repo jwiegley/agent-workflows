@@ -154,13 +154,14 @@
 -- type keeps an editing party away from the index. What replaces the corpus's
 -- hope is arrangement rather than authority: the program itself calls
 -- @'Workflows.Git.Commit.commitFn'@, exactly once, after the drain has finished
--- and only on the arm where the directory came back empty __and__ the main
--- agent's review ended @RESOLVED@ ('reviewResolved') — so a run that ends
+-- and only on the arm where the directory came back empty __and__ every
+-- review that ran ended @RESOLVED@ ('reviewResolved') — so a run that ends
 -- committing has committed through the standing discipline, a batch the review
 -- found unresolved is not committed as resolved ('unresolvedNote'), and the
 -- round's instruction to run no git is a request whose /purpose/ the program no
 -- longer depends on. The commit is handed the batch's filenames, read before
--- the drain, and the review — not the drained listing, which is empty by then.
+-- the drain, and every review that ran — not the drained listing, which is
+-- empty by then.
 --
 -- __When there is nothing to commit.__ @partner-review.md@'s Commit rules make
 -- no cleanup commit \"when every observation was deferred or proven
@@ -335,7 +336,7 @@ partnerHelp r =
         did not write. Each round's sub-agent fixes every Critical and High
         observation and may defer a valid Medium or Low one, and the main
         agent's review of it ends RESOLVED or UNRESOLVED. Only a drained batch
-        the review calls RESOLVED reaches the commit discipline, called once,
+        whose every review says RESOLVED reaches the commit discipline, called once,
         to make one cleanup commit, or none when every observation was
         deferred or proven inapplicable.|]
 
@@ -380,12 +381,12 @@ partnerHelp r =
           nothing to drain, nobody is consulted about the work, and the run says
           so.
         * It commits at most once, and only when the directory is empty and
-          the main agent's review ends with the line RESOLVED, read by a free
+          every round's review ends with the line RESOLVED, each read by a free
           decider. An UNRESOLVED review — a Critical or High reported as
           deferred, a file removed without a fix — ends the run with nothing
           committed and the remaining items listed. The decomposition is the
           commit discipline's, called as a function with the batch's filenames
-          (read before the drain) and the review, and is told to make no
+          (read before the drain) and every review that ran, and is told to make no
           commit when the batch changed no code, test or documentation because
           every observation was deferred or proven inapplicable. The run holds
           no receipt of which happened; its report says what the review
@@ -783,10 +784,10 @@ publishedNote =
 
 -- | The run's own engine, appended to whichever ending was reached.
 --
--- __Two roles, six endings, one statement about the run.__ Same shape and
+-- __Two roles, every ending, one statement about the run.__ Same shape and
 -- same reason as @wiggum@'s: the endings differ in what happened and not in what
--- this run /was/, so the fact goes on once here instead of six times in six
--- notes that would then have to be kept in step.
+-- this run /was/, so the fact goes on once here instead of once in every
+-- note, which would then have to be kept in step.
 --
 -- __Why this row owes the reader it.__ A partner review is worth having because
 -- it is not the party that wrote the code, and nothing in this module can secure
@@ -840,7 +841,7 @@ nothingToDrainNote =
 -- directory is empty and the last round's review; the commit step after it
 -- ('cleanupCommitStyle') was told to make one commit, or none when the batch
 -- changed nothing, and there is no receipt of which it did. It is reached only
--- when the review's last line was @RESOLVED@ ('reviewResolved'). So the note says
+-- when every review's last line was @RESOLVED@ ('reviewResolved'). So the note says
 -- what was handed over and which way the review points, and names @git log@ as
 -- the check, rather than reporting a commit as made.
 drainedNote :: Text
@@ -848,15 +849,15 @@ drainedNote =
   [wft|
   Outcome: DRAINED. The directory was re-read from disk and `find` listed no
   observation file -- a test over the filesystem's own bytes and not a claim by
-  whoever did the work -- and the main agent's review of the last round ended
-  RESOLVED. The batch's filenames, as listed before the drain, and that review
-  were then handed to the standing commit discipline with this workflow's
+  whoever did the work -- and the main agent's review of every round that ran
+  ended RESOLVED. The batch's filenames, as listed before the drain, and those
+  reviews were then handed to the standing commit discipline with this workflow's
   rule: exactly ONE cleanup commit, or none at all when every observation was
   deferred or proven inapplicable and nothing changed. This run holds no
-  receipt of which happened. From the review below, say which it should have
+  receipt of which happened. From the reviews below, say which it should have
   been, and say that `git log` is the check.
 
-  List every deferred Medium or Low finding with its title and summary, as an
+  List every deferred Medium or Low finding, from every round, with its title and summary, as an
   issue still to be filed; this run files none. If the reviewing
   half has since reacted to the cleanup, another cleanup cycle is available;
   say so, and do not start it.|]
@@ -899,13 +900,13 @@ unresolvedNote :: Text
 unresolvedNote =
   [wft|
   Outcome: DRAINED, NOT RESOLVED -- NOTHING COMMITTED. `find` lists no
-  observation file any more, but the main agent's review of the last round did
+  observation file any more, but a round's review by the main agent did
   not end RESOLVED: by its reading at least one observation is not resolved --
   a Critical or High reported as deferred, a file removed without a fix, a
   deferral or evidence, or one neither removed nor resolved. The consumer
   role commits only a completed batch, so commitFn was not called and every
   change the rounds made is still in the working tree, unstaged. List what
-  remains, item by item, from the review below; say that the next step is a
+  remains, item by item, from every review below, naming the round; say that the next step is a
   further cleanup round that gives those items to a sub-agent to fix, and
   that the one cleanup commit comes after it. Do not describe the batch as
   resolved.|]
@@ -997,7 +998,7 @@ cleanupRoundFn =
 -- | The report every ending calls.
 --
 -- Three parameters, and the middle one is the load-bearing one: the /listing/ is
--- always the @find@ receipt, so every one of the six endings reports the
+-- always the @find@ receipt, so every ending reports the
 -- directory's own bytes rather than somebody's count of them. The third is
 -- whatever that ending has to show — the defect document at the reviewing role,
 -- the round's review at the draining one — and the arms differ in the first.
@@ -1128,15 +1129,52 @@ partnerProgram role =
                                         :> arg cleanupCommitStyle
                                         :> noArgs
                                     )
-                                  call_ partnerReportFn (arg (stated drainedNote) :> arg final :> arg second :> noArgs)
+                                  call_ partnerReportFn
+                                    ( arg (stated drainedNote)
+                                        :> arg final
+                                        :> arg [wf|
+                                            The main agent's review of the first round:
+
+                                            {first}
+
+                                            The main agent's review of the second round:
+
+                                            {second}|]
+                                        :> noArgs
+                                    )
                                   stop
                                 else W.do
-                                  call_ partnerReportFn (arg (stated unresolvedNote) :> arg final :> arg second :> noArgs)
+                                  call_ partnerReportFn
+                                    ( arg (stated unresolvedNote)
+                                        :> arg final
+                                        :> arg [wf|
+                                            The main agent's review of the first round:
+
+                                            {first}
+
+                                            The main agent's review of the second round:
+
+                                            {second}|]
+                                        :> noArgs
+                                    )
                                   stop
                             else W.do
-                              -- Round one's review is the unresolved one, so it
-                              -- is the one the report carries.
-                              call_ partnerReportFn (arg (stated unresolvedNote) :> arg final :> arg first :> noArgs)
+                              -- Round one's review did not end RESOLVED. Round
+                              -- two's is not read for the decision, and the
+                              -- report still carries both.
+                              call_ partnerReportFn
+                                ( arg (stated unresolvedNote)
+                                    :> arg final
+                                    :> arg [wf|
+                                        The main agent's review of the first round:
+
+                                        {first}
+
+                                        The main agent's review of the second round:
+
+                                        {second}|]
+                                    :> noArgs
+                                )
                               stop
                     else W.do
                       resolved <- tested reviewResolved first

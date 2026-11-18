@@ -1373,7 +1373,7 @@ behind a *free* test over a `find` receipt — bytes the answering model
 did not write. Each round's sub-agent fixes every Critical and High
 observation and may defer a valid Medium or Low one, and the main
 agent's review of it ends RESOLVED or UNRESOLVED. Only a drained batch
-the review calls RESOLVED reaches the commit discipline, called once,
+whose every review says RESOLVED reaches the commit discipline, called once,
 to make one cleanup commit, or none when every observation was
 deferred or proven inapplicable.
 
@@ -1411,12 +1411,12 @@ wf run partner-cleanup --scripted --input-arg commit= --input-arg observations=
   nothing to drain, nobody is consulted about the work, and the run says
   so.
 * It commits at most once, and only when the directory is empty and
-  the main agent's review ends with the line RESOLVED, read by a free
+  every round's review ends with the line RESOLVED, each read by a free
   decider. An UNRESOLVED review — a Critical or High reported as
   deferred, a file removed without a fix — ends the run with nothing
   committed and the remaining items listed. The decomposition is the
   commit discipline's, called as a function with the batch's filenames
-  (read before the drain) and the review, and is told to make no
+  (read before the drain) and every review that ran, and is told to make no
   commit when the batch changed no code, test or documentation because
   every observation was deferred or proven inapplicable. The run holds
   no receipt of which happened; its report says what the review

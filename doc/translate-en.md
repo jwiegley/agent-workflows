@@ -174,6 +174,10 @@ paragraph. A span longer than 4,000 words without a natural boundary, a document
 requiring more than 64 sections, or a source exceeding 16 MiB is refused before
 translation. No section is silently discarded.
 
+Pi's native path has a tighter bound on pasted text: it refuses a serialized
+preparation request over 2 MiB, JSON overhead included, rather than truncating
+it. A `file` path is not affected, so pass a large source as a file.
+
 Only a single, conservatively short source unit that preparation explicitly
 classifies as less than one sentence can bypass specialist review. A complete
 sentence does not qualify merely because it is short or lacks punctuation. The
@@ -217,6 +221,13 @@ It requires API-key authentication, already supplied by the Hera provider. Bare
 mode still exposes Bash/read/edit tools: the no-tools prompt is guidance, not an
 OS sandbox or a guarantee of tool exclusion. Strict answer and publication checks
 remain mandatory.
+
+agent-cat's routing configuration can also ask an adapter for an empty built-in
+toolset: an `acp:` engine's `session-meta` object is sent unchanged on every
+fresh question session, and `claudeCode.options.tools: []` is the request a
+Claude ACP adapter with SDK tool configuration understands. It is optional, the
+adapter defines what the metadata means, and whether Hera's adapter honours it
+has not been verified here; it is still not an OS sandbox.
 
 ## Artifacts
 

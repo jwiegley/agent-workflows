@@ -126,11 +126,12 @@ note "$("$emacs" --version | head -1) at $emacs"
 # here rather than a backtrace out of a batch Emacs.
 wf="${WF:-}"
 if [ -z "$wf" ]; then
-  # shellcheck disable=SC2012  # a glob, not a listing: the newest build wins.
-  wf="$(ls -t dist-newstyle/build/*/*/*/x/wf/build/wf/wf 2>/dev/null | head -1)"
+  # Ask cabal where this project's `wf' is, as `ci/workflows.sh' does: a glob
+  # over dist-newstyle finds whatever was built last, under any project file.
+  wf="$(cabal list-bin exe:wf 2>/dev/null | tail -1)"
 fi
 if [ -z "$wf" ] || ! [ -x "$wf" ]; then
-  echo "ci/emacs: no \`wf' binary: set \$WF to one, or \`cabal build exe:wf' to leave one under dist-newstyle." >&2
+  echo "ci/emacs: no \`wf' binary: set \$WF to one, or \`cabal build exe:wf' to build this project's." >&2
   exit 1
 fi
 wf="$(cd "$(dirname "$wf")" && pwd)/$(basename "$wf")"

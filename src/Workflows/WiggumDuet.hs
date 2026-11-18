@@ -71,13 +71,13 @@
 -- +---------------------------------+----------------------------------------------+
 -- | this module's own               | borrowed, holed or called                    |
 -- +=================================+==============================================+
--- | 'duetReviewFn' — the four-seat  | the round, the checkpoint and the report     |
+-- | 'duetReviewFn' — the five-seat  | the round, the checkpoint and the report     |
 -- | in-loop review and its publish  | bodies ("Workflows.Wiggum"'s 'loopRoundFn',  |
 -- | act                             | 'loopCheckpointFn', 'loopReportFn' — one pin |
 -- |                                 | apart)                                       |
 -- +---------------------------------+----------------------------------------------+
--- | 'duetRoster' — the same four    | every rubric in it                           |
--- | lenses, re-pinned               | ("Workflows.Review.Ladder")                  |
+-- | 'duetRoster' — the same five    | every rubric in it                           |
+-- | lenses, re-pinned               | ("Workflows.Review.Heavy")                   |
 -- +---------------------------------+----------------------------------------------+
 -- | 'sameSessionNote' and           | the other six endings, and every brief the   |
 -- | 'duetProvenance' — the two      | term holes ("Workflows.Wiggum")              |
@@ -104,7 +104,7 @@
 -- | @model \"independence\"@ (the probe)       | @broad@          | default =    |
 -- |                                            |                  | worker       |
 -- +--------------------------------------------+------------------+--------------+
--- | the four 'duetRoster' seats                | 'onPartner'      | partner      |
+-- | the five 'duetRoster' seats                | 'onPartner'      | partner      |
 -- +--------------------------------------------+------------------+--------------+
 -- | @tool \"observations\"@                    | /none — a tool/  | default =    |
 -- |                                            |                  | worker       |
@@ -199,12 +199,7 @@ import Workflows.Partner
   )
 import Workflows.Prelude
 import Workflows.Refocus (refocusFn)
-import Workflows.Review.Ladder
-  ( abstractionLens,
-    alexeyLens,
-    ponytailLens,
-    validatedLens,
-  )
+import Workflows.Review.Heavy (heavyRoster)
 import Workflows.Wiggum
   ( baselineBrief,
     brokenBaseNote,
@@ -233,8 +228,8 @@ import Prelude
 -- The partner's seats
 -- ---------------------------------------------------------------------------
 
--- | The four seats the partner's pane answers, this row's own so that the pins
--- can be 'onPartner' without moving @review-*@'s.
+-- | The five seats the partner's pane answers, this row's own so that the pins
+-- can be 'onPartner' without moving @review-heavy@'s.
 --
 -- __Re-pinned rather than re-written, and the mechanism is what makes that
 -- safe.__ @'Agentic.Workflow.servedBy'@ replaces the whole served chain, spares
@@ -247,20 +242,17 @@ import Prelude
 --
 -- So the rubric text is @review-heavy@'s, unchanged and uncopied; only the
 -- parties are new. This resolves the design's first open question in the
--- affirmative: a re-pinning helper /is/ strictly better than four transcribed
+-- affirmative: a re-pinning helper /is/ strictly better than five transcribed
 -- lenses, because @servedBy@ drops the ladder for free.
 --
--- __Four seats and not @review-heavy@'s seven__, which is a decision and not an
--- oversight. A review that runs /inside/ a bounded loop is a different economic
--- object from @partner-reviewer@, which runs once beside it: seven seats would
--- put this row's ceiling at 53 and buy three more opinions on a round that is
--- about to be revised anyway. Four is the recommendation the price was pinned
--- at; seven is a decision the owner may take with @wf cost@ in hand, which is
--- what pricing is for.
+-- __All five of @review-heavy@'s passes__, the same roster value
+-- @review-heavy@ runs with no @agents@ named: the partner's review in the
+-- corpus is @heavy-review@, so the seats are its passes and not a selection
+-- from them.
 duetRoster :: Roster
 duetRoster =
   [ l {lensParty = onPartner (lensParty l)}
-    | l <- [alexeyLens, abstractionLens, validatedLens, ponytailLens]
+    | l <- heavyRoster
   ]
 
 -- ---------------------------------------------------------------------------
@@ -424,7 +416,7 @@ orNoTable t
 -- The functions
 -- ---------------------------------------------------------------------------
 
--- | The partner's round: four seats over what the work round produced, published
+-- | The partner's round: five seats over what the work round produced, published
 -- as observation files, and the listing handed back.
 --
 -- __This function is the whole reason the row exists.__ The old guide taught this
@@ -441,9 +433,8 @@ orNoTable t
 --
 -- __The contract is @partner-*@'s and is holed rather than restated__: the same
 -- publishing brief, the same observation-file contract, the same closing every
--- defect pass in the tree is given. @ideas=off@, because a work loop's review is
--- for defects — the ideation pass is @partner-collaborator@'s and is a different
--- economic object.
+-- defect pass in the tree is given. No ideation pass, because a work loop's
+-- review is for defects and an ideation pass is a different economic object.
 duetReviewFn :: Text -> Fn '[ 'CodeText] 'CodeText
 duetReviewFn dir =
   function
@@ -472,7 +463,7 @@ duetReviewFn dir =
       listing <- ask (mdFilesIn dir) [wf|{publishedBrief}|]
       answer listing
   where
-    contract = observationContract False
+    contract = observationContract
 
 -- | One round of work, in the worker's pane.
 --
@@ -537,7 +528,7 @@ duetRefusalTable = [SomeFn duetReportFn]
 -- ---------------------------------------------------------------------------
 
 -- | The duet: one free gate over two run facts, a probe, a baseline, two rounds
--- with a four-seat review between them, one currency step, one checkpoint, one
+-- with a five-seat review between them, one currency step, one checkpoint, one
 -- bounded verdict, seven endings.
 --
 -- Four inputs the operator gives, and four the runner gives (@run.backends@,
@@ -571,7 +562,7 @@ duetRefusalTable = [SomeFn duetReportFn]
 --
 -- __Where the price comes from, top to bottom.__ One probe and one baseline flag;
 -- then one or two rounds, each an act, a called commit discipline, a receipt and
--- an account; the four-seat review, its publish act and its listing, on the
+-- an account; the five-seat review, its publish act and its listing, on the
 -- two-round arm only; then a currency act, a called resolution doctrine and a
 -- free exit code; then the checkpoint's drain, commit, gate, three receipts,
 -- eleven stances and report; then a bounded three-way verdict over the handoff;
@@ -760,7 +751,7 @@ duetProgram =
 -- | The one line @wf list@ prints beside this row.
 duetDoc :: Text
 duetDoc =
-  "wiggum's loop across two panes: the work in one, a four-seat review and the done-criteria judge in the other"
+  "wiggum's loop across two panes: the work in one, a five-seat review and the done-criteria judge in the other"
 
 -- | The page @wf help wiggum-duet@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -787,7 +778,7 @@ duetHelp :: Text
 duetHelp =
   [wft|
   `wiggum`'s loop across two panes: the work in one, and in the other a
-  four-seat review and the judge that holds the run to its frozen done-criteria.
+  five-seat review and the judge that holds the run to its frozen done-criteria.
   The one-round arm prices exactly as `wiggum`'s does — a review whose findings
   nothing could consume is spend with no consumer — so what the duet buys shows
   up only on the arm that has a second round to spend it on.

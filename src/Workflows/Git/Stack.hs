@@ -2,8 +2,8 @@
 -- Module      : Workflows.Git.Stack
 -- Description : Flagship 5 — restack, rebase, and the rest of the git family.
 --
--- __What this replaces.__ Five Markdown files that are one shape and one shared
--- step, plus the three-way prose reference that ties them together:
+-- __What this replaces.__ Two Markdown files that are one shape and one shared
+-- step, plus the prose reference that ties them together:
 --
 -- +---------------------------------------+-----------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@               | here                                          |
@@ -15,26 +15,18 @@
 -- | @commands\/rebase.md@                  | rung 'Rebase' — the same shape with @git@     |
 -- |                                       | deciding instead of @gt@                      |
 -- +---------------------------------------+-----------------------------------------------+
--- | @commands\/rebase-and-fix.md@          | rung 'RebaseFix' — 'Rebase' plus the CI gate  |
--- |                                       | and @'Workflows.Fix.Green.botSweepFn'@        |
--- +---------------------------------------+-----------------------------------------------+
--- | @commands\/cleanup.md@                 | rung 'Cleanup' — its four obligations behind  |
--- |                                       | one real hook gate, and its @nix develop@     |
--- |                                       | hedge as part of the argv                     |
--- +---------------------------------------+-----------------------------------------------+
 -- | @commands\/resolve.md@                 | 'resolveFn' — the one body every rung calls   |
--- |                                       | and three other files reference by prose      |
+-- |                                       | and other files reference by prose            |
 -- +---------------------------------------+-----------------------------------------------+
 --
 -- == The leveling-up, item by item
 --
 --   1. __\"See also: the resolve workflow is the canonical conflict-resolution
---      step\" becomes a call.__ That sentence is in @restack.md@,
---      @rebase.md@ /and/ @rebase-and-fix.md@, and each of the three then
---      paraphrases the step it just pointed at — so the canonical step exists in
---      four places and has already drifted (@rebase.md@ routes to @haskell-pro@,
---      @rebase-and-fix.md@ to @haskell-pro@ /and/ @cpp-pro@, @restack.md@ adds
---      the orthogonal-combination rule that neither of the others carries).
+--      step\" becomes a call.__ That sentence is in @restack.md@ /and/
+--      @rebase.md@, and each then paraphrases the step it just pointed at — so
+--      the canonical step exists in three places and has already drifted
+--      (@rebase.md@ routes to @haskell-pro@, @restack.md@ adds @cpp-pro@ and
+--      the orthogonal-combination rule the other does not carry).
 --      'resolveFn' is one body every rung calls; the routing table is its
 --      __argument__, so a rung that wants a different specialist says so at the
 --      call site and cannot restate the doctrine.
@@ -66,10 +58,7 @@
 --      so nothing blocks waiting on an editor\". "Agentic.Shell" runs an argv
 --      with @proc@ and never @sh -c@, so there is no shell to set a variable in
 --      — and the fix is better than the wish: every @gt@ party below is
---      @env GIT_EDITOR=true gt …@, one argument list, printed in the plan. The
---      same move retires @cleanup.md@'s \"you may have to use
---      @nix develop --command $COMMAND@\": see 'lefthookPreCommit', where the
---      hedge is the first three arguments.
+--      @env GIT_EDITOR=true gt …@, one argument list, printed in the plan.
 --
 --   5. __The proof of no loss is a decider, not a reading.__ @restack.md@ step 9
 --      asks for @git range-diff@ between each branch's recorded pre-restack tip
@@ -92,26 +81,25 @@
 --      question three, with nothing rewritten, rather than at the proof, with
 --      everything rewritten and no way to check it.
 --
---   7. __Four commands, four prices.__ @restack@, @rebase@, @rebase-and-fix@ and
---      @cleanup@ differ in which command decides, how many trips the fixpoint
---      gets, who resolves, and what the run publishes — all of it ordinary
---      Haskell over the rung. @wf cost stack-rebase@ and
---      @wf cost stack-rebase-fix@ are two numbers side by side, where the
---      Markdown offers two files whose diff is one paragraph.
+--   7. __Two commands, two prices.__ @restack@ and @rebase@ differ in which
+--      command decides, who resolves, and what the run publishes — all of it
+--      ordinary Haskell over the rung. @wf cost stack@ and
+--      @wf cost stack-rebase@ are two numbers side by side, and that they are
+--      the same number is the evidence that the two are one procedure.
 --
 -- == What this module needed and could not have
 --
 -- __The @gt@ argv belongs in "Workflows.Evidence"__, whose own header states the
 -- rule this module is a visible exception to: /every argv in the tree is in that
 -- one module, and it is reviewable as a unit/. The builder of this flagship was
--- given a write set that excluded the foundation, so the ten parties under
+-- given a write set that excluded the foundation, so the eight parties under
 -- \"The argv\" below are defined here instead. They should be moved, unchanged,
 -- into "Workflows.Evidence" — and until they are, the sentence in that module's
 -- header is not true of this tree.
 --
 -- __Likewise the prose.__ The house convention is that a rubric lives in
 -- @Workflows.Rubrics.*@ named after its Markdown source. The text transplanted
--- below is @commands\/{restack,rebase,rebase-and-fix,cleanup,resolve}.md@ and
+-- below is @commands\/{restack,rebase,resolve}.md@ and
 -- wants to be @Workflows.Rubrics.Stack@; it is here for the same reason, and
 -- @'Workflows.Git.Commit.commitProgram'@ carries @commit.md@ inline for the
 -- same one.
@@ -121,8 +109,6 @@
 -- module writes to it, and no party in it points at it.
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
-{-# LANGUAGE FlexibleContexts #-}
-{-# LANGUAGE MonoLocalBinds #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QualifiedDo #-}
 {-# LANGUAGE QuasiQuotes #-}
@@ -135,10 +121,8 @@ module Workflows.Git.Stack
     stackRungName,
     rungTrips,
     rungSpecialists,
-    rungFixer,
-    rungStack,
 
-    -- * The step every rung calls and three other files point at
+    -- * The step every rung calls and other files point at
     resolveFn,
     stackReportFn,
     stackTable,
@@ -159,7 +143,6 @@ import qualified Agentic.Workflow.Do as W
 import Data.String (fromString)
 import Data.Text (Text)
 import qualified Data.Text as T
-import Workflows.Fix.Green (botSweepFn)
 import Workflows.Prelude
 import Prelude
 
@@ -184,12 +167,6 @@ import Prelude
 -- /Source:/ @commands\/restack.md@ step 1 and step 7.
 gtLs :: Party 'IsTool
 gtLs = tool "gt-ls" `running` ("env", ["GIT_EDITOR=true", "gt", "ls"])
-
--- | @gt ls -s@ — the same, in the short form @cleanup.md@ names.
---
--- /Source:/ @commands\/cleanup.md@, first clause.
-gtLsShort :: Party 'IsTool
-gtLsShort = tool "gt-ls-short" `running` ("env", ["GIT_EDITOR=true", "gt", "ls", "-s"])
 
 -- | @gt get@ — sync trunk and the stack from the remote.
 --
@@ -257,21 +234,6 @@ gitIsAncestor trunk =
 gitCherry :: Text -> Party 'IsTool
 gitCherry tip = tool "git-cherry" `running` ("git", ["cherry", "HEAD", tip])
 
--- | @nix develop --command lefthook run --all-files pre-commit@.
---
--- /Source:/ @commands\/cleanup.md@, whose two sentences are \"ensure that
--- @lefthook run --all-files pre-commit@ runs for each\" branch and \"you may
--- have to use @nix develop --command $COMMAND@ to run lefthook\". The hedge is
--- the first three arguments of the argv, so there is nothing left to may-have-to
--- about: this is the command, it is printed in the plan, and its exit code is
--- the gate.
-lefthookPreCommit :: Party 'IsTool
-lefthookPreCommit =
-  tool "lefthook"
-    `running` ( "nix",
-                ["develop", "--command", "lefthook", "run", "--all-files", "pre-commit"]
-              )
-
 -- ---------------------------------------------------------------------------
 -- The free proof
 -- ---------------------------------------------------------------------------
@@ -295,23 +257,17 @@ commitLost = (AnyLineStartsWith, ["+"])
 -- The rungs
 -- ---------------------------------------------------------------------------
 
--- | Four of the owner's commands over one shape.
+-- | Two of the owner's commands over one shape.
 data StackRung
   = -- | @commands\/restack.md@
     Restack
   | -- | @commands\/rebase.md@
     Rebase
-  | -- | @commands\/rebase-and-fix.md@
-    RebaseFix
-  | -- | @commands\/cleanup.md@
-    Cleanup
 
 -- | The name the operator types, and the name "Workflows.Registry" registers.
 stackRungName :: StackRung -> Text
 stackRungName Restack = "stack"
 stackRungName Rebase = "stack-rebase"
-stackRungName RebaseFix = "stack-rebase-fix"
-stackRungName Cleanup = "stack-cleanup"
 
 -- | How many trips the fixpoint is given.
 --
@@ -322,17 +278,14 @@ stackRungName Cleanup = "stack-cleanup"
 rungTrips :: StackRung -> Bound
 rungTrips Restack = atMost 3
 rungTrips Rebase = atMost 3
-rungTrips RebaseFix = atMost 3
-rungTrips Cleanup = atMost 2
 
 -- | Who resolves what, when the invocation did not say.
 --
 -- __House rule WR-1__: an input nobody gave is @\"\"@, and @\"\"@ means /the
 -- rung's own default/ and never /nobody/. The defaults are the corpus's, file by
 -- file, and they are the drift this function ends: @rebase.md@ names
--- @haskell-pro@ alone, @rebase-and-fix.md@ names @haskell-pro@ and @cpp-pro@,
--- and @restack.md@ names both plus the rule about trivial comment-only
--- conflicts.
+-- @haskell-pro@ alone, and @restack.md@ names @haskell-pro@ and @cpp-pro@ plus
+-- the rule about trivial comment-only conflicts.
 rungSpecialists :: StackRung -> Text -> Text
 rungSpecialists rung given
   | not (T.null (T.strip given)) = T.strip given
@@ -340,27 +293,18 @@ rungSpecialists rung given
   where
     defaultsFor Rebase =
       "Route Haskell conflicts to haskell-pro. Anything else, resolve directly."
-    defaultsFor Cleanup =
-      [wft|
-      This run resolves no conflicts of its own: it runs the repository's
-      pre-commit hooks over every branch in the stack and then restacks. It is
-      that closing restack that can conflict. Route Haskell conflicts to
-      haskell-pro and C++ conflicts to cpp-pro, and say so briefly rather than
-      at length -- there may be nothing to resolve at all.|]
-    defaultsFor _ =
+    defaultsFor Restack =
       [wft|
       Route Haskell conflicts to haskell-pro and C++ conflicts to cpp-pro.
       Trivial comment-only conflicts may be resolved directly, without routing.|]
 
 -- | Who repairs, when the advancing command objects.
 --
--- Every rung's fixer is on the reasoning rung of the fail-over ladder, and the
--- addressee's __name__ differs so that a trace says which job it was doing. That
--- is the whole of what @'Workflows.Parties.reasoning'@ costs to write here:
+-- Both rungs' fixer is on the reasoning rung of the fail-over ladder. That is
+-- the whole of what @'Workflows.Parties.reasoning'@ costs to write here:
 -- nothing, because an alternate is not part of the question.
-rungFixer :: StackRung -> Party 'IsModel
-rungFixer Cleanup = reasoning (model "cleanup")
-rungFixer _ = reasoning (model "restack")
+stackFixer :: Party 'IsModel
+stackFixer = reasoning (model "restack")
 
 -- | The command whose exit code is the fixpoint's review.
 --
@@ -368,30 +312,16 @@ rungFixer _ = reasoning (model "restack")
 rungAdvance :: StackRung -> Text -> Party 'IsTool
 rungAdvance Restack _ = gtRestack
 rungAdvance Rebase trunk = gitIsAncestor trunk
-rungAdvance RebaseFix trunk = gitIsAncestor trunk
-rungAdvance Cleanup _ = lefthookPreCommit
-
--- | Which spelling of the stack listing the rung's baseline records.
---
--- @cleanup.md@ names @gt ls -s@ and the other three name @gt ls@. One receipt,
--- two argv, and the difference is the one the owner already wrote down.
-rungStack :: StackRung -> Party 'IsTool
-rungStack Cleanup = gtLsShort
-rungStack _ = gtLs
 
 -- | The command that syncs before anything is rewritten.
 rungSync :: StackRung -> Party 'IsTool
 rungSync Restack = gtGet
-rungSync Cleanup = gtGet
 rungSync Rebase = gitFetchAll
-rungSync RebaseFix = gitFetchAll
 
 -- | The command the run ends by publishing through.
 rungPublish :: StackRung -> Party 'IsTool
 rungPublish Restack = gtSubmitStack
 rungPublish Rebase = gitPushLease
-rungPublish RebaseFix = gitPushLease
-rungPublish Cleanup = gtRestack
 
 -- ---------------------------------------------------------------------------
 -- The prose, transplanted
@@ -447,19 +377,6 @@ stagingRule =
 -- about /this trip/. 'Workflows.Gates.gate' splices the check's own objection
 -- and the candidate below it.
 rungRepair :: StackRung -> Text
-rungRepair Cleanup =
-  [wft|
-  The repository's pre-commit hook suite was run over every file and objected.
-  Its own first failing line is below.
-
-  Fix the cause it names, for every branch in the stack. Where the fix is a
-  formatting run, amend the result into that branch's own commit rather than
-  adding a commit on top -- a stack whose formatting lives in a follow-up
-  commit is a stack whose every commit fails the hook on its own. Remove any
-  empty commit you find while you are there.
-
-  Do not disable a hook, do not add a file to an ignore list, and do not pass
-  a skip flag. Answer with the corrected state of the stack and nothing else.|]
 rungRepair Restack =
   [wft|
   {advancing}
@@ -468,7 +385,7 @@ rungRepair Restack =
   where
     advancing = advancingObjected
     rerere = rerereNote
-rungRepair _ =
+rungRepair Rebase =
   [wft|
   {advancing}
 
@@ -480,7 +397,7 @@ rungRepair _ =
     descendants = descendantRule
     rerere = rerereNote
 
--- | The part of a repair brief every non-'Cleanup' rung shares.
+-- | The part of a repair brief both rungs share.
 --
 -- /Source:/ @commands\/restack.md@ steps 4-6 and @commands\/rebase.md@'s
 -- \"continue until the branch is fully rebased\", reduced to what is about
@@ -510,8 +427,8 @@ rerereNote =
   automatically the next time the same conflict appears. Resolve it right the
   first time; you are not going to be asked again.|]
 
--- | /Source:/ @commands\/rebase.md@ and @commands\/rebase-and-fix.md@, their
--- three shared bullets.
+-- | /Source:/ @commands\/rebase.md@'s three bullets about descendant
+-- branches.
 descendantRule :: Text
 descendantRule =
   [wft|
@@ -584,51 +501,11 @@ publishBrief Restack =
   [wft|
   The stack is restacked, green, and proved intact. Submit the whole stack, then
   reply DONE. The proof:|]
-publishBrief Cleanup =
-  [wft|
-  Every branch's hooks pass and nothing was lost. Restack the whole stack so the
-  amended commits are the ones the pull requests describe, then reply DONE. The
-  proof:|]
-publishBrief _ =
+publishBrief Rebase =
   [wft|
   The branch is rebased, green, and proved intact. Push it and every descendant
   that was rewritten, with a lease so a push cannot overwrite somebody else's
   work on the ref, then reply DONE. The proof:|]
-
--- | What the bot inventory question asks for.
---
--- /Source:/ @commands\/rebase-and-fix.md@'s closing paragraph, which is
--- @commands\/bugbot.md@'s protocol referenced in one sentence.
--- @'Workflows.Fix.Green.botSweepFn'@ is the protocol; this is only the ledger it
--- is handed, bound __once__, after the push, so a comment arriving during the
--- sweep has no way in.
-inventoryBrief :: Text
-inventoryBrief =
-  [wft|
-  This is the pull request's own record, as JSON, straight from the GitHub API,
-  read after the rewritten branch was pushed. Build the complete inventory of
-  unresolved automated-review items in it, as a numbered checklist: number,
-  author, category, file and line where applicable, and a one-line summary.
-
-  If there are zero such items, reply with exactly
-
-    No unresolved bot comments found
-
-  and nothing else.|]
-
--- | The exclusion policy, as an argument rather than a quoted paragraph.
---
--- /Source:/ @commands\/rebase-and-fix.md@ (\"BugBot, Cursor or Devin comments\")
--- and @commands\/bugbot.md@'s bold line. It is an argument so that this caller
--- and @green-ci@'s cannot disagree about it without the difference being visible
--- at two call sites.
-botExclusions :: Text
-botExclusions =
-  [wft|
-  Exclude every human author, without exception. This sweep exists because a
-  rewrite invalidated what the bots had said; a colleague's review comment is
-  not this run's business, and replying to one on a bot's behalf is how an
-  automated sweep starts answering a person.|]
 
 -- | The report's own shape.
 --
@@ -709,19 +586,6 @@ stillRedNote rung =
        The rewrite is real and is in the tree; report it as unfinished, and name
        the check that is red and the line it failed on.|]
 
--- | The CI gate after the push ran out.
---
--- /Source:/ @commands\/rebase-and-fix.md@'s \"monitor until everything passes\",
--- which is a loop with no end. This is the end.
-ciStillRedNote :: Text
-ciStillRedNote =
-  [wft|
-  Outcome: PUSHED, CI STILL RED. The rewritten branch was pushed and proved
-  intact, and the pull request's checks still fail after every repair trip this
-  run was given. The bot sweep was not run: a sweep that replies to review
-  comments on a red branch is answering questions the next push will change.
-  Name the failing check and the line it failed on.|]
-
 -- ---------------------------------------------------------------------------
 -- The step every rung calls, and the report every arm calls
 -- ---------------------------------------------------------------------------
@@ -729,13 +593,8 @@ ciStillRedNote =
 -- | @commands\/resolve.md@, as the one thing every rung calls.
 --
 -- One parameter, and it is the routing table: which specialist takes which
--- conflict. That is the only thing the three files referencing this step in
--- prose actually differ about, so it is the only thing a caller gets to say.
---
--- __Four callers, where the design predicted three.__ @cleanup.md@ was expected
--- not to need it, and it does: its closing @gt restack@ is exactly where a
--- cleanup conflicts, and 'rungSpecialists' says so at that call site rather than
--- leaving the fourth rung with no doctrine at the one moment it needs one.
+-- conflict. That is the only thing the files referencing this step in prose
+-- actually differ about, so it is the only thing a caller gets to say.
 --
 -- __The result kind is the postcondition.__ @'Agentic.Raw.CodeText'@, so the
 -- resolver reads and judges and cannot write; @resolve.md@'s \"do not commit\"
@@ -743,7 +602,7 @@ ciStillRedNote =
 --
 -- __What registering it costs:__ nothing. @rhsAsks@ prices a call at the
 -- callee's own @bodyAsks@ and @graft@ splices the callee's node rather than
--- adding one, so all four rungs share this body at no charge.
+-- adding one, so both rungs, and @wiggum@, share this body at no charge.
 resolveFn :: Fn '[ 'CodeText] 'CodeText
 resolveFn =
   function
@@ -822,13 +681,10 @@ noProof =
 
 -- | The table 'stackProgram' hands @'Agentic.Workflow.defining'@.
 --
--- Three entries. Every rung calls 'resolveFn' and 'stackReportFn'; only
--- 'RebaseFix' calls @'Workflows.Fix.Green.botSweepFn'@, and a declared callee a
--- given rung does not reach costs nothing — which is what
--- @'Workflows.Fix.Green.greenProgram'@ does with the report pair. One table for
--- the family, so a callee cannot be half-registered.
+-- Two entries, and every rung calls both. One table for the family, so a callee
+-- cannot be half-registered.
 stackTable :: [SomeFn]
-stackTable = [SomeFn resolveFn, SomeFn stackReportFn, SomeFn botSweepFn]
+stackTable = [SomeFn resolveFn, SomeFn stackReportFn]
 
 -- ---------------------------------------------------------------------------
 -- The program
@@ -874,19 +730,17 @@ buildTrips = atMost 2
 
 -- | The whole family: baseline, sync, doctrine, fixpoint, build, proof, publish.
 --
--- Four inputs. @trunk@ is what the rewrite is brought up to date with (@main@
+-- Three inputs. @trunk@ is what the rewrite is brought up to date with (@main@
 -- when absent); @tip@ is this branch's tip __before__ the run — see 'tipRef';
 -- @agents@ is the routing table 'resolveFn' is called with — see
--- 'rungSpecialists'; @pr@ is the pull request the @stack-rebase-fix@ rung
--- watches afterwards, and is ignored by the other three.
+-- 'rungSpecialists'.
 --
--- __One body, four rungs.__ Everything that separates @restack@, @rebase@,
--- @rebase-and-fix@ and @cleanup@ is a tier-1 Haskell function of the rung —
--- 'rungSync', 'rungSpecialists', 'rungAdvance', 'rungRepair', 'rungFixer',
--- 'rungTrips', 'rungPublish' — and the /only/ structural difference in the tree
--- is @stack-rebase-fix@'s tail, which is the last @case@ below. That is the
--- claim these four Markdown files make about themselves and cannot check: they
--- are one procedure with four settings.
+-- __One body, two rungs.__ Everything that separates @restack@ and @rebase@ is
+-- a tier-1 Haskell function of the rung — 'rungSync', 'rungSpecialists',
+-- 'rungAdvance', 'rungRepair', 'rungTrips', 'rungPublish' — and there is no
+-- structural difference in the tree at all. That is the claim the two Markdown
+-- files make about themselves and cannot check: they are one procedure with two
+-- settings.
 --
 -- __Why the shared tail is inline and not a Haskell helper.__ It was written as
 -- one first, and it does not typecheck: @'Agentic.Builder.KnownIx' h s@ is
@@ -895,7 +749,7 @@ buildTrips = atMost 2
 -- before reading it cannot state its own constraint without spelling the exact
 -- shape of the scope at every use — a signature that changes whenever a
 -- statement is added. Inlining is what the language asks for here, and one body
--- for four rungs is what keeps it from being duplication.
+-- for both rungs is what keeps it from being duplication.
 --
 -- __Where the price comes from.__ Three baseline receipts, one sync act, one
 -- call, a bounded fixpoint, a bounded build gate, two proof receipts, a publish
@@ -903,8 +757,8 @@ buildTrips = atMost 2
 -- because @'Agentic.Workflow.decide'@ asks nobody.
 stackProgram :: StackRung -> Parameterized
 stackProgram rung =
-  taking (input "trunk" :> input "tip" :> input "agents" :> input "pr" :> noInputs)
-    \trunk tip agents pr ->
+  taking (input "trunk" :> input "tip" :> input "agents" :> noInputs)
+    \trunk tip agents ->
       let trunkV = trunkRef trunk
           tipV = tipRef tip
        in defining stackTable W.do
@@ -912,7 +766,7 @@ stackProgram rung =
             -- run: every ending below reads this handle, which is what
             -- `restack.md` step 1 asks for and what a page of Markdown steps can
             -- only request be remembered.
-            baseline <- stackBaseline rung tipV
+            baseline <- stackBaseline tipV
 
             -- STEP 2. Sync — and only now is anything allowed to move. The
             -- baseline above is what makes that ordering worth stating: the
@@ -921,7 +775,7 @@ stackProgram rung =
             act (rungSync rung) [wf|{syncBrief}|]
 
             -- STEP 4, called and not copied. `resolve.md` is the canonical
-            -- conflict-resolution step that three other files point at in prose;
+            -- conflict-resolution step that other files point at in prose;
             -- here it is one body, and the routing table is its argument.
             doctrine <- call resolveFn (arg (rungSpecialists rung agents) :> noArgs)
 
@@ -934,7 +788,7 @@ stackProgram rung =
               gate
                 (rungAdvance rung trunkV)
                 (rungRepair rung)
-                (rungFixer rung)
+                stackFixer
                 doctrine
                 (rungTrips rung)
 
@@ -963,39 +817,13 @@ stackProgram rung =
                       then W.do
                         call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg (lossNote rung) :> noArgs)
                         stop
-                      else case rung of
-                        -- `rebase-and-fix.md`'s second half, which is the entire
-                        -- difference between it and `rebase.md`: push, watch the
-                        -- checks, then sweep the bots whose comments the rewrite
-                        -- invalidated.
-                        RebaseFix -> W.do
-                          act (rungPublish rung) [wf|
-                              {publishFix}
+                      else W.do
+                        act (rungPublish rung) [wf|
+                            {publishPlain}
 
-                              {proof}|]
-
-                          ci <- gate (ghPrChecks pr) repairBrief (reasoning (model "repair")) proof buildTrips
-
-                          case ci of
-                            Settled after -> W.do
-                              -- The ledger, bound once and after the push, so
-                              -- the sweep is scoped to what the rewrite
-                              -- invalidated and a comment arriving during it has
-                              -- no way in.
-                              inventory <- ask (ghPrView pr) [wf|{inventoryBrief}|]
-                              call_ botSweepFn (arg inventory :> arg botExclusions :> noArgs)
-                              call_ stackReportFn (arg baseline :> arg after :> arg proof :> arg (intactNote rung) :> noArgs)
-                              stop
-                            Unsettled after -> W.do
-                              call_ stackReportFn (arg baseline :> arg after :> arg proof :> arg ciStillRedNote :> noArgs)
-                              stop
-                        _ -> W.do
-                          act (rungPublish rung) [wf|
-                              {publishPlain}
-
-                              {proof}|]
-                          call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg (intactNote rung) :> noArgs)
-                          stop
+                            {proof}|]
+                        call_ stackReportFn (arg baseline :> arg tree :> arg proof :> arg (intactNote rung) :> noArgs)
+                        stop
                   Unsettled tree -> W.do
                     call_ stackReportFn (arg baseline :> arg tree :> arg noProof :> arg (stillRedNote rung) :> noArgs)
                     stop
@@ -1003,7 +831,6 @@ stackProgram rung =
                 call_ stackReportFn (arg baseline :> arg state :> arg noProof :> arg (fixpointNote rung) :> noArgs)
                 stop
   where
-    publishFix = publishBrief RebaseFix
     publishPlain = publishBrief rung
 
 -- | STEP 1, as one handle folding the three receipts it takes.
@@ -1015,10 +842,10 @@ stackProgram rung =
 -- One handle and three questions, because @restack.md@ step 1 asks for two
 -- things (\"capture @gt ls@ /and/ each stack branch's tip SHA\") and this
 -- program needs a third that the file never thought to want.
-stackBaseline :: StackRung -> Text -> Rhs s 'CodeText
-stackBaseline rung tip =
+stackBaseline :: Text -> Rhs s 'CodeText
+stackBaseline tip =
   panelText
-    [ ("stack", ask (rungStack rung) [wf|{stackBrief}|]),
+    [ ("stack", ask gtLs [wf|{stackBrief}|]),
       ("tips", ask gitBranchTips [wf|{tipsBrief}|]),
       ("tip", ask (gitRevParse tip) [wf|{tipBrief}|])
     ]
@@ -1033,21 +860,17 @@ stackDoc Restack =
   "restack.md: `gt restack` to a fixpoint, then prove no commit was lost, then submit"
 stackDoc Rebase =
   "rebase.md: rebase onto the trunk to a fixpoint, prove nothing was lost, push with a lease"
-stackDoc RebaseFix =
-  "rebase-and-fix.md: stack-rebase, then the PR's checks green, then the bot sweep"
-stackDoc Cleanup =
-  "cleanup.md: `lefthook run --all-files pre-commit` green on every branch, then `gt restack`"
 
 -- | The page @wf help \<rung\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
 --
--- One text at four settings, for 'stackProgram''s own reason: the four rungs
--- are one body and everything that separates them is a tier-1 function of the
--- rung. So the shared paragraphs — the four inputs, the transport, the proof,
--- the two loops — are written once, and the rung supplies its opening, its sync
--- command, whether @pr@ is read at all, and its own caveat.
+-- One text at two settings, for 'stackProgram''s own reason: the two rungs are
+-- one body and everything that separates them is a tier-1 function of the rung.
+-- So the shared paragraphs — the three inputs, the transport, the proof, the
+-- two loops — are written once, and the rung supplies its opening, its examples
+-- and its own caveat.
 --
--- __Two of the four inputs have a meaning an operator cannot guess.__ 'tipRef'
+-- __Two of the three inputs have a meaning an operator cannot guess.__ 'tipRef'
 -- turns an absent @tip@ into @\<no tip given\>@, which becomes the /argv/ of the
 -- @git rev-parse@ in step 1 and of the @git cherry@ that proves nothing was
 -- lost: so an empty one does not weaken the proof, it removes it, and it does so
@@ -1074,7 +897,6 @@ stackHelp r =
   * `agents` — the routing table the shared `resolve` step is called with: which
     specialist resolves what. Empty is not an empty table, it is this rung's own
     default doctrine, and `wf plan {row} --raw` prints it.
-  {prInput}
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own, and `--scratch "$PWD"`, because the sync and the publish are acts against
@@ -1086,16 +908,16 @@ stackHelp r =
   wf run {row} --engine acp --adapter claude --require-pinned \
      --scratch "$PWD" \
      --input-arg trunk={trunkEg} --input-arg tip="$(git rev-parse HEAD)" \
-     --input-arg agents={agentsEg} --input-arg pr={prEg}
+     --input-arg agents={agentsEg}
   ```
 
-  **Rehearsal.** All four inputs named empty; the canned table settles both
+  **Rehearsal.** All three inputs named empty; the canned table settles both
   loops on the first trip and reports no commit lost, so the run walks the
   publishing arm end to end:
 
   ```sh
   wf run {row} --scripted --input-arg trunk= --input-arg tip= \
-     --input-arg agents= --input-arg pr=
+     --input-arg agents=
   ```
 
   **Caveats.**
@@ -1108,7 +930,7 @@ stackHelp r =
   * There are two bounded loops, not one: the advancing command to a fixpoint,
     and then `nix flake check` over the settled result. Either can run out, and
     each has its own ending that keeps the work and says which one it was.
-  * Conflict resolution is one called function shared with three other files.
+  * Conflict resolution is one called function shared with the other rung.
     What `agents=` changes is the doctrine that function is called with — a
     define, decided before the program exists — and never the shape of the run.
   |]
@@ -1126,49 +948,16 @@ stackHelp r =
         `commands/rebase.md` as a program: the same shape with `git` deciding
         instead of `gt` — rebase onto the trunk to a fixpoint, prove nothing was
         lost, push with a lease.|]
-      RebaseFix ->
-        [wft|
-        `commands/rebase-and-fix.md` as a program: `stack-rebase`, and then that
-        file's second half — push, watch the pull request's checks to green,
-        and sweep the bot threads the rewrite invalidated.|]
-      Cleanup ->
-        [wft|
-        `commands/cleanup.md` as a program: `lefthook run --all-files
-        pre-commit` green on every branch in the stack, then the closing
-        `gt restack` — which is the step that can conflict here.|]
-
-    -- A whole bullet, because the honest sentence is opposite at the two
-    -- settings: 'RebaseFix' makes it the argv of two @gh@ commands, and the
-    -- other three never read it at all.
-    prInput = case r of
-      RebaseFix ->
-        [wft|
-        * `pr` — the pull request, and this is the one rung that reads it:
-          after the push it is the argv of `gh pr checks` and of the
-          `gh pr view` the bot sweep's inventory is built from, so it must be
-          the number. Empty leaves both commands without an operand.|]
-      _ ->
-        [wft|
-        * `pr` — declared, because the four rungs share one invocation, and
-          *ignored* by this rung: only `stack-rebase-fix` watches a pull
-          request afterwards. Name it empty and nothing is lost.|]
 
     trunkEg :: Text
     trunkEg = case r of
       Restack -> "main"
-      Cleanup -> "main"
-      _ -> "origin/main"
+      Rebase -> "origin/main"
 
     agentsEg :: Text
     agentsEg = case r of
       Rebase -> "'haskell-pro for .hs, nix-pro for .nix'"
-      RebaseFix -> "'haskell-pro for .hs'"
-      _ -> ""
-
-    prEg :: Text
-    prEg = case r of
-      RebaseFix -> "1487"
-      _ -> ""
+      Restack -> ""
 
     rungCaveat = case r of
       Restack ->
@@ -1181,20 +970,6 @@ stackHelp r =
         * It is the same program as `stack`, at a different advancing command,
           and the header's numbers say so. The publish is a lease push, which
           is an act against a remote branch somebody else may have moved.|]
-      RebaseFix ->
-        [wft|
-        * The most expensive rung in the family, and the difference is exactly
-          `rebase-and-fix.md`'s second half: a second gate over the pull
-          request's checks and a bot sweep after it. The sweep's inventory is
-          bound once and after the push, so a comment arriving during it has no
-          way in.|]
-      Cleanup ->
-        [wft|
-        * This rung resolves no conflicts of its own — it runs the hooks over
-          every branch and then restacks — so its default doctrine says in as
-          many words that there may be nothing to resolve at all. Its fixer is
-          addressed by a different name, which is what makes a trace say which
-          job it was doing.|]
 
 -- | The canned replies a @--scripted@ run answers from, keyed by prefix.
 --
@@ -1222,8 +997,7 @@ stackScript rung =
     (rungRepair rung, scriptedRepair),
     (repairBrief, scriptedRepair),
     (proofBrief, scriptedProof),
-    (cherryBrief, scriptedCherry),
-    (inventoryBrief, scriptedInventory)
+    (cherryBrief, scriptedCherry)
   ]
   where
     -- fixture bytes, not prose: fake `gt log short` stdout. The fence carries
@@ -1267,9 +1041,3 @@ stackScript rung =
       [wft|
       - a1b2c3d4e5f60718293a4b5c6d7e8f9012345678
       - b2c3d4e5f60718293a4b5c6d7e8f90123456789a|]
-    scriptedInventory =
-      [wft|
-      1. cursor[bot] — review thread — src/token.rs:44 — the rotation call
-         ignores the validator's error.
-      2. graphite-app[bot] — top-level comment — the stack was rewritten;
-         re-request review.|]

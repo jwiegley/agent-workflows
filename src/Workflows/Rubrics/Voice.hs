@@ -1,7 +1,7 @@
 -- |
 -- Module      : Workflows.Rubrics.Voice
--- Description : The register a document is written in — named once, where three
---               commands write in it and none of them says so.
+-- Description : The register a document is written in — named once, where the
+--               commands that write in it never say so.
 --
 -- __Provenance.__ @~\/src\/nix\/config\/ai\/skills\/it-voice\/SKILL.md@ (the
 -- whole file, compressed); @commands\/narrative.md@'s @Style standard:@ block,
@@ -12,7 +12,7 @@
 --
 -- @doc\/design.md@ §7.4 row 15 states the fold: @narrative@, @smooth@ and
 -- @proofread@ \"all write in this register and none names it\". Here it is one
--- binding, and the three programs that want it splice it.
+-- binding, and the program that wants it — @prose-smooth@ — splices it.
 --
 -- == What the compression dropped, and why
 --
@@ -26,12 +26,10 @@
 --   * the @## Examples in register@ block (five flat\/in-register pairs) — it is
 --     an illustration of the rules above it and costs a third of the prompt to
 --     repeat;
---   * @## Grounding and citation@ — it is about /sourcing/, which
---     'Workflows.Account.sourcingBrief' asks a different party about, over the
---     receipts; a register rubric that also adjudicated evidence would be two
---     rules in one define;
+--   * @## Grounding and citation@ — it is about /sourcing/, and a register
+--     rubric that also adjudicated evidence would be two rules in one define;
 --   * @## Structural conventions@ — it is about a /manual's/ chapter shape, and
---     none of the three callers is writing a manual.
+--     no caller is writing a manual.
 --
 -- == The @johnw@ split is decided and deliberately not written here
 --
@@ -43,13 +41,11 @@
 -- with a forbidden opening.
 --
 -- That decision stands and is not re-argued. What is not written is the code,
--- for the reason "Workflows.Parties" gives about @rocq-pro@ — \"it stays a name
--- until something calls it\". No row in waves 1–5 writes in the owner's personal
--- voice: the three callers of this module write a sitrep, a narrative and a
--- proofread, and all three are the /institutional/ register. The 487 lines and
--- two references are program inputs when a caller arrives (§7.4 row 16's own
--- ruling), and a 487-line define with no call site would be the largest unpaid
--- prompt in the tree.
+-- because nothing calls it: no row writes in the owner's personal voice, and
+-- the caller of this module writes in the /institutional/ register. The 487
+-- lines and two references are program inputs when a caller arrives (§7.4 row
+-- 16's own ruling), and a 487-line define with no call site would be the
+-- largest unpaid prompt in the tree.
 --
 -- Nothing in @~\/src\/nix\/config\/ai@ is modified by this module.
 {-# LANGUAGE OverloadedStrings #-}
@@ -58,9 +54,6 @@
 module Workflows.Rubrics.Voice
   ( -- * The register
     itVoice,
-
-    -- * The gate over a draft written in it
-    itVoiceSelfCheck,
   )
 where
 
@@ -133,40 +126,3 @@ itVoice =
   antithesis "not just X, it is Y"; anonymous authority such as "studies show"
   or "experts agree"; an exclamation point; a figurative flourish the argument
   has not earned; or condescension of any kind.|]
-
--- | @it-voice@'s own closing checklist, as the brief of a question put to
--- somebody else.
---
--- /Source:/ @skills\/it-voice\/SKILL.md@ @## Self-check before finishing@, whose
--- ten items are carried as the six that are about the register (the four about
--- grounding and structure belong to the sections this module does not carry —
--- see the header).
---
--- __Why it is a separate binding.__ §7.4 row 15 reads \"its
--- self-check-before-finishing is a @'Agentic.Workflow.confirm'@ gate over the
--- draft\", and a gate is a question put to a party. In the corpus the checklist
--- is ticked by whoever wrote the draft, which is the same defect
--- @commands\/meeting-notes.md@ has and "Workflows.MeetingNotes" names: a discipline
--- audited by its own author is not audited. So this text is written to be read
--- by a /second/ party, and every caller in this tree puts it to one whose
--- primary is not the writer's.
-itVoiceSelfCheck :: Text
-itVoiceSelfCheck =
-  [wft|
-  Check the draft below against the register it was written in. You did not
-  write it, and that is why you are being asked.
-
-  - No contraction remains anywhere, including inside instructions.
-  - No marketing verb, superlative, exclamation point or anonymous authority
-    appears.
-  - Sentence length visibly varies: there is no run of same-length sentences,
-    and the enumerations are not all triads.
-  - Em dashes do only appositive, illustrative or qualifying-turn work.
-  - Standing norms and system behaviour read as present-indicative fact;
-    procedures read as bare imperatives; heavier modal force is reserved for
-    firm obligations.
-  - Instruction stays impersonal, and direct address appears only where the
-    reader must exercise personal judgment.
-
-  Quote the offending sentence in every objection. A verdict without a
-  quotation is not checkable by the person who has to act on it.|]

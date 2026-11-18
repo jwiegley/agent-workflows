@@ -12,16 +12,9 @@
 -- |                                     | confirmation-test promotion, @call_ commitFn@, the push,   |
 -- |                                     | the pull request, and @call_ botSweepFn@ over it           |
 -- +-------------------------------------+-----------------------------------------------------------+
--- | @commands\/fix-github-issue.md@     | @issue-worktree@ — the same work in a worktree whose name  |
--- |                                     | is computed in Haskell, ending uncommitted /on purpose/,   |
--- |                                     | which a receipt now checks                                 |
--- +-------------------------------------+-----------------------------------------------------------+
 -- | @commands\/commit.md@               | @'Workflows.Git.Commit.commitFn'@, called                   |
 -- +-------------------------------------+-----------------------------------------------------------+
 -- | @commands\/bugbot.md@               | @'Workflows.Fix.Green.botSweepFn'@, called                  |
--- +-------------------------------------+-----------------------------------------------------------+
--- | @prompts\/emacs.md@                 | 'Workflows.Rubrics.Personas.emacsPersona', spliced when    |
--- |                                     | the file list touches @.el@ — tier 1, zero questions       |
 -- +-------------------------------------+-----------------------------------------------------------+
 -- | @skills\/fix-all\/SKILL.md@         | "Workflows.Rubrics.Discipline", spliced into the work      |
 -- +-------------------------------------+-----------------------------------------------------------+
@@ -56,27 +49,6 @@
 --      cannot drift apart, and the promotion cannot happen for an issue whose
 --      test is not there.
 --
---   4. __The naming scheme is computed, not described.__ @fix-github-issue.md@
---      step 1 is \"if the issue number is 1024, then create a branch named
---      @fix-1024@ and a working tree in @work\/fix-1024@\", which is a
---      substitution it asks a model to perform. 'worktreePath' and
---      'worktreeBranch' perform it, in ordinary Haskell, and the same two
---      strings become the argv of @git worktree add@ /and/ of the
---      @git -C … status@ that checks the result.
---
---   5. __\"Leave your work uncommitted\" becomes a receipt read by a decider.__
---      §7.2 row 17's own words. Step 8 of that file is a postcondition, and a
---      postcondition addressed to the agent that just did the work is a hope:
---      here it is @git -C work\/fix-\<n\> status --porcelain@ and
---      'Workflows.Deciders.treeDirty', for zero questions, and the arm where the
---      tree came back clean reports that nothing was left to review rather than
---      claiming a review-ready worktree.
---
---   6. __The persona costs nothing.__ @prompts\/emacs.md@ is 169 lines that the
---      corpus stacks in front of a question by hand. Here it is selected by the
---      @paths@ input in ordinary Haskell — tier 1, zero questions, zero paths —
---      and a run whose diff touches no Elisp never carries it.
---
 -- == Two honest limits, named rather than papered over
 --
 -- __The CI-monitoring half of @fix.md@ is a second run, and it has to be.__ That
@@ -102,9 +74,8 @@
 {-# LANGUAGE TypeApplications #-}
 
 module Workflows.Issue
-  ( -- * The rungs
-    IssueRung (..),
-    issueRungName,
+  ( -- * The row
+    issueName,
     issueDoc,
     issueHelp,
 
@@ -114,8 +85,6 @@ module Workflows.Issue
 
     -- * The naming scheme, computed
     issueNumber,
-    worktreePath,
-    worktreeBranch,
     todoTestPath,
 
     -- * The functions
@@ -136,64 +105,41 @@ import Workflows.Prelude
 import Prelude
 
 -- ---------------------------------------------------------------------------
--- The rungs
+-- The row
 -- ---------------------------------------------------------------------------
 
--- | The two things the owner means by \"fix this issue\".
---
--- They differ in where the work happens and in how it ends: on the branch the
--- run is on, committed and published; or in a worktree of its own, left
--- deliberately uncommitted for a human to read.
-data IssueRung
-  = -- | @commands\/fix.md@
-    Fix
-  | -- | @commands\/fix-github-issue.md@
-    Worktree
-  deriving (Eq, Show)
-
 -- | The name the operator types.
-issueRungName :: IssueRung -> Text
-issueRungName Fix = "issue"
-issueRungName Worktree = "issue-worktree"
+issueName :: Text
+issueName = "issue"
 
--- | The one line @wf list@ prints beside a rung.
-issueDoc :: IssueRung -> Text
-issueDoc Fix =
+-- | The one line @wf list@ prints beside the row.
+issueDoc :: Text
+issueDoc =
   "fix.md: three cheap gates, the fix, `commitFn`, a pull request, and the bot sweep over it"
-issueDoc Worktree =
-  "fix-github-issue.md: the fix in its own worktree, left uncommitted, and a receipt that says so"
 
--- | The page @wf help \<rung\>@ prints under the computed header
+-- | The page @wf help issue@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
---
--- One text at two settings. Both rungs take the same two inputs and read
--- @issue@ the same way — as the argv of four different commands — so the inputs
--- paragraph is written once; what differs is the opening, the ending each rung
--- is /for/, and the one caveat that decides which of the two an operator wants.
 --
 -- __It states no price.__ The header above it carries the numbers off the same
 -- 'Agentic.Plan.Facts' @wf list@ publishes.
-issueHelp :: IssueRung -> Text
-issueHelp r =
+issueHelp :: Text
+issueHelp =
   [wft|
-  {opening}
+  `commands/fix.md` as a program: three cheap gates, the fix under the fix-all
+  discipline, the confirmation-test promotion, the commit discipline called as a
+  function, the push, the pull request, and the bot sweep over it. Three of its
+  callees belong to other rows, so what it costs is largely what the toolbox
+  under it costs.
 
   **Inputs.**
 
   * `issue` — the issue number, and it is the *argv* of `gh issue view`, the
-    `--search` term the open-pull-request gate uses, the worktree's computed
-    name and the path of the confirmation test. One flag names all four, which
-    is what makes the naming scheme checkable instead of described. An empty one
-    becomes a name nothing answers to: `wf plan {row} --raw` prints
-    `gh issue view <no issue given>` and an operator who forgot the flag learns
-    it from the plan rather than from a run that fixed something else.
-  * `paths` — the changed-file list, one path per line, and
-    `git diff --name-only > changed.txt` is the usual way to make one. It
-    selects the persona spliced into the work — the Emacs persona when the list
-    touches `.el`, for instance — in ordinary Haskell before the program exists,
-    so `plan` must be given the same `paths=` the run will use or it prices a
-    different program. An empty list is the general shape and never an empty
-    roster.
+    `--search` term the open-pull-request gate uses and the path of the
+    confirmation test. One flag names all three, which is what makes the naming
+    scheme checkable instead of described. An empty one becomes a name nothing
+    answers to: `wf plan issue --raw` prints `gh issue view <no issue given>`
+    and an operator who forgot the flag learns it from the plan rather than
+    from a run that fixed something else.
 
   **Transport.** Unattended, with somewhere to write: an adapter of the run's
   own and `--scratch "$PWD"`, because this row edits your tree and the scratch
@@ -201,20 +147,20 @@ issueHelp r =
   fix repairs a copy in a temporary directory.
 
   ```sh
-  wf run {row} --engine acp --adapter claude --require-pinned --scratch "$PWD" \
-     --input-arg issue=412 --input-file paths=changed.txt
+  wf run issue --engine acp --adapter claude --require-pinned --scratch "$PWD" \
+     --input-arg issue=412
   ```
 
-  **Rehearsal.** Both inputs named empty, every question answered from the row's
-  own canned table, consulting nobody:
+  **Rehearsal.** The one input named empty, every question answered from the
+  row's own canned table, consulting nobody:
 
   ```sh
-  wf run {row} --scripted --input-arg issue= --input-arg paths=
+  wf run issue --scripted --input-arg issue=
   ```
 
   **Caveats.**
 
-  {caveat}
+  * It commits, pushes and opens a pull request.
   * The three cheap gates are the reason the floor above is so far below the
     ceiling, and they decide before anything expensive is asked: an open pull
     request already addressing the issue is a `gh` receipt read by a decider for
@@ -226,37 +172,6 @@ issueHelp r =
     actually there. Both arms call one fixing function with a different guidance
     argument, so the two cannot drift apart.
   |]
-  where
-    row = issueRungName r
-
-    opening = case r of
-      Fix ->
-        [wft|
-        `commands/fix.md` as a program: three cheap gates, the fix under the
-        fix-all discipline, the confirmation-test promotion, the commit
-        discipline called as a function, the push, the pull request, and the bot
-        sweep over it. Three of its callees belong to other rows, so what it
-        costs is largely what the toolbox under it costs.|]
-      Worktree ->
-        [wft|
-        `commands/fix-github-issue.md` as a program: the same fix in a worktree
-        whose branch name is *computed* from the issue number rather than
-        described, ending deliberately uncommitted — and a receipt that checks
-        it really did, because "leave the work for review" is a postcondition
-        and not a hope.|]
-
-    caveat = case r of
-      Fix ->
-        [wft|
-        * It commits, pushes and opens a pull request. If what you want is the
-          work left in a tree for you to read, that is `issue-worktree`, and it
-          is a different row because it is a different ending.|]
-      Worktree ->
-        [wft|
-        * It prices exactly, and the reason is that it *ends* rather than loops:
-          no commit, no push, no pull request and therefore no bot sweep. The
-          run stops with a worktree and a receipt saying the tree is dirty on
-          purpose.|]
 
 -- ---------------------------------------------------------------------------
 -- The naming scheme, computed
@@ -273,15 +188,6 @@ issueNumber :: Text -> Text
 issueNumber n
   | T.null (T.strip n) = "<no issue given>"
   | otherwise = T.strip n
-
--- | @work\/fix-\<n\>@ — @fix-github-issue.md@ step 1's directory, computed.
-worktreePath :: Text -> Text
-worktreePath n = "work/" <> worktreeBranch n
-
--- | @fix-\<n\>@ — the same step's branch, computed from the same input, so the
--- two cannot disagree.
-worktreeBranch :: Text -> Text
-worktreeBranch n = "fix-" <> issueNumber n
 
 -- | @test\/todo\/\<n\>.test@ — the path @fix.md@'s confirmation-test section
 -- names.
@@ -415,29 +321,22 @@ workBrief =
 -- /Source:/ @commands\/fix.md@'s @# If present, change confirmation tests into
 -- regression tests@ section, whole, in the arm where the file is there; and its
 -- absence in the arm where it is not.
---
--- The persona rides in the same argument, which is why there is one of these and
--- not two: the fixer is told who it is and what is waiting for it in one place,
--- and 'issueFixFn' has one parameter for both.
-workGuidance :: Text -> Bool -> Text -> Text
-workGuidance persona promoting n =
-  T.intercalate "\n\n" (filter (not . T.null) [persona, promotion])
-  where
-    promotion
-      | not promoting = ""
-      | otherwise =
-          [wft|
-          This issue has a confirmation test waiting at {path}. That test
-          "confirms" the bug by asserting the behaviour the issue reports, so
-          it passes while the bug is present.
+workGuidance :: Bool -> Text -> Text
+workGuidance promoting n
+  | not promoting = ""
+  | otherwise =
+      [wft|
+      This issue has a confirmation test waiting at {path}. That test
+      "confirms" the bug by asserting the behaviour the issue reports, so it
+      passes while the bug is present.
 
-          Promote it as part of this work: move it to `test/regress`, then
-          rewrite it to assert the CORRECT expected behaviour -- which will
-          fail at first -- and fix the issue until it passes. Research what
-          the correct behaviour actually is rather than inverting the
-          assertion; an inverted confirmation test pins whatever the fix
-          happened to do. Add whatever further tests show that no neighbouring
-          behaviour moved.|]
+      Promote it as part of this work: move it to `test/regress`, then rewrite
+      it to assert the CORRECT expected behaviour -- which will fail at first
+      -- and fix the issue until it passes. Research what the correct
+      behaviour actually is rather than inverting the assertion; an inverted
+      confirmation test pins whatever the fix happened to do. Add whatever
+      further tests show that no neighbouring behaviour moved.|]
+  where
     path = todoTestPath n
 
 -- | The regression-test-only arm's act.
@@ -508,7 +407,7 @@ sweepLedgerBrief =
 -- command's atomic decomposition, sequencing, message, staging, and per-commit
 -- verification rules\" — plus its own demand that the regression test come
 -- first. It is @'Workflows.Git.Commit.commitFn'@'s @style@ argument, which is
--- the whole of what separates that function's four registered callers.
+-- the whole of what separates that function's callers.
 commitStyle :: Text
 commitStyle =
   [wft|
@@ -536,31 +435,6 @@ botExclusions =
   after the pull request was opened, so a human comment on it is a colleague
   reading a fresh diff: replying to one on a bot's behalf is how an automated
   sweep starts answering a person.|]
-
--- | What the worktree-creating act is told.
---
--- /Source:/ @commands\/fix-github-issue.md@ step 1. The path and the branch are
--- the argv's, computed by 'worktreePath' and 'worktreeBranch', so the only thing
--- this text has to say is that they are not the answerer's to choose.
-worktreeBrief :: Text
-worktreeBrief =
-  [wft|
-  Create the worktree and branch for this issue. The path and the branch name
-  are the argv of this command and were computed from the issue number; nothing
-  here is for you to choose. The issue follows so that the command's own output
-  can be read beside what it is for.|]
-
--- | What the closing worktree receipt is introduced as.
---
--- /Source:/ @commands\/fix-github-issue.md@ step 8, which is a postcondition;
--- these bytes are what tests it. See @'Workflows.Evidence.gitStatusIn'@ for why
--- the receipt is @-C@'d and not 'Workflows.Evidence.gitStatus'.
-leftBrief :: Text
-leftBrief =
-  [wft|
-  The worktree's own working tree, as `git -C <path> status --porcelain` reports
-  it. This run was asked to leave its work uncommitted, so these bytes are the
-  evidence that it did -- and their absence is evidence that it did not.|]
 
 -- | The brief the report act is given.
 issueWriteBrief :: Text
@@ -627,48 +501,18 @@ fixedNote promoting =
           No confirmation test was waiting in `test/todo` for this issue, so
           none was promoted.|]
 
--- | The arm where the worktree came back with something to review.
-uncommittedNote :: Text -> Text
-uncommittedNote n =
-  "Outcome: READY TO REVIEW, UNCOMMITTED. The work was done in the worktree at "
-    <> worktreePath n
-    <> " on branch "
-    <> worktreeBranch n
-    <> [wft|
-       , and `git -C` reports that tree as dirty -- which is what this run was
-       asked for: the changes are there to be read and nothing has been
-       committed. Report the file list below, and name the worktree path and
-       branch so a reviewer can get to them.|]
-
--- | The arm where it came back clean.
---
--- /Source:/ the ending @fix-github-issue.md@ cannot have. Step 8 is a
--- postcondition and the file has no arm for its failing.
-nothingChangedNote :: Text -> Text
-nothingChangedNote n =
-  [wft|
-  Outcome: NOTHING TO REVIEW. The worktree at {path} was created and the work
-  ran, and `git -C … status --porcelain` came back EMPTY -- so either nothing
-  was changed or something committed it, and step 8 of this workflow says the
-  work is to be left uncommitted. Do not report this as a completed fix. Say
-  which of the two happened, from the evidence below, and what the next run
-  would have to check first.|]
-  where
-    path = worktreePath n
-
 -- ---------------------------------------------------------------------------
 -- The functions
 -- ---------------------------------------------------------------------------
 
--- | Plan, then work. The two statements every rung shares.
+-- | Plan, then work.
 --
--- Two parameters: the issue itself, and the guidance this call site adds — the
--- persona, and @fix.md@'s confirmation-test section where there is a test to
--- promote.
+-- Two parameters: the issue itself, and the guidance this call site adds —
+-- @fix.md@'s confirmation-test section where there is a test to promote.
 --
--- A function rather than four copies for "Workflows.Report"'s reason: a call is
--- priced at the callee's own body with the arguments ignored, so the second,
--- third and fourth call sites are free and the four cannot drift.
+-- A function rather than a copy for "Workflows.Report"'s reason: a call is
+-- priced at the callee's own body with the arguments ignored, so a second call
+-- site is free and the two cannot drift.
 issueWorkFn :: Fn '[ 'CodeText, 'CodeText] 'CodeAck
 issueWorkFn =
   function
@@ -780,17 +624,13 @@ issueTable =
 
 -- | Three gates, the work, and an ending that names what it did not do.
 --
--- Two inputs. @issue@ is the number, and it is the argv of @gh issue view@, the
--- @--search@ term, the worktree's name and the confirmation test's path;
--- @paths@ is the file list, one per line, and it selects the persona in Haskell
--- before the program exists.
-issueProgram :: IssueRung -> Parameterized
-issueProgram rung =
-  taking (input "issue" :> input "paths" :> noInputs) \issue paths ->
+-- One input. @issue@ is the number, and it is the argv of @gh issue view@, the
+-- @--search@ term and the confirmation test's path.
+issueProgram :: Parameterized
+issueProgram =
+  taking (input "issue" :> noInputs) \issue ->
     let n = issueNumber issue
-        persona = personaFor (pathsOf paths)
-     in defining issueTable case rung of
-          Fix -> W.do
+     in defining issueTable W.do
             -- Gate 1, tier 2: is somebody already on it? Zero questions, and
             -- the needle is in the plan before the run.
             prs <- ask (ghPrSearch n) [wf|{prSearchBrief}|]
@@ -825,11 +665,11 @@ issueProgram rung =
 
                     if promote
                       then W.do
-                        call_ issueFixFn (arg details :> arg (workGuidance persona True n) :> noArgs)
+                        call_ issueFixFn (arg details :> arg (workGuidance True n) :> noArgs)
                         call_ issueReportFn (arg (fixedNote True) :> arg details :> noArgs)
                         stop
                       else W.do
-                        call_ issueFixFn (arg details :> arg (workGuidance persona False n) :> noArgs)
+                        call_ issueFixFn (arg details :> arg (workGuidance False n) :> noArgs)
                         call_ issueReportFn (arg (fixedNote False) :> arg details :> noArgs)
                         stop
                   else W.do
@@ -845,35 +685,11 @@ issueProgram rung =
                         {history}|]
                     call_ issueReportFn (arg alreadyFixedNote :> arg history :> noArgs)
                     stop
-          Worktree -> W.do
-            details <- ask (ghIssueView n) [wf|{issueBrief}|]
-
-            -- Step 1, with the substitution done in Haskell.
-            act (gitWorktreeAdd (worktreePath n) (worktreeBranch n)) [wf|
-                {worktreeBrief}
-
-                {details}|]
-
-            call_ issueWorkFn (arg details :> arg (workGuidance persona False n) :> noArgs)
-
-            -- Step 8, as a receipt about the right tree.
-            left <- ask (gitStatusIn (worktreePath n)) [wf|{leftBrief}|]
-            dirty <- tested treeDirty left
-
-            if dirty
-              then W.do
-                call_ issueReportFn (arg (uncommittedNote n) :> arg left :> noArgs)
-                stop
-              else W.do
-                call_ issueReportFn (arg (nothingChangedNote n) :> arg left :> noArgs)
-                stop
-
 -- ---------------------------------------------------------------------------
 -- The registry's other column
 -- ---------------------------------------------------------------------------
 
--- | The canned replies a @--scripted@ run of a rung answers from, keyed by
--- prefix.
+-- | The canned replies a @--scripted@ run answers from, keyed by prefix.
 --
 -- __The keys are the defines themselves__, so each is a prefix of the rendered
 -- prompt by construction: every receipt's question opens with its own brief, the
@@ -888,21 +704,15 @@ issueProgram rung =
 -- answer for the already-in-hand arm, add @(triageBrief, \"no\")@ for the
 -- regression-only arm, add @(confirmationBrief, \"no\")@ for the unpromoted arm.
 -- All of them exit 0.
---
--- At @issue-worktree@ the same defaults walk the dirty-tree arm, because
--- 'leftBrief''s row answers with two porcelain lines; empty it and the run
--- rehearses the ending that says nothing was left to review.
-issueScript :: IssueRung -> [(Text, Text)]
-issueScript rung =
+issueScript :: [(Text, Text)]
+issueScript =
   [ (prSearchBrief, ""),
     (issueBrief, issueAnswer),
     (historyBrief, historyAnswer),
     (planBrief, planAnswer),
-    (sweepLedgerBrief, sweepAnswer),
-    (leftBrief, leftAnswer)
+    (sweepLedgerBrief, sweepAnswer)
   ]
   where
-    _ = rung
 
     -- fixture bytes, not prose: fake `gh issue view --json` stdout. The record
     -- is ONE line, so the fences are one line each and `<>` joins them where the
@@ -930,12 +740,3 @@ issueScript rung =
       3. Run the repository's linting and type checking. Verify: both clean.|]
 
     sweepAnswer = "No unresolved bot comments found"
-
-    -- fixture bytes, not prose: fake `git status --porcelain` stdout. The fence
-    -- carries the exact bytes: the porcelain column's leading space survives
-    -- common-strip, because the `??` line sets the common prefix at the fence
-    -- margin.
-    leftAnswer =
-      [wft|
-       M src/Json.hs
-      ?? test/regress/1024.test|]

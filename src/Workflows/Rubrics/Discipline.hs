@@ -160,7 +160,7 @@ definitionOfDone =
 -- Nothing planted one. Both halves were therefore false: a probe whose sentinel
 -- does not exist is answered @PARENT_HISTORY_ABSENT@ by an inheriting runner and
 -- by a clean one alike, which made every downstream gate rest on a reply that
--- could not distinguish them — @reviewLadder@ stopping a whole review, @fess@
+-- could not distinguish them — @review-heavy@ stopping a whole review, @fess@
 -- downgrading its provenance, and @wiggum@ refusing to start. The runner now
 -- generates one line per run (@run.sentinel@,
 -- 'Agentic.Workflow.runFactSentinel'), so the argument the probe rests on is one

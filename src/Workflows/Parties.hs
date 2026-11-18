@@ -2,15 +2,14 @@
 -- Module      : Workflows.Parties
 -- Description : Who answers — the pins, and the fail-over ladder.
 --
--- __Provenance.__ @~\/src\/nix\/config\/ai\/agents\/*.md@ (the nine @-pro@
--- specialists and the eleven reviewers), @skills\/forge\/SKILL.md@'s partner
--- table, and @commands\/heavy.md@'s confer clause, which are where the owner's
--- model names are written down.
+-- __Provenance.__ @~\/src\/nix\/config\/ai\/skills\/forge\/SKILL.md@'s partner
+-- table and @commands\/heavy.md@'s confer clause, which are where the owner's
+-- model names were written down.
 --
--- The @-pro@ agents and the reviewers are __addressees__, not programs: a
--- Markdown file describing how a Haskell reviewer thinks is a /rubric/ plus a
--- /party/, and only the second belongs here. The rubric is
--- "Workflows.Rubrics.Reviewers".
+-- An agent file is an __addressee__, not a program: a Markdown file describing
+-- how a specialist thinks is a /rubric/ plus a /party/, and a party is a name
+-- and a serving model. The rows that address a named agent build that party
+-- where they need it (@review-heavy@'s @agents@ input is one).
 --
 -- == Three things this module makes structural
 --
@@ -55,16 +54,8 @@ module Workflows.Parties
     onPartner,
     routablePins,
 
-    -- * The specialists
-    haskellPro,
-    cppPro,
-    rustPro,
-    pythonPro,
-    elispPro,
+    -- * The specialist a row addresses by name
     nixPro,
-    sqlPro,
-    typescriptPro,
-    rocqPro,
 
     -- * The standing parties
     owner,
@@ -152,9 +143,13 @@ lateral p = p `servedBy` gemini `fallingBackTo` gpt5Pro `fallingBackTo` opus
 -- has to compare against every one of them.
 --
 -- __Complete by construction, and checked besides.__ Every literal any
--- @'servedBy'@ in this tree is given is one of the six names this module spells —
--- these four and the two pins below — so a name cannot enter the tree without
--- entering this module. @ci\/workflows.sh@ holds the list against
+-- @'servedBy'@ in the rows that reach that gate — the two @wiggum@ rows and every
+-- callee they borrow — is given is one of the six names this module spells —
+-- these four and the two pins below — so a name cannot enter those rows without
+-- entering this module. (Rows outside that family pin some questions to names
+-- of their own — @hello-world@'s profile, @translate-en@'s stages,
+-- @review-heavy@'s named agents — and none of those questions is reachable from
+-- either @wiggum@ row.) @ci\/workflows.sh@ holds the list against
 -- @wf list --json@'s @pins@ array, which is @Agentic.Chains.servedChains@ over
 -- the built program, so a rung added here and not there (or there and not here)
 -- is a failed check rather than a silent hole.
@@ -227,29 +222,15 @@ routablePins :: [Text]
 routablePins = ladderPins <> [workerPin, partnerPin]
 
 -- ---------------------------------------------------------------------------
--- The specialists
+-- The specialist a row addresses by name
 -- ---------------------------------------------------------------------------
 
--- $specialists
---
--- /Source:/ @agents\/haskell-pro.md@, @cpp-pro.md@, @rust-pro.md@,
--- @python-pro.md@, @emacs-lisp-pro.md@, @nix-pro.md@, @sql-pro.md@,
--- @typescript-pro.md@, @rocq-pro.md@ — nine files whose /identity/ is a name
--- and a serving model. What each of them /knows/ is reference material, and
--- reference material of that size is a program input and not a define; see
--- 'Workflows.Rubrics.Reviewers' for where the review-sized slice of it lives.
-
-haskellPro, cppPro, rustPro, pythonPro, elispPro :: Party 'IsModel
-nixPro, sqlPro, typescriptPro, rocqPro :: Party 'IsModel
-haskellPro = broad (model "haskell-pro")
-cppPro = broad (model "cpp-pro")
-rustPro = broad (model "rust-pro")
-pythonPro = broad (model "python-pro")
-elispPro = broad (model "elisp-pro")
+-- | /Source:/ @agents\/nix-pro.md@, whose /identity/ is a name and a serving
+-- model. What it /knows/ is reference material, and reference material of that
+-- size is a program input and not a define. The @nix-*@ rows put their
+-- diagnoses and repairs to it.
+nixPro :: Party 'IsModel
 nixPro = broad (model "nix-pro")
-sqlPro = broad (model "sql-pro")
-typescriptPro = broad (model "typescript-pro")
-rocqPro = broad (model "rocq-pro")
 
 -- ---------------------------------------------------------------------------
 -- The standing parties

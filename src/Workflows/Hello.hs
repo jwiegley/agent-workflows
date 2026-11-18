@@ -14,8 +14,9 @@
 --   * "Workflows.Parties" — a pinned party with a fail-over ladder behind it, so
 --     @--require-pinned@ has something to accept;
 --   * "Workflows.Rubrics.Ladder" — the derived \"see also\" paragraph;
---   * "Workflows.Rubrics.Reviewers" — the cross-cutting roster, which is a real
---     table transplanted from real files;
+--   * "Workflows.Panels" — a two-lens roster of this module's own ('helloRoster'),
+--     a security lens and a performance lens with short briefs written for this
+--     row and transcribed from nothing;
 --   * "Workflows.Panels" — @documentPanel@, so the sibling table is derived and
 --     the answers come back fenced;
 --   * "Workflows.Rubrics.Discipline" — the standing read-only rule;
@@ -134,12 +135,52 @@ helloProvenance =
   the `hello` smoke row. Two cross-cutting lenses, one scrap, no independence
   probe and no receipts. Nothing here is evidence about a real tree.|]
 
+-- | The two lenses the smoke row folds: security and performance.
+--
+-- This row's own, and written for it: the briefs are short because the row's
+-- job is to exercise a two-member panel and its fold, not to review anything,
+-- and they claim no corpus source because they have none. The parties are one
+-- 'Workflows.Parties.reasoning' and one 'Workflows.Parties.broad', so a
+-- @--require-pinned@ run has two different rungs of the ladder to accept.
+helloRoster :: Roster
+helloRoster = [security, performance]
+
+-- | The security lens.
+security :: Lens
+security =
+  Lens
+    { lensName = "security",
+      lensOwns = "anything in the scrap an attacker could use: injection, unsafe evaluation, secrets",
+      lensParty = reasoning (model "security"),
+      lensBrief =
+        [wft|
+        Read the scrap for security defects only: input that reaches an
+        interpreter, a shell or a query unchecked; code evaluated from data;
+        secrets in the source. Name each one with its line and the fix. If there
+        is none, say so in one line.|]
+    }
+
+-- | The performance lens.
+performance :: Lens
+performance =
+  Lens
+    { lensName = "performance",
+      lensOwns = "anything in the scrap that costs more than it needs to: complexity, allocation, I/O",
+      lensParty = broad (model "performance"),
+      lensBrief =
+        [wft|
+        Read the scrap for performance defects only: work repeated that could be
+        done once, complexity worse than the task needs, I/O or allocation in a
+        loop. Name each one with its line and the fix. If there is none, say so
+        in one line.|]
+    }
+
 -- | The program.
 helloWorkflow :: Program
 helloWorkflow = defining reportTable W.do
     scrap <- ask (broad (model "author")) [wf|{scrapBrief}|]
 
-    findings <- documentPanel crossCuttingRoster scrap
+    findings <- documentPanel helloRoster scrap
 
     call_ reportFn (arg helloProvenance :> arg findings :> noArgs)
     stop
@@ -150,8 +191,8 @@ helloWorkflow = defining reportTable W.do
 -- @[wf|{scrapBrief}|]@ and each panel member's opens with its own
 -- @'Workflows.Panels.lensBrief'@, so every key below is a prefix of the rendered
 -- prompt __by construction__. The two lens rows are derived from the very roster
--- the panel is built from, so a lens added to
--- 'Workflows.Rubrics.Reviewers.crossCutting' arrives here by being added.
+-- the panel is built from, so a lens added to 'helloRoster' arrives here by
+-- being added.
 --
 -- Only the /text/ questions need entries: @'Agentic.Exec.scriptedDefault'@
 -- answers a flag @yes@, a verdict @APPROVE@ and a receipt @DONE@, and the
@@ -159,7 +200,7 @@ helloWorkflow = defining reportTable W.do
 helloScript :: [(Text, Text)]
 helloScript =
   (scrapBrief, scrapAnswer)
-    : [(lensBrief l, answerOf (lensName l)) | l <- crossCuttingRoster]
+    : [(lensBrief l, answerOf (lensName l)) | l <- helloRoster]
   where
     -- fixture bytes, not prose: a code scrap whose indentation is the defect
     -- under review. The fence carries the exact bytes: its margin is set at the

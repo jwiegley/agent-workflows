@@ -17,8 +17,9 @@
 -- reaches every brief by being added.
 --
 -- The drift is __resolved in favour of the consumer__, and this is the one place
--- that decision is made: the two extra categories are real (a @ponytail@ pass
--- and an @eliminate-dead-code@ pass produce nothing else), and a producer that
+-- that decision is made: the two extra categories are real (a pass hunting for
+-- code that need not exist and an @eliminate-dead-code@ pass produce nothing
+-- else), and a producer that
 -- cannot name what it found is a producer whose findings get filed under
 -- @Style@.
 --

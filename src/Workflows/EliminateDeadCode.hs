@@ -26,8 +26,8 @@
 -- | @commands\/eliminate-dead-code.md@             | the row itself; the command is five lines and its own     |
 -- |                                                | text says the machinery is the skill's                    |
 -- +------------------------------------------------+-----------------------------------------------------------+
--- | @agents\/{haskell,python,rust,…}-reviewer.md@  | @'Workflows.Rubrics.Reviewers.langTools'@ — the static    |
--- | @## Tool integration@                          | analysis of phase 1.3, as receipts                        |
+-- | its @references\/phases.md@ 1.3               | 'analyzerTable' — the static analysis of phase 1.3, as    |
+-- | (\"Static analysis\")                          | receipts selected by the file list                        |
 -- +------------------------------------------------+-----------------------------------------------------------+
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
@@ -73,7 +73,7 @@
 --   5. __\"Never auto-install a static-analysis tool\" becomes an absence.__
 --      Principle 5 and the @never do@ list both forbid it. Every analyzer this
 --      program can run is an argv in "Workflows.Evidence", selected from
---      @'Workflows.Rubrics.Reviewers.languages'@ by the file list; there is no
+--      'analyzerTable' by the file list; there is no
 --      @pip install@, no @cargo install@ and no @npm i@ anywhere in this tree,
 --      so the prohibition is not enforced — it is unavailable. And a tool that
 --      is missing is a __gap__ rather than a @no@, which is
@@ -181,8 +181,7 @@ import Prelude
 
 -- | The party that inserts the markers and writes the sidecar.
 --
--- A @tool@ with __no__ argv, for 'Workflows.ProcessChecklist.worker'\''s reason: what
--- MARK does is edit every file that carries a candidate, and the edit list is
+-- A @tool@ with __no__ argv, deliberately: what MARK does is edit every file that carries a candidate, and the edit list is
 -- not knowable to this program. An @'Agentic.Workflow.act'@ at
 -- @'Agentic.Raw.CodeAck'@ is the only kind of answer the ACP transport grants
 -- write authority to, so the one mutation phase 1 makes is the one statement in
@@ -375,8 +374,9 @@ dynamicNote files
       the approval gates are unaffected, because none of them is about dynamism.|]
   where
     -- The seven languages principle 4 names, by the extensions they are written
-    -- in. Not `Rubrics.Reviewers.languages`, deliberately: that table is about
-    -- who reviews a file, and this list is about whether a grep can be trusted.
+    -- in. Not 'analyzerTable', deliberately: that table is about which
+    -- analyzer reads a file, and this list is about whether a grep can be
+    -- trusted.
     dynamicGlobs =
       [ ".py",
         ".pyi",
@@ -936,22 +936,50 @@ deadCodeTable = [SomeFn deadCodeReportFn]
 -- The program
 -- ---------------------------------------------------------------------------
 
+-- | The static analyzers this row can run: one row per language, the file
+-- suffixes that select it, and the analyzer argv it runs, given the file list.
+--
+-- /Source:/ @skills\/eliminate-dead-code\/references\/phases.md@ §1.3 \"Static
+-- analysis\" — \"run only the analyzers that are __already available__ in the
+-- repo … __Do not install new tools.__ Skip languages not present in the
+-- repo\" — and its two tables, \"Native compiler \/ built-in analyzers\" and
+-- \"Third-party detectors\". The languages are those of §1.3's tables that
+-- this tree has argv for; the argv themselves live in "Workflows.Evidence" and
+-- are the ones this row has always run. They overlap §1.3 rather than copy it:
+-- @tsc --noEmit@, @mypy@, @ruff@, @deadnix@ and @shellcheck@ are §1.3's own
+-- checks; @clippy@ carries the default @dead_code@ lint §1.3 names for Rust;
+-- @hlint@, @clang-tidy@, @cppcheck@, @statix@ and @eslint@ are this tree's
+-- choices for languages §1.3 lists with other native checks; and @cargo audit@
+-- is a dependency advisory scan that §1.3 does not name. A language §1.3 lists
+-- and this table does not (Go, Java, C#, Swift, Ruby, Elisp) is a language for
+-- which this row collects no analyzer receipt.
+analyzerTable :: [(Text, [Text], [Text] -> [Party 'IsTool])]
+analyzerTable =
+  [ ("cpp", [".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".hxx"], \fs -> [clangTidy fs, cppcheck fs]),
+    ("rust", [".rs"], const [clippy, cargoAudit]),
+    ("haskell", [".hs", ".lhs"], \fs -> [hlint fs]),
+    ("python", [".py", ".pyi"], \fs -> [ruff fs, mypy fs]),
+    ("nix", [".nix"], \fs -> [statix fs, deadnix fs]),
+    ("bash", [".sh", ".bash", ".zsh"], \fs -> [shellcheck fs]),
+    ("typescript", [".ts", ".tsx", ".mts", ".cts"], \fs -> [tsc fs, eslint fs])
+  ]
+
 -- | The receipts the world authors for a pass, as @(block label, argv)@.
 --
 -- The first row is always the repository's own top level, so the dossier is
 -- never empty — @'Agentic.Workflow.panelText' []@ is an @error@ on a CAF, and
 -- WR-1 says a run priced with no inputs must still be a run. The remaining rows
--- are the @## Tool integration@ blocks of the language reviewers the file list
--- selected, which is @phases.md@ 1.3's \"native compiler and built-in analyzers,
--- always prefer these first\" — as argv rather than as a table somebody consults.
+-- are the 'analyzerTable' rows the file list selected, which is @phases.md@
+-- 1.3's \"native compiler and built-in analyzers, always prefer these first\" —
+-- as argv rather than as a table somebody consults.
 analyzers :: [Text] -> [(Text, Party 'IsTool)]
 analyzers files = ("tree", lsPath ".") : detectors
   where
     detectors =
-      [ (langName l <> "-analyzer-" <> tshow i, p)
-      | l <- languages,
-        any (touches files) (langGlobs l),
-        (i, p) <- zip [1 :: Int ..] (langTools l files)
+      [ (name <> "-analyzer-" <> tshow i, p)
+      | (name, globs, tools) <- analyzerTable,
+        any (touches files) globs,
+        (i, p) <- zip [1 :: Int ..] (tools files)
       ]
 
 -- | Four phases, five endings, and two gates before a model is asked anything.
@@ -1138,12 +1166,10 @@ deadCodeHelp =
     will use.
   * `cap` — the blast-radius cap, and **this row's price-moving input**: at
     `cap=` the row is 11 paths and a ceiling of 18, at `cap=4` it is 17 and 22,
-    so price what you will run. (Five other rows have one too — `review-deep`,
-    `review-sec` and `partner-collaborator` at `paths`, `translate` and
-    `translate-en` at `text` — and each says so on its own page.) It is read
-    in Haskell into the ACT gate's bound
-    and rides into the acting brief as the commit ceiling, so one number does
-    both jobs. Empty is *two* repair trips — deliberately not the skill's own
+    so price what you will run. (Other rows have one too — `review-heavy` at
+    `agents`, `productize` at `paths`, `translate` and `translate-en` at
+    `text`.) It is read in Haskell into the ACT gate's bound and rides into
+    the acting brief as the commit ceiling, so one number does both jobs. Empty is *two* repair trips — deliberately not the skill's own
     default of twenty, because twenty rounds of a priced loop is a plan nobody
     would read. `cap=0` is not unbounded here; an unbounded loop has no price.
 

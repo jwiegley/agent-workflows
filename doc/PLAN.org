@@ -527,6 +527,616 @@ Red-before-green prompt/data-flow regressions; unchanged normal19 graph, strict 
 ]
 #+end_src
 
+* DOING [#B] Align workflows with the current AI skills and agent-cat
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56
+:LABELS:   []
+:ISSUE_TYPE: epic
+:CREATED:  [2026-11-17 Tue 14:34]
+:MODIFIED: [2026-11-17 Tue 17:51]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+Wiggum run, started 2026-11-17 14:31 PST. Plan frozen 2026-11-17 17:45 PST.
+
+## User request (verbatim)
+
+"Recently I updated agent-cat, and also the AI skills that I have defined in ~/src/sys/nix/config/ai/skills. The workflows here in this repository haven't yet been updated with respect to these changes. I want you to revise and refine what's here so that it reflects the AI skills and agent-cat updates I made, while preserving any new work such as for the translate-tool."
+
+## John's decisions in this session (AskUserQuestion, 2026-11-17)
+
+1. Rows whose corpus source is gone: "Remove only Nov 13 deletions" - delete only rows for the twenty skills and eleven reviewer agents removed in nix 983877a2; rows whose command vanished in the earlier command-to-skill merge stay, marked retired.
+2. New skills: "Add rows where they fit".
+3. The reviewer roster (Rubrics.Reviewers): "Remove roster and dependents" - delete the roster and every row that cannot work without it: review-quick, review-deep, review-sec and pr-threads-assess go, and dead-code and hello are reworked to not use it. Only review-heavy remains of the review family.
+
+## Premises (checked by reading or running, 2026-11-17)
+
+- nix-config deploys agent-cat 5ead6b89 and agent-workflows 9d4baed2 (tips of handoff/translate-en-20261023 in each repo). Work branch work/skills-alignment is cut from 9d4baed and contains main. The agent-cat pin stays 5ead6b89: agent-cat main (e6d0cad) lacks amendWith, session-meta and the Pi 1.4 host that translate-en needs.
+- Baseline at 9d4baed against agent-cat 5ead6b89: build PASS; ci/workflows.sh PASS (75 pinned, 0 failed).
+- Corpus = ~/src/sys/nix config/ai, old state 1e04dadd (2026-10-22), current HEAD bd8b7c8d. Research reports: ~/Products/agent-workflows/research/{rows-A,rows-B,wiggum-family,agent-cat,new-rows}.md.
+- translate-en (Workflows.TranslateEn, tools/wf-translate-stage, tests, doc/translate-en.md, assets) must be preserved; only its documented staleness against agent-cat is corrected.
+
+## Units (each is a child issue; order = dependency order)
+
+U-A Remove the rows and modules of sources deleted on 2026-11-13 and of the reviewer roster: rows review-quick, review-deep, review-sec, pr-threads, pr-threads-assess, org-tasks-breakdown, org-tasks-infer, claude-md-advise, prose-compress (+compressFn), notes, effort-heavy, effort-forge, account-narrative, transcribe, retest, retest-categorical; modules Rubrics.Reviewers, Rubrics.Personas (and its splices), Threads, OrgTasks, MeetingNotes, TranscribeImage, Retest; dead-code and hello reworked without the roster; registry, cabal, ci pins, tests. Check: build with -Wall clean, ci/workflows.sh PASS with the reduced row count.
+U-B review-heavy to heavy-review's five passes (drop validated and ponytail lenses, wider pass 1, Alexey gate-to-rank rule, alexey/abstraction lens text); wiggum-duet review seats follow the five passes; partner-reviewer follows. Check: pins for review-heavy, partner-reviewer, wiggum-duet re-derived from wf plan/cost and justified; refocus-flow passes.
+U-C Partner rows to wiggum/resources/partner-review.md (assignment brief without the old fix-all rule, deferral of Medium/Low only, no git in the sub-agent, severity ranks, fixed/deferred/inapplicable). Rubrics.Discipline re-sourced to resources/reviews.md rung 2 with its narrowing.
+U-D Wiggum and wiggum-duet to the current skill: Definition of Done (seven conjuncts, named verdicts, triage), work brief (tests-and-verdicts), cleanup instruction, currency step (remote-tracking base, ancestry check, abort-and-stop instead of conflict markers), hand-off report, provenance. The adversarial PAL round enters as a Definition of Done conjunct that a recorded SKIPPED satisfies.
+U-E Refocus text to the current refocus skill; fess provenance (agents/fess-auditor.md -> skills/fess); sentinel probe to the parallel skill (whole-reply match).
+U-F account-halt and journalFn to the halt and journal skills: push only on request and never forced, finished units only, no ~/dl plan file, journal only when kept, Hand-off; account-sitrep's new sentences.
+U-G Git family to the restack, resolve, bugbot, fix, fix-ci and commit skills: non-interactive gt flags, no "push every descendant", force-push form, bugbot's Graphite rule and human-joined threads, issue's plan brief.
+U-H Nix and service rows to the nixos, install-service and remove-service skills: nix-rebuild's driver, alert and integration requirements, VPS rule (no local build), approval before activation.
+U-I Remaining surviving rows: prose-transcript (plain text stays plain), teams (roster as a menu), translate (no opus pin sourced from the corpus), translate-es, nodered (flow-id rule, five signatures, put rule), dead-code, productize, expense, denote, proofread, smooth: text and provenance.
+U-J Retired-source marking: every kept row whose source was removed before 2026-11-13 says so in its haddock, wf help and README table; no row presents a deleted file as live.
+U-K agent-cat 5ead6b89: comments made false by amendWith (Gates, Effort, Partner, ProcessChecklist); translate-en help timeout and guide limits; README build/pin sections; taskmaster-framework dirty-tree check and default revision (awork-yfn cheap fix); ci/emacs.sh wf lookup.
+U-L New row resolve (Workflows.Git.Resolve).
+U-M New row autoresearch.
+U-N New row prose-johnw.
+U-O New row system-baseline.
+U-P Docs: README (counts, "What replaces what", roadmap, file map), doc/design.md dated pointer and triage note, doc/cookbook.md regenerated (tools/cookbook-gen.sh; ci/cookbook.sh PASS), doc/wiggum-two-sessions.md, ci comment blocks; close awork-green-web-j61 as obsolete (webfix removed).
+
+Out of scope, filed as issues instead: adopting amendWith to restructure Gates.gate/Wiggum rounds; awork-gs6 policy; an obr channel for partner observations; full taskmaster re-measurement; Emacs per-workflow persona/timeout.
+
+## Definition of Done
+
+- Every unit above is complete, its child issue closed with evidence.
+- Build (cabal, -Wall, against agent-cat 5ead6b89) PASS; ci/workflows.sh PASS; ci/cookbook.sh PASS; ci/translate-en.sh PASS; ci/taskmaster.sh PASS; cabal test (refocus-flow, translate-en-flow, any new flow test) PASS; ci/emacs.sh PASS or reported with its verdict; nix build .#default PASS.
+- No row, help text or doc presents a deleted corpus file as live; grep for the old commands/ and removed-skill paths finds only text marked retired or historical (doc/research, doc/design.md's dated record).
+- translate-en behaves as at 9d4baed (its tests pass, its pins unchanged).
+- The final fess audit covers the last work commit and every later fix; no critical or high finding outstanding; the branch is current with origin/handoff/translate-en-20261023 (its base) with ancestry evidence. Nothing is pushed.
+- PAL adversarial round: SKIPPED is recorded if PAL MCP is unavailable.
+
+## Revision by John, 2026-11-17 17:41 and 17:50 PST (his words)
+
+"I really want agent-workflows to be the Haskell-implemented improvement over the skills defined in ~/src/nix, plus the translate-tool work that was done recentyl." Asked whether that changes decision 1, he chose: "Remove rows with no skill" - the toolbox mirrors the current skills: every row with no current skill behind it is deleted. Rows whose content now lives in a current skill are kept and re-sourced (nix rows to nixos, stack-rebase to restack, qanda to decide, account-report's categories to halt). The non-corpus rows stay: translate-en, confer/debate/second-opinion, hello, hello-world, taskmaster, wiggum-duet.
+
+Effect on the units:
+- U-A additionally removes: claude-md, bundles, query, tron, checklist, prd-draft, prd-critique, effort-medium, commit-push, commit-recommit, stack-rebase-fix, stack-cleanup, green-flaky, green-tree, issue-worktree, productize-lefthook, partner-collaborator (it needs the removed roster); modules ClaudeMd, DiscoverBundles, QueryBuilder, TronDebug, ProcessChecklist, PrdArchitect, Effort go whole.
+- U-J (mark retired sources on kept rows) is removed by this revision: no kept row has a retired source. In its place, U-I re-sources the kept merged rows (nix rows -> skills/nixos, stack-rebase -> skills/restack plain-git path, qanda -> skills/decide, account-report -> skills/halt step 3).
+- Surviving rows: commit, commit-bankruptcy, stack, stack-rebase, green-ci, issue, account-halt, account-sitrep, account-report, partner-reviewer, partner-cleanup, review-heavy, teams, prose-proofread, prose-smooth, prose-transcript, dead-code, comments, productize, nix-rebuild, nix-alert, nix-integration, service-install, service-remove, expense, qanda, denote, translate, translate-en, translate-es, nodered, refocus, fess, wiggum, wiggum-duet, confer, confer-bare, debate, second-opinion, hello, hello-world, taskmaster; plus the new rows resolve, autoresearch, prose-johnw, system-baseline.
+- U-K drops the comment corrections in Effort and ProcessChecklist (the modules go).
+
+## Addition by John, 2026-11-17 (his words)
+
+"Is translate-en the result of the work we did in ~/work/translation/translate-tool/agent-workflows? I want that work brought into agent-workflows mainline, as a replacement of translate-en if they are not the same thing."
+
+Checked 2026-11-17: that checkout is branch translation-workflow at 54ca322, clean, no stash; 54ca322 is an ancestor of work/skills-alignment, which carries 15 later translate commits. They are the same work; no replacement is needed. Added done-criterion: at the end of the run local `main` is fast-forwarded to the finished work branch (main bee7b61 is its ancestor), so translate-en is on mainline locally; pushing main is John's step, named in the hand-off.
+
+** Comments
+
+#+begin_src json
+[
+  {
+    "id": 10,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 14:50 PST. Branch work/skills-alignment at 9d4baed (no commits yet). Baseline build running in background: cabal --project-file=~/Products/agent-workflows/cabal.project --builddir=~/Products/agent-workflows/dist, log ~/Products/agent-workflows/baseline-build.log; agent-cat clone at 5ead6b8 in ~/Products/agent-workflows/agent-cat. Wiggum skill base: /Users/johnw/.config/claude/positron/skills/wiggum. Mailbox name agent-workflows; agent-mail store /nix/store/6wpwhpaqpss4vdqjcij1jrnmngmn28w1-agent-mail-2.4.1/bin/agent-mail. obr cache backup: ~/Products/agent-workflows/obr-backup-20261117. PAL MCP: not available in this session (no PAL tools) - rounds SKIPPED. No journal, no partner reviewer. Refocus check 14:50: goal as in description; no scope correction; next step: get the scope answer, then freeze the plan; next deadline 15:50 PST. OPEN QUESTION put to John: what to do with rows whose corpus source was removed with no successor (keep and re-attribute / remove all such rows / remove only those John removed explicitly on 2026-11-13), and whether new skills get new rows.",
+    "created_at": "2026-11-17T22:34:24Z"
+  },
+  {
+    "id": 11,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 15:05 PST. John answered the open question (AskUserQuestion, his own session): (1) rows whose source is gone: 'Remove only Nov 13 deletions' - delete only rows for the twenty skills and eleven reviewer agents removed in nix 983877a2; rows whose command vanished in the earlier command-to-skill merge stay, marked retired. (2) new skills: 'Add rows where they fit'. No open question now. Running: baseline gate (ci/workflows.sh via ~/Products/agent-workflows/shim/cabal, log ~/Products/agent-workflows/baseline-gate.log); five read-only research subagents writing ~/Products/agent-workflows/research/{rows-A,rows-B,wiggum-family,agent-cat,new-rows}.md. Baseline build: PASS (log baseline-build.log, exit=0). Next step: read the five reports, write and freeze the plan in this issue's description, create child issues. Branch work/skills-alignment at 9d4baed, no commits. Refocus checkpoint 14:50, next deadline 15:50 PST. Wiggum base /Users/johnw/.config/claude/positron/skills/wiggum. PAL not available: SKIPPED.",
+    "created_at": "2026-11-17T22:40:53Z"
+  },
+  {
+    "id": 12,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 17:42 PST (clock read). Earlier comment times 14:50 and 15:05 were estimates, not clock readings; the run started 14:31 and those comments were written about 14:38 and 14:42. Plan frozen in the description; child issues awork-l56.1 .. awork-l56.16 = U-A .. U-P in order. Research done (5 reports under ~/Products/agent-workflows/research). Baseline gate PASS (75 pinned, 0 failed; ~/Products/agent-workflows/baseline-gate.log). John's third answer: reviewer roster 'Remove roster and dependents'. NEW USER MESSAGE 17:41 (verbatim): 'I really want agent-workflows to be the Haskell-implemented improvement over the skills defined in ~/src/nix, plus the translate-tool work that was done recentyl.' My reading: it confirms the direction; it may also mean rows with no current skill (sources retired before 2026-11-13, e.g. claude-md, bundles, query, qanda, tron, checklist, prd-*, commit-push/recommit, stack-rebase*, green-flaky, issue-worktree, account-report, effort-medium, productize-lefthook) should go too, which would revise decision 1. OPEN QUESTION to put to John after U-A: does every row need a current skill (plus translate-en, confer, hello, hello-world, taskmaster?), or do earlier-retired rows stay marked retired? U-A does not depend on the answer. Refocus check 17:42 (overdue: previous at 14:35, user-wait in between): goal unchanged; no scope correction; next step U-A; next deadline 18:42. No commits yet; branch work/skills-alignment at 9d4baed. Build: PATH=~/Products/agent-workflows/shim:$PATH inside direnv exec. Wiggum base /Users/johnw/.config/claude/positron/skills/wiggum. Mailbox agent-workflows, store /nix/store/6wpwhpaqpss4vdqjcij1jrnmngmn28w1-agent-mail-2.4.1/bin/agent-mail. PAL unavailable: SKIPPED. Sentinel probe: not yet run.",
+    "created_at": "2026-11-18T01:41:35Z"
+  },
+  {
+    "id": 13,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 17:48 PST (clock read). Plan frozen (description). Done: nothing committed yet; branch work/skills-alignment at 9d4baed. RUNNING (4 implementer subagents, each in its own git worktree at 9d4baed, no git, reports at <ns>/out/report.md): (1) ~/Products/agent-workflows/wg-ua/tree = U-A+U-B (removals, module Review.Ladder -> Review.Heavy with five passes and an agents input, duet seats = five passes, also deletes partner-collaborator because it needs the removed roster); (2) wg-resolve/tree = U-L; (3) wg-autoresearch/tree = U-M; (4) wg-baseline/tree = U-O. Each namespace has its own cabal wrapper <ns>/cabal and dist. Step after they end: read each report, review the tree diff (git -C <ns>/tree diff), integrate into the main checkout (U-A first; then transplant each new row's module, Evidence additions, registry/cabal/ci lines), full build + ci/workflows.sh + ci/cookbook.sh, commit per unit, fess audit per commit after the sentinel probe. Then U-N (prose-johnw) and U-C..U-K, U-P. Noted: another session's branch decide-matches (worktree ~/Products/ac-decide/agent-workflows, off main bee7b61) follows an in-flight agent-cat rename; not mine, left alone. OPEN QUESTION (to be put to John now): whether his 17:41 message means rows with no current skill must go too. Refocus checkpoint 17:42, next deadline 18:42. Attempt counts: none. PAL: SKIPPED (unavailable). Sentinel probe: not yet run. Wiggum base /Users/johnw/.config/claude/positron/skills/wiggum. Mailbox agent-workflows; store /nix/store/6wpwhpaqpss4vdqjcij1jrnmngmn28w1-agent-mail-2.4.1/bin/agent-mail.",
+    "created_at": "2026-11-18T01:48:51Z"
+  },
+  {
+    "id": 14,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 17:50 PST (clock read). John answered the open question: 'Remove rows with no skill' (revision recorded in the description; U-J closed). The wg-ua implementer was sent the widened deletion list by SendMessage. No open question. Running jobs and next steps as in the previous handoff comment. Refocus checkpoint 17:42, next deadline 18:42.",
+    "created_at": "2026-11-18T01:50:51Z"
+  },
+  {
+    "id": 15,
+    "issue_id": "awork-l56",
+    "author": "johnw",
+    "text": "Handoff 2026-11-17 17:51 PST. John's addition recorded in the description (translate-en = translate-tool checkout 54ca322 + 15 commits; fast-forward local main at the end). Sentinel probe PASS: runner Claude Code Agent tool, fresh dispatch (no fork), agent type fess-auditor, model inherited (claude-fable-5-2); response ~/Products/agent-workflows/probe/probe-response.txt checked by verify-history-isolation.py exit 0. Probe again for any other agent type used for a review. Running jobs unchanged (wg-ua, wg-resolve, wg-autoresearch, wg-baseline). Meanwhile working U-K in files the implementers do not touch (README build sections, tools/taskmaster-framework.sh, ci/emacs.sh, doc/translate-en.md). Refocus checkpoint 17:42, next deadline 18:42.",
+    "created_at": "2026-11-18T01:51:24Z"
+  }
+]
+#+end_src
+
+* DOING [#C] U-A Remove rows and modules for Nov 13 deletions and the reviewer roster
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.1
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 18:24]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.1",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:15.812781Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* DONE [#C] U-J Mark retired sources on kept rows
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.10
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:50]
+:CREATED_BY: johnw
+:FINISHED: [2026-11-17 Tue 17:50]
+:CLOSE_REASON: Removed by John's revision of 2026-11-17 17:50 ('Remove rows with no skill'): no kept row has a retired source; re-sourcing of merged rows moved to U-I (awork-l56.9).
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.10",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:17.083122Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-K agent-cat 5ead6b89 staleness
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.11
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.11",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:17.222599Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-L New row resolve
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.12
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.12",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:17.360338Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-M New row autoresearch
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.13
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.13",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:17.489894Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-N New row prose-johnw
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.14
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.14",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:17.628971Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-O New row system-baseline
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.15
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.15",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:17.766329Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-P Docs, cookbook, counts
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.16
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.16",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:17.897471Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* DOING [#C] U-B review-heavy and duet seats to heavy-review's five passes
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.2
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 18:24]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.2",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:15.943698Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-C Partner rows to partner-review.md; re-source Discipline
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.3
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.3",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:16.085110Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-D Wiggum and wiggum-duet to the current skill
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.4
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.4",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:16.226026Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-E Refocus text, fess provenance, sentinel probe
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.5
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.5",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:16.370514Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-F account-halt, journalFn, account-sitrep to halt/journal/sitrep skills
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.6
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.6",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:16.512075Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-G Git family to restack/resolve/bugbot/fix/commit skills
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.7
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.7",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:16.654598Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-H Nix and service rows to nixos/install-service/remove-service
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.8
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.8",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:16.795502Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
+* TODO [#C] U-I Remaining surviving rows: text and provenance
+:PROPERTIES:
+:OBR_SCHEMA_VERSION: 17
+:ID:       awork-l56.9
+:LABELS:   []
+:ISSUE_TYPE: task
+:CREATED:  [2026-11-17 Tue 17:41]
+:MODIFIED: [2026-11-17 Tue 17:41]
+:CREATED_BY: johnw
+:SOURCE_REPO: agent-workflows
+:SOURCE_REPO_PATH: /Users/johnw/src/agent-workflows
+:ORIGINAL_SIZE: 0
+:END:
+
+** Dependencies
+
+#+begin_src json
+[
+  {
+    "issue_id": "awork-l56.9",
+    "depends_on_id": "awork-l56",
+    "type": "parent-child",
+    "created_at": "2026-11-18T01:41:16.935481Z",
+    "created_by": "johnw",
+    "metadata": "{}",
+    "thread_id": ""
+  }
+]
+#+end_src
+
 * DONE [#C] Gate compact bare workflow usage
 :PROPERTIES:
 :OBR_SCHEMA_VERSION: 17

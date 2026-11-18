@@ -150,7 +150,7 @@
 -- follow the @restack@ procedure; off Graphite, @rebase@ and @resolve@\" — which
 -- command that is, is a fact about the repository and not about this program, so
 -- naming one would make the argv a lie half the time. What /is/ program-authored
--- is the doctrine (@call resolveFn@, the same body all four @stack@ rungs call)
+-- is the doctrine (@call resolveFn@, the same body both @stack@ rungs call)
 -- and the postcondition (@git diff --check@, an exit code). The row that runs the
 -- advancing command with a real argv is @wf run stack@, and it is a program
 -- rather than a function, so it cannot be called from here.
@@ -201,7 +201,7 @@
 --     round and the checkpoint, so a restack and a commit never collide in one
 --     step.
 --   * __PAL MCP, and conferring for real decisions.__ Two rows exist for that
---     (@confer@, @effort-heavy@) and both are @Parameterized@, so neither can be
+--     (the @confer@ family) and they are @Parameterized@, so none can be
 --     called from here. An operator who wants the consensus runs it.
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}

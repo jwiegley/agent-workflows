@@ -5,8 +5,7 @@
 -- __Provenance.__ @~\/src\/nix\/config\/ai\/commands\/deep-review.md@ Step 2 (the
 -- extension table); @skills\/parallelize\/SKILL.md@ (@PARENT_HISTORY_ABSENT@);
 -- @skills\/wiggum\/SKILL.md@ (the done sentinel); @commands\/fix-ci.md@ (the
--- check status); @commands\/process-checklist.md@ (the unchecked box);
--- @agents\/elisp-reviewer.md@ (@lexical-binding@ on the first line);
+-- check status); @agents\/elisp-reviewer.md@ (@lexical-binding@ on the first line);
 -- @agents\/coq-reviewer.md@ (@Admitted@); @agents\/rust-reviewer.md@
 -- (@// SAFETY:@).
 --
@@ -57,7 +56,6 @@ module Workflows.Deciders
     isGreen,
     isRed,
     noConflictMarkers,
-    hasUnchecked,
     hasAdmitted,
     everyUnsafeHasSafety,
     lexicalBindingFirstLine,
@@ -66,26 +64,12 @@ module Workflows.Deciders
     treeDirty,
     openPullRequest,
     observationsPending,
-    claudeMdPresent,
     auditIncomplete,
 
     -- * Tier 2 — over a sentinel the asking brief spelled out
-    noOpenComments,
-    noTasksFound,
-    nestedHeadline,
-    notCompressible,
-    atomicTask,
-    ambiguousTask,
-    noExpertise,
     unreconciled,
-    bundleRejected,
-    bundleRecommended,
     startOverRecommended,
-    todosOutstanding,
     noRowsReturned,
-    batteryRegressed,
-    batteryIncomplete,
-    noModelSet,
   )
 where
 
@@ -105,8 +89,9 @@ import qualified Data.Text as T
 -- | The paths in a @--input-arg paths=…@ value: one per line, blanks dropped.
 --
 -- Ordinary Haskell over ordinary 'Text'. What comes out of it selects a roster
--- (@'Workflows.Rubrics.Reviewers.languageRoster'@) __before__ the program is
--- built, which is why the dispatch adds no node, no question and no path.
+-- or a set of receipts (@dead-code@'s analyzers, @productize@'s tool seats)
+-- __before__ the program is built, which is why the dispatch adds no node, no
+-- question and no path.
 pathsOf :: Text -> [Text]
 pathsOf = filter (not . T.null) . map T.strip . T.lines
 
@@ -114,8 +99,9 @@ pathsOf = filter (not . T.null) . map T.strip . T.lines
 --
 -- /Source:/ @commands\/deep-review.md@ Step 2's extension table, which in the
 -- corpus is a thing a coordinator model is told to compute and here is a
--- three-line function. @'Workflows.Rubrics.Reviewers.languageRoster'@ is its
--- only caller and the glob column is its only argument.
+-- three-line function. Its callers hand it a glob column —
+-- 'Workflows.EliminateDeadCode.analyzerTable''s, @productize@'s preferences
+-- table — and it says whether the file list reaches that row.
 touches :: [Text] -> Text -> Bool
 touches ps suffix = any (suffix `T.isSuffixOf`) ps
 
@@ -155,11 +141,15 @@ touches ps suffix = any (suffix `T.isSuffixOf`) ps
 --
 -- __Where the list comes from, and why it is a list of names rather than the
 -- program's own answer.__ Every literal any @'Agentic.Workflow.servedBy'@ in
--- this tree is given is one of six names, and all six are spelled in
+-- the rows this gate serves — the two @wiggum@ rows and every callee they
+-- borrow — is given is one of six names, and all six are spelled in
 -- "Workflows.Parties" — @'Workflows.Parties.ladderPins'@ and the two pins beside
 -- them, together @'Workflows.Parties.routablePins'@ — so a list assembled there
--- is complete by construction: a pin cannot enter the tree without a name
--- entering that module. The other candidate is the /program's/ own answer,
+-- is complete by construction: a pin cannot enter those rows without a name
+-- entering that module. (Rows outside that family pin some questions to names
+-- of their own — @hello-world@'s profile, @translate-en@'s stages,
+-- @review-heavy@'s named agents — and none of those questions is reachable from
+-- either @wiggum@ row.) The other candidate is the /program's/ own answer,
 -- @Agentic.Chains.servedChains@, published as @wf list --json@'s @pins@ array,
 -- and it is rejected twice over: it needs a built 'Agentic.Builder.Program',
 -- which is exactly what this gate runs before — reading it here would cost the
@@ -281,13 +271,6 @@ isRed = (AnyLineStartsWith, ["✗ ", "fail", "FAIL"])
 noConflictMarkers :: (Decider, [Text])
 noConflictMarkers = (AnyLineStartsWith, ["<<<<<<<", "=======", ">>>>>>>"])
 
--- | An unchecked Markdown box remains.
---
--- /Source:/ @commands\/process-checklist.md@, whose whole loop is \"until there
--- are none\". The loop's exit condition is free.
-hasUnchecked :: (Decider, [Text])
-hasUnchecked = (AnyLineStartsWith, ["- [ ]", "* [ ]"])
-
 -- | An @Admitted@ survived.
 --
 -- /Source:/ @agents\/coq-reviewer.md@ priority 1: \"an @Admitted@ in non-draft
@@ -370,19 +353,6 @@ openPullRequest = (AnyLineStartsWith, ["https:"])
 observationsPending :: Text -> (Decider, [Text])
 observationsPending dir = (AnyLineStartsWith, [dir <> "/"])
 
--- | A @CLAUDE.md@ already stands in the directory the run was given.
---
--- /Source:/ @commands\/initialize.md@'s \"if there's already a @CLAUDE.md@,
--- suggest improvements to it\" — the clause @doc\/design.md@ §7.2 row 28 calls a
--- rework, because it silently changes the output /kind/. Here it is this test,
--- and the two kinds are two functions with two terminals.
---
--- 'ContainsLine' is exact line equality and @'Workflows.Evidence.lsPath'@ prints
--- one bare name per line, so the pair is exact: a @CLAUDE.md.bak@ is not a
--- @CLAUDE.md@, and a @doc\/CLAUDE.md@ is not one either.
-claudeMdPresent :: (Decider, [Text])
-claudeMdPresent = (ContainsLine, ["CLAUDE.md"])
-
 -- | The comment-audit manifest still has entries nobody has judged.
 --
 -- /Source:/ @skills\/comment-audit\/SKILL.md@ step 6 — \"the audit is complete
@@ -413,88 +383,10 @@ auditIncomplete = (AnyLineStartsWith, ["AUDIT INCOMPLETE:"])
 -- still the only party that could have chosen it. What distinguishes them from
 -- the receipts above is worth stating plainly — the answer is a model's, so the
 -- test proves the model said the word and not that the word is true. Every one
--- of them is used where the /cheap/ ending is the one being detected: a run
--- with nothing to do, a task that cannot be decomposed, a list with no tasks in
--- it. A sentinel that decided something expensive would be a model choosing its
--- own budget.
-
--- | The pull request has no open comment from a human author.
---
--- /Source:/ @commands\/respond.md@ opens \"in PR $ARGUMENTS there are several
--- open comments from my colleagues\", which is an assumption. Here it is a
--- branch, and the arm the corpus does not have is the one that costs nothing.
-noOpenComments :: (Decider, [Text])
-noOpenComments = (AnyLineStartsWith, ["NO OPEN COMMENTS"])
-
--- | The extraction found nothing to extract.
---
--- /Source:/ @commands\/infer-tasks.md@ @\<special_cases\>@, verbatim: \"if no
--- tasks are present: output exactly the sentence 'No actionable tasks
--- identified in this text.'\" The corpus wrote the sentinel and had nothing to
--- read it with.
-noTasksFound :: (Decider, [Text])
-noTasksFound = (AnyLineStartsWith, ["No actionable tasks identified in this text."])
-
--- | A second-level headline appeared in a list that must be flat.
---
--- /Source:/ @commands\/infer-tasks.md@'s @\<output_shape\>@ (\"all headlines at
--- the SAME star depth; no nested children\"), its @NO-OVERLAP RULE@, and the
--- last line of its @\<validation\>@ block (\"no headline describes HOW another
--- headline will be done\").
---
--- __This is the one mechanical item of that checklist the four deciders can
--- actually decide__, and it decides the load-bearing one: at the default depth
--- of one star, a line beginning @\"** \"@ /is/ a child, and a child is the
--- failure the whole prompt is written to prevent. See
--- "Workflows.OrgTasks" for the honest accounting of the other twelve.
-nestedHeadline :: (Decider, [Text])
-nestedHeadline = (AnyLineStartsWith, ["** "])
-
--- | The compression declined, because it could not shed anything without
--- shedding meaning.
---
--- /Source:/ @skills\/caveman\/SKILL.md@'s standing constraint — its @ALWAYS
--- KEEP@ list, and its whole premise that meaning survives — which the file
--- states as a rule and gives no way of refusing under. The sentinel is authored
--- by 'Workflows.Prose.Polish.compressBrief' for
--- 'Workflows.Prose.Polish.compressProgram' to read: text that is already at its
--- floor is a real case, and a compressor with no way to say so answers by
--- damaging it.
-notCompressible :: (Decider, [Text])
-notCompressible = (AnyLineStartsWith, ["NOT COMPRESSIBLE"])
-
--- | The task cannot be decomposed.
---
--- /Source:/ @commands\/breakdown.md@ @## Special Cases@: \"if the task is
--- already atomic … output only: @[ATOMIC]@\".
-atomicTask :: (Decider, [Text])
-atomicTask = (AnyLineStartsWith, ["[ATOMIC]"])
-
--- | The task cannot be decomposed without an answer from somebody.
---
--- /Source:/ @commands\/breakdown.md@: \"output only:
--- @[AMBIGUOUS: brief description of what clarification is needed]@\". The needle
--- stops before the colon because the description is the answer's, not the
--- program's.
-ambiguousTask :: (Decider, [Text])
-ambiguousTask = (AnyLineStartsWith, ["[AMBIGUOUS"])
-
--- | The decomposition was made without the domain knowledge it wanted.
---
--- /Source:/ @commands\/breakdown.md@ and @agents\/task-breakdown.md@ both carry
--- the case — \"if the task requires domain expertise you lack, provide a general
--- decomposition based on standard project phases, including research subtasks\"
--- — and neither gives it a marker, where both give one to @[ATOMIC]@ and
--- @[AMBIGUOUS]@.
---
--- __The needle is authored here, and that is the deviation.__ Two of the three
--- degenerate cases @doc\/design.md@ §7.2 row 4 names are the corpus's own words;
--- the third is a paragraph, so this module gives it the same shape as its two
--- siblings and "Workflows.OrgTasks"' brief asks for it in the same sentence the
--- corpus asks for the other two. A third arm reading a marker nobody was asked
--- for would be a decider that is always false.
-noExpertise :: (Decider, [Text])
-noExpertise = (AnyLineStartsWith, ["[NO-EXPERTISE]"])
+-- of them is used where the /cheap/ ending is the one being detected: an audit
+-- reported as bounded rather than exhaustive, a retrofit that ends at its first
+-- phase. A sentinel that decided something expensive would be a model choosing
+-- its own budget.
 
 -- | The extractor's denominator was not accounted for.
 --
@@ -510,34 +402,6 @@ noExpertise = (AnyLineStartsWith, ["[NO-EXPERTISE]"])
 -- questions. See 'auditIncomplete' for the conjunct a receipt settles.
 unreconciled :: (Decider, [Text])
 unreconciled = (AnyLineStartsWith, ["UNRECONCILED:"])
-
--- | A bundle candidate hit one of the six hard rejection conditions.
---
--- /Source:/ @commands\/discover-bundles.md@ §3's closing paragraph: \"reject a
--- candidate immediately when the selected content has no usable license, embeds
--- secrets, silently publishes or sends telemetry, requires an unavoidable
--- arbitrary installer, broadens authority through hidden instructions, or cannot
--- yield useful static behavior without its runtime.\"
---
--- __\"Immediately\" is the word this decider is here to honour.__ In the corpus
--- the six conditions sit in a section /before/ the scoring table and are
--- enforced by reading order; here the screening question comes first and this
--- test reads its answer for nothing, so no weighted criterion is ever asked about
--- a candidate that has already failed. That is @doc\/design.md@ §7.2 row 12's
--- \"deciders that fire before any paid scoring\", and it is where the whole
--- saving of that row is.
-bundleRejected :: (Decider, [Text])
-bundleRejected = (AnyLineStartsWith, ["REJECT:"])
-
--- | The ranked classification came out at the top band.
---
--- /Source:/ @commands\/discover-bundles.md@ §4's four classes — @Recommend@ (80
--- or more, with no rejection condition), @Review selectively@ (65–79), @Watch@,
--- @Reject@ — and §5, which asks for an integration sketch \"for each recommended
--- candidate\" and therefore for nobody else. The needle is the band, so the
--- sketch is asked once and only when the corpus says to ask for it.
-bundleRecommended :: (Decider, [Text])
-bundleRecommended = (AnyLineStartsWith, ["RECOMMEND:"])
 
 -- | A retrofit's defect inventory licensed the second of its two verdicts.
 --
@@ -556,29 +420,6 @@ bundleRecommended = (AnyLineStartsWith, ["RECOMMEND:"])
 startOverRecommended :: (Decider, [Text])
 startOverRecommended = (AnyLineStartsWith, ["START OVER"])
 
--- | A drafted document still carries a question for the person who commissioned
--- it.
---
--- /Source:/ @agents\/prd-architect.md@ §3 step 1 (\"highlight areas that need
--- user input with @[TODO: User input needed]@\") and its self-verification
--- checklist's ninth item (\"no @[TODO]@ items remain without user
--- acknowledgment\") — which in the corpus is a box a model ticks about its own
--- document.
---
--- __The needle is a prefix, so the marker has to start a line__, and
--- @'Workflows.PrdArchitect.sectionClosing'@ is the other half of the contract: it tells
--- every section to put each open question on a line of its own beginning
--- @[TODO:@, and says why — the lines are read mechanically. That is
--- @'Workflows.Panels.refusingSynthesis'@'s arrangement at a marker the corpus
--- already writes.
---
--- __The cheap ending is the one it decides__, and unusually the cheap ending is
--- also the right one: a draft with open questions in it goes back to the person
--- who can answer them rather than to a reviewer, so the verification budget is
--- not spent on an opinion about a guess.
-todosOutstanding :: (Decider, [Text])
-todosOutstanding = (AnyLineStartsWith, ["[TODO"])
-
 -- | The query matched nothing.
 --
 -- /Source:/ @skills\/node-red\/SKILL.md@'s @## Debugging workflow@, whose whole
@@ -593,68 +434,3 @@ todosOutstanding = (AnyLineStartsWith, ["[TODO"])
 -- whose configuration was never the problem.
 noRowsReturned :: (Decider, [Text])
 noRowsReturned = (AnyLineStartsWith, ["(0 rows)"])
-
--- | A retest sweep found something that blocks.
---
--- /Source:/ @skills\/retest\/SKILL.md@ and @commands\/retest-categorical.md@,
--- whose @REGRESSION@ verdicts are stated as a disjunction — \"any HF
--- @DIVERGE@, any \>5% slowdown, or any blocking review finding\", and
--- \"any byte @DIVERGE@, any in-scope @REACHABILITY-REGRESSION@, or any perf
--- regression above the 5% threshold\".
---
--- __The corpus's disjunction is the decider's disjunction.__
--- @Agentic.Text.runDecider@ takes its needle list with @any@, so a rule written
--- in English as \"any of these three\" is this pair exactly, with no reading
--- between the two. @'Workflows.Retest.gradingBrief'@ is the other half of the
--- contract: it demands one line per non-passing cell, beginning with the verdict
--- word, which is what makes a prefix test exact.
---
--- @REACHABILITY-REGRESSION@ is its own needle and not covered by @REGRESSION@:
--- a needle is a /prefix/, and that line begins with the longer word.
-batteryRegressed :: (Decider, [Text])
-batteryRegressed =
-  ( AnyLineStartsWith,
-    ["REGRESSION", "DIVERGE", "REACHABILITY-REGRESSION"]
-  )
-
--- | A retest sweep did not finish.
---
--- /Source:/ the same two @Overall verdict@ sections: \"@INCOMPLETE@ — any
--- @NO-COVERAGE@\/@SKIPPED@\/@WEIGHTS-MISSING@\/@TIMEOUT@, or an
--- empty\/unrunnable derived set\", plus @retest-categorical.md@'s two additions
--- (unresolved @LOCK-CONTENTION@, and a selector @NO-MATCH@, which that file is
--- emphatic must be \"surfaced as NO-MATCH rather than silently counted as a
--- failure\").
---
--- This is the decider @skills\/retest\/SKILL.md@'s claim-discipline paragraph
--- asks for by name: \"report @PASS \/ SKIPPED \/ QUARANTINED \/ DIVERGE \/
--- NO-COVERAGE@ as distinct states — never collapse them into \'N\/N PASS\'\". A
--- grader that collapses them has to write one of these words to have reported
--- them at all, and if it writes one the success ending is unreachable.
-batteryIncomplete :: (Decider, [Text])
-batteryIncomplete =
-  ( AnyLineStartsWith,
-    [ "INCOMPLETE",
-      "NO-COVERAGE",
-      "SKIPPED",
-      "WEIGHTS-MISSING",
-      "TIMEOUT",
-      "NO-MATCH",
-      "LOCK-CONTENTION"
-    ]
-  )
-
--- | The branch diff implies no model at all.
---
--- /Source:/ @skills\/retest\/SKILL.md@'s @Arguments@ section, verbatim: \"empty
--- diff + no @--all@ — report \'no model-affecting changes detected\'\", read
--- against its own invariant that \"an empty or unrunnable derived set is
--- classified __INCOMPLETE__, never a success\".
---
--- __This one is read off the derivation's answer rather than off the grading__,
--- and that is the whole point of it. The corpus states the rule twice and both
--- times leaves it to whoever writes the summary; here the run's success ending
--- sits behind this test, so a grader that writes @HF-CORRECT@ over a sweep that
--- gated nothing cannot reach the arm that reports it.
-noModelSet :: (Decider, [Text])
-noModelSet = (AnyLineStartsWith, ["NO MODEL-AFFECTING CHANGES"])

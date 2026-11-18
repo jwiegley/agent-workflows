@@ -125,8 +125,7 @@
 -- __This row is host-specific on purpose.__ @doc\/design.md@ §7.4 row 22 says
 -- \"deeply host-specific — port last\", and it is the last of wave 5 for that
 -- reason. The paths, the config-node ids, the database name and the entity
--- families are one machine's, exactly as @'Workflows.TronDebug'@'s are one working
--- tree's. An input whose only sensible value is one string is a flag nobody will
+-- families are one machine's. An input whose only sensible value is one string is a flag nobody will
 -- ever vary; what /is/ an input here is the pair a session actually varies — which
 -- tab, and which node's history is being explained.
 {-# LANGUAGE BlockArguments #-}
@@ -179,9 +178,8 @@ import Prelude
 --
 -- These belong in "Workflows.Evidence" — that module is where the read-only rule
 -- could be broken, so it is reviewable as a unit. They are grouped here, in one
--- labelled block, for @'Workflows.TronDebug'@'s and @'Workflows.Retest'@'s reason:
--- they are one host's administration surface, the move is one cut and one paste,
--- and the exception is visible rather than scattered.
+-- labelled block, because they are one host's administration surface: the move
+-- is one cut and one paste, and the exception is visible rather than scattered.
 --
 -- __This block is the admin boundary.__ Three @node-red-admin@ invocations, one
 -- @psql@ read, one @jq@ read, and two of the skill's own Python scripts. There is

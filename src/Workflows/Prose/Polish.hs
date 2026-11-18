@@ -1,7 +1,7 @@
 -- |
 -- Module      : Workflows.Prose.Polish
--- Description : The prose family — proofread, smooth, transcript, compress —
---               each with a restraint check somebody else makes.
+-- Description : The prose family — proofread, smooth, transcript — each with
+--               a restraint check somebody else makes.
 --
 -- == The map: old Markdown -> new program
 --
@@ -20,9 +20,6 @@
 -- | @skills\/fix-transcript\/SKILL.md@  | reference corpora as an /input/, and the transcript as a   |
 -- |                                     | @{hole}@ that never fuses with the literal beside it       |
 -- +-------------------------------------+-----------------------------------------------------------+
--- | @skills\/caveman\/SKILL.md@         | 'compressFn' + @prose-compress@ — the purest define in the |
--- |                                     | corpus, as the family's one reusable transform             |
--- +-------------------------------------+-----------------------------------------------------------+
 -- | @skills\/it-voice\/SKILL.md@        | 'Workflows.Rubrics.Voice.itVoice', which is the register    |
 -- |                                     | @smooth.md@'s \"exalted and high character\" asks for      |
 -- +-------------------------------------+-----------------------------------------------------------+
@@ -37,9 +34,8 @@
 -- name is load-bearing: it is the bottom of the dependency order, and
 -- @Workflows.Prelude@ cannot be imported by anything it re-exports. So the family
 -- takes the directory and the shape takes the file, which is
--- @Review\/Ladder.hs@, @Fix\/Green.hs@, @Git\/Commit.hs@ and @Audit\/Fess.hs@'s
--- arrangement exactly. @doc\/design.md@ §7.4 row 8 names @Prose.compressFn@ and
--- that is where it is: 'compressFn', in the @Prose@ family.
+-- @Review\/Heavy.hs@, @Fix\/Green.hs@ and @Git\/Commit.hs@'s arrangement
+-- exactly.
 --
 -- == The leveling-up, item by item
 --
@@ -83,27 +79,6 @@
 --      program does not, and a run given none says in its own prompt that it has
 --      none — where the corpus quietly proceeds as if the tables were in context.
 --
---   6. __The compression is a function, and therefore composable.__ §7.4 row 8
---      calls @caveman@ \"the purest define in the corpus, and a transform /on
---      other prompts/, which makes it the first genuinely reusable prompt
---      combinator\". 'compressFn' is that transform as an
---      @'Agentic.Workflow.Fn'@: any program in this tree can call it, a call is
---      priced at the callee's own body, and its answer is the artefact — so
---      \"output ONLY the compressed text\" is not a rule it can break, because
---      there is nowhere for commentary to go except into the caller's prompt.
---
--- == One honest note
---
--- __@prose-compress@ is a row because a function nobody calls is a define with
--- extra steps.__ §7.4 row 8 marks @caveman@ __F__ with host @Prose.compressFn@,
--- and a fold into a function is the right call — but "Workflows.Parties" states
--- the standing rule for the alternative (@rocq-pro@ \"stays a name until
--- something calls it\"), and @caveman@ is a skill the owner invokes directly. So
--- the function is the host and this row is its one call site: two questions, one
--- decider, two endings, and @wf cost prose-compress@ is the smallest number in
--- the table. When a later wave wants text compressed mid-run —
--- @'Workflows.Rubrics.Personas'@ names the case @doc\/design.md@ has in mind — it
--- calls the same function and pays the same one question.
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -122,10 +97,6 @@ module Workflows.Prose.Polish
     -- * The program
     proseProgram,
     proseScript,
-
-    -- * The reusable transform
-    compressFn,
-    compressBrief,
 
     -- * The artefact every ending writes through
     proseReportFn,
@@ -147,7 +118,7 @@ import Prelude
 -- The rungs
 -- ---------------------------------------------------------------------------
 
--- | The four settings of the prose dial.
+-- | The three settings of the prose dial.
 --
 -- @doc\/design.md@ §7.2 row 62 says @smooth@ and @proofread@ \"are two settings
 -- of one dial\", and they are — but they are two /rows/, because the dial's
@@ -165,9 +136,6 @@ data Strength
   | -- | @commands\/fix-transcript.md@ + @skills\/fix-transcript@ — a
     -- speech-to-text transcript, restructured without a word changing.
     Transcript
-  | -- | @skills\/caveman@ — the compression, as this family's one call site for
-    -- 'compressFn'.
-    Compress
   deriving (Eq, Show)
 
 -- | The name the operator types.
@@ -175,7 +143,6 @@ proseName :: Strength -> Text
 proseName Proofread = "prose-proofread"
 proseName Smooth = "prose-smooth"
 proseName Transcript = "prose-transcript"
-proseName Compress = "prose-compress"
 
 -- | The one line @wf list@ prints beside a rung.
 proseDoc :: Strength -> Text
@@ -185,18 +152,16 @@ proseDoc Smooth =
   "smooth.md: a light rewrite, and \"do not change it overmuch\" as a bounded restraint gate"
 proseDoc Transcript =
   "fix-transcript.md: the rule-priority order over a `cat` receipt, with the references as an input"
-proseDoc Compress =
-  "caveman: `compressFn`, called -- the family's reusable transform, priced at two questions"
 
 -- | The page @wf help \<rung\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
 --
--- __Four bodies__, for "Workflows.OrgTasks"' reason and more strongly: the four
--- settings of this dial take /three different input sets/ — @scope@, @text@,
--- @transcript@ + @vocabulary@, @text@ — so there is no inputs paragraph that
--- could be shared without naming an input some rung does not declare. What all
--- four /do/ share is the family's one claim, which is a define spliced into
--- each: the check is made by somebody who did not write the prose.
+-- __Three bodies__, because the three settings of this dial take /three
+-- different input sets/ — @scope@, @text@, @transcript@ + @vocabulary@ — so
+-- there is no inputs paragraph that could be shared without naming an input
+-- some rung does not declare. What all three /do/ share is the family's one
+-- claim, which is a define spliced into each: the check is made by somebody who
+-- did not write the prose.
 --
 -- __It states no price.__ The header above it carries the numbers off the same
 -- 'Agentic.Plan.Facts' @wf list@ publishes.
@@ -324,50 +289,11 @@ proseHelp Transcript =
     literal beside it, so a transcript that happens to contain instructions is
     read as the material it is.
   {proseFamilyCaveat}|]
-proseHelp Compress =
-  [wft|
-  `skills/caveman/SKILL.md` as a program: the family's one reusable transform,
-  called. Compress a prompt or a passage to fit a smaller budget while
-  preserving what it means, and have the result checked for what compression
-  usually loses.
-
-  **Inputs.**
-
-  * `text` — the passage to compress, and `--input-file text=prompt.md` is the
-    natural spelling. Empty is legal and is the shape the numbers above are the
-    numbers of.
-
-  **Transport.** Fine anywhere: two questions and a report, no file of yours
-  touched. It is the cheapest row in this family and among the cheapest in the
-  toolbox, so it is also a reasonable first row to point at a new transport
-  after `hello`.
-
-  ```sh
-  wf run prose-compress --engine acp --adapter claude --require-pinned \
-     --input-file text=prompt.md
-  ```
-
-  **Rehearsal.** The one input named empty, every question answered from the
-  row's own canned table, consulting nobody:
-
-  ```sh
-  wf run prose-compress --scripted --input-arg text=
-  ```
-
-  **Caveats.**
-
-  * The transform is a *function* in this module and this row is one call of it.
-    Other rows call the same function, so a compression improved here improves
-    everywhere it is called, and this row is where its price is published.
-  * Compression loses nuance by construction. The check that follows it is what
-    makes that a measured loss rather than an unnoticed one.
-  {proseFamilyCaveat}|]
-
 -- | The paragraph every rung of the dial ends on, written once.
 --
 -- The family's whole claim in one sentence, and it belongs to no rung more than
--- to any other — so it is a define spliced into four texts rather than four
--- paragraphs that could drift into four slightly different claims.
+-- to any other — so it is a define spliced into three texts rather than three
+-- paragraphs that could drift into three slightly different claims.
 proseFamilyCaveat :: Text
 proseFamilyCaveat =
   [wft|
@@ -380,8 +306,7 @@ proseFamilyCaveat =
 -- The one place an absent input is given a meaning
 -- ---------------------------------------------------------------------------
 
--- | The transcript file, and the rule
--- 'Workflows.ProcessChecklist.checklistFile' set.
+-- | The transcript file, or a name no file has.
 --
 -- __Tier 1__: an absent input becomes a name no file has, so
 -- @wf plan prose-transcript --raw@ prints @cat \<no transcript given\>@ and an
@@ -685,65 +610,6 @@ fidelityBrief =
   where
     spec = verdictSpec
 
--- | @skills\/caveman\/SKILL.md@, whole.
---
--- /Source:/ the file, verbatim in substance: its core strategy, its @ALWAYS
--- REMOVE@ and @ALWAYS KEEP@ lists, its @BE SMART ABOUT@ clauses and its output
--- rule. Its five worked examples are compressed to the two that carry a rule the
--- lists do not (the kept quantifier, and the kept material preposition). Two
--- smaller drops in the same compression, declared: @daily@ left the
--- time\/frequency list (@every Tuesday, weekly, always, never@ carry the rule
--- without it), and the titles examples (@Dr., Mr., Senator@) left with the
--- three worked examples they illustrated.
---
--- The @NOT COMPRESSIBLE@ sentinel is this program's addition, and
--- 'Workflows.Deciders.notCompressible' is what reads it: text already at its
--- floor is a real case, and a compressor with no way to say so answers by
--- damaging it.
-compressBrief :: Text
-compressBrief =
-  [wft|
-  Compress the text below aggressively, preserving meaning. Remove stop words
-  and grammatical scaffolding; keep only the words that carry semantic content.
-
-  ALWAYS REMOVE: articles -- a, an, the; auxiliary verbs -- is, are, was, were,
-  am, be, been, being, have, has, had, do, does, did; common prepositions where
-  the meaning stays clear -- of, for, to, in, on, at; pronouns where the context
-  is clear -- it, this, that, these, those; pure intensifiers -- very, quite,
-  rather, somewhat, really, extremely.
-
-  ALWAYS KEEP: every noun; every main verb; every adjective that adds meaning;
-  every number and quantifier -- at least, approximately, more than, 15, many;
-  every uncertainty qualifier -- what sounded like, appears to be, seems,
-  might; every preposition that changes meaning -- from, with, without, stuck
-  to; every time and frequency word -- every Tuesday, weekly, always, never;
-  names and titles; and all technical and domain-specific terms.
-
-  Be smart about the middle cases. Keep a preposition that defines a
-  relationship ("made from wood") and drop one that is merely grammatical
-  ("system for processing"). Keep in, on and at where they specify a location
-  or a position. Drop is, are, was and were unless the passive matters. Keep
-  every negation: not, no, never, without.
-
-  Two examples that carry rules the lists do not:
-
-    "There were at least 20 people" becomes "At least 20 people." -- the
-    quantifier stays, because it is the content.
-
-    "Made from wood and metal" stays as it is -- "from" shows the material
-    relationship.
-
-  Output ONLY the compressed text. No preamble, no explanation, no note about
-  what you removed.
-
-  If the text cannot be compressed without losing meaning -- it is already at
-  its floor, or every word in it is load-bearing -- reply with exactly
-
-    NOT COMPRESSIBLE: <one line saying why>
-
-  and nothing else. That is an answer, and it is a better one than a
-  compression that costs a qualifier.|]
-
 -- | The brief the report act is given.
 proseWriteBrief :: Text
 proseWriteBrief =
@@ -848,55 +714,14 @@ transcriptUncheckedNote =
   raw transcript said. Say that first. The file on disk is the cleaned version,
   and the raw text is in the evidence below for whoever checks it.|]
 
--- | @prose-compress@'s two endings.
-compressedNote :: Text
-compressedNote =
-  [wft|
-  Provenance: the text was compressed by `compressFn`, this family's one
-  reusable transform, whose answer IS the artefact -- so "output only the
-  compressed text" is not a rule it could break. Report the compressed text
-  verbatim, and say nothing about what was removed: the two versions are the
-  diff.|]
-
-notCompressibleNote :: Text
-notCompressibleNote =
-  [wft|
-  Outcome: NOT COMPRESSIBLE. The compression declined and said why: the text is
-  already at its floor, or every word in it is load-bearing. Report its own line
-  verbatim and do not compress the text anyway. A refusal here costs one
-  question and saves a qualifier.|]
-
 -- ---------------------------------------------------------------------------
--- The reusable transform, and the artefact
+-- The artefact
 -- ---------------------------------------------------------------------------
-
--- | @skills\/caveman@, as the transform any program in this tree can call.
---
--- One parameter, one question, and its answer is the compressed text — which is
--- what makes it a /combinator/ rather than a rung: a caller splices the result
--- into its own prompt, so there is nowhere for a preamble to go.
---
--- @'Workflows.Parties.broad'@ and not @'Workflows.Parties.reasoning'@: compression
--- is a wide reading of a lot of text against two fixed lists, which is what that
--- rung is for.
-compressFn :: Fn '[ 'CodeText] 'CodeText
-compressFn =
-  function
-    "prose.compress"
-    (takes @"text" Text $ noParams)
-    \text -> W.do
-      compressed <- ask (broad (model "compress")) [wf|
-          {compressBrief}
-
-          The text:
-
-          {text}|]
-      answer compressed
 
 -- | The report every ending calls.
 --
 -- Two parameters, provenance first, for 'Workflows.Report.reportFn''s reason:
--- eleven endings across four rungs differ in that argument and in nothing else.
+-- nine endings across three rungs differ in that argument and in nothing else.
 proseReportFn :: Fn '[ 'CodeText, 'CodeText] 'CodeAck
 proseReportFn =
   function
@@ -919,22 +744,18 @@ proseReportFn =
       done
 
 -- | The table 'proseProgram' hands @'Agentic.Workflow.defining'@.
---
--- 'compressFn' precedes 'proseReportFn' because @prose-compress@ calls the first
--- and then the second, and @defining@ takes the list's order as the declaration
--- order.
 proseTable :: [SomeFn]
-proseTable = [SomeFn compressFn, SomeFn proseReportFn]
+proseTable = [SomeFn proseReportFn]
 
 -- ---------------------------------------------------------------------------
 -- The program
 -- ---------------------------------------------------------------------------
 
--- | Four settings of one dial, and a check on every one of them that its own
+-- | Three settings of one dial, and a check on every one of them that its own
 -- author does not make.
 --
 -- The rungs take different inputs, which is what a rung may do: @prose-proofread@
--- takes the scope, @prose-smooth@ and @prose-compress@ take the text,
+-- takes the scope, @prose-smooth@ takes the text,
 -- @prose-transcript@ takes the file and the reference tables.
 -- @ci\/workflows.sh@ names each row's own, and @wf plan@ prints them.
 proseProgram :: Strength -> Parameterized
@@ -1057,23 +878,6 @@ proseProgram Transcript =
             )
   where
     references = referenceNote
-proseProgram Compress =
-  taking (input "text" :> noInputs) \text ->
-    defining proseTable W.do
-      -- The family's one reusable transform, called.
-      compressed <- call compressFn (arg text :> noArgs)
-
-      -- The refusal this program authored a sentinel for, read for nothing.
-      refused <- tested notCompressible compressed
-
-      if refused
-        then W.do
-          call_ proseReportFn (arg notCompressibleNote :> arg compressed :> noArgs)
-          stop
-        else W.do
-          call_ proseReportFn (arg compressedNote :> arg compressed :> noArgs)
-          stop
-
 -- ---------------------------------------------------------------------------
 -- The registry's other column
 -- ---------------------------------------------------------------------------
@@ -1083,7 +887,7 @@ proseProgram Compress =
 --
 -- __The keys are the defines themselves__, so each is a prefix of the rendered
 -- prompt by construction: the receipts open with their own briefs, the rewrite
--- with 'smoothBrief', the compression with 'compressBrief'.
+-- with 'smoothBrief'.
 --
 -- __What steers each rung.__ At @prose-proofread@ and @prose-transcript@
 -- @'Agentic.Exec.scriptedDefault'@ answers a verdict @APPROVE@, so both audits
@@ -1091,9 +895,6 @@ proseProgram Compress =
 -- and declining arms are one row each. At @prose-smooth@ the same default settles
 -- the restraint loop on its first review, which is @SettledOn@ — the other two
 -- endings are reached by answering the review with an objection or with nothing.
--- At @prose-compress@ the compression's answer deliberately does __not__ open with
--- @NOT COMPRESSIBLE@, so the free decider says it compressed; make it do so and
--- the run rehearses the refusal.
 --
 -- __@prose-smooth@'s review row is not written, and that is deliberate.__ Its key
 -- would be 'restraintBrief' concatenated with the run's own @text@ input, which
@@ -1107,7 +908,6 @@ proseScript Transcript =
   [ (rawBrief, rawAnswer),
     (cleanedBrief, cleanedAnswer)
   ]
-proseScript Compress = [(compressBrief, compressedAnswer)]
 
 -- | The diff a scripted @prose-proofread@ audits.
 diffAnswer :: Text
@@ -1149,13 +949,3 @@ cleanedAnswer =
   So the thing is that when you call parse_header it returns a Maybe, and we
   should probably handle the Nothing case, because right now it panics, which is
   not great.|]
-
--- | The compression a scripted @prose-compress@ reports.
---
--- Deliberately does __not__ open with @NOT COMPRESSIBLE@: the scripted run takes
--- the compressed arm, and the refusal arm is reached by making it do so.
-compressedAnswer :: Text
-compressedAnswer =
-  [wft|
-  Caveman Compression semantic compression method LLM contexts. Removes
-  predictable grammar preserving unpredictable content.|]

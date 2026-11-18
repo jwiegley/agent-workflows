@@ -97,10 +97,9 @@
 -- whose details decide the diagnosis. Drop it from the diagnostic path, or make
 -- compression an earlier question with its own handle.\"
 --
--- __It is dropped.__ @'Workflows.Prose.Polish.compressProgram'@ exists and this
--- module does not call it: an Alertmanager payload's value is in its label set,
--- its threshold and its timestamps, and those are precisely what a compressor
--- sheds. The alert arrives as a @{hole}@ — data, spliced whole, never fused with
+-- __It is dropped.__ This module compresses nothing: an Alertmanager payload's
+-- value is in its label set, its threshold and its timestamps, and those are
+-- precisely what a compressor sheds. The alert arrives as a @{hole}@ — data, spliced whole, never fused with
 -- the sentence beside it — and the /routing/ that the compression was presumably
 -- meant to make cheap is free instead: 'severityOf' reads the payload's own
 -- @severity=@ label in ordinary Haskell, before the program exists.
@@ -326,8 +325,7 @@ nixHelp r =
 
 -- | The party that edits the configuration.
 --
--- A @tool@ with __no__ argv, for 'Workflows.ProcessChecklist.worker'\''s reason: which
--- Nix files a repair touches is whatever the diagnosis says, and an
+-- A @tool@ with __no__ argv, deliberately: which Nix files a repair touches is whatever the diagnosis says, and an
 -- @'Agentic.Workflow.act'@ at @'Agentic.Raw.CodeAck'@ is the only kind of answer
 -- the ACP transport grants write authority to. Everything this module /can/ name
 -- as an argv is in "Workflows.Evidence", and the three things it deliberately
@@ -772,8 +770,7 @@ nixReportBrief =
 --
 -- __The third parameter is a @verdict@ and not a @text@__, which is what lets
 -- every arm splice the driver's own first failing line rather than a paraphrase
--- of it. A verdict interpolates into a prompt; that is the same property
--- @'Workflows.MeetingNotes.notesReportFn'@ turns on, and here it is the reason all five
+-- of it. A verdict interpolates into a prompt, and that is the reason all five
 -- endings can share one report function.
 nixReportFn :: Fn '[ 'CodeText, 'CodeText, 'CodeVerdict] 'CodeAck
 nixReportFn =

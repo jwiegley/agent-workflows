@@ -1,7 +1,7 @@
 -- |
 -- Module      : Workflows.Partner
--- Description : The two-agent partnership — one reviewing half with two
---               settings, and the draining half that consumes what it writes.
+-- Description : The two-agent partnership — the reviewing half, and the
+--               draining half that consumes what it writes.
 --
 -- == The map: old Markdown -> new program
 --
@@ -9,18 +9,14 @@
 -- | @~\/src\/nix\/config\/ai@            | here                                                      |
 -- +======================================+===========================================================+
 -- | @commands\/partner-reviewer.md@      | @partner-reviewer@ — the observation contract, over        |
--- |                                      | @heavy-review@'s seven passes, which is the review command |
+-- |                                      | @heavy-review@'s five passes, which is the review command  |
 -- |                                      | that file names                                            |
--- +--------------------------------------+-----------------------------------------------------------+
--- | @commands\/partner-collaborator.md@  | @partner-collaborator@ — the same contract over            |
--- |                                      | @deep-review@'s roster, which is the review command /that/ |
--- |                                      | file names, plus the ideation pass as @drawing 3@          |
 -- +--------------------------------------+-----------------------------------------------------------+
 -- | @commands\/partner-cleanup.md@       | @partner-cleanup@ — the drain, two rounds, each behind a   |
 -- |                                      | free test over a @find@ receipt, then @call_ commitFn@     |
 -- +--------------------------------------+-----------------------------------------------------------+
--- | @commands\/heavy-review.md@,         | @'Workflows.Review.Ladder.tierRoster'@ at @Heavy@ and at   |
--- | @commands\/deep-review.md@           | @Deep@ — the rosters, not a prose reference to a command   |
+-- | @skills\/heavy-review\/SKILL.md@     | @'Workflows.Review.Heavy.heavyRoster'@ — the roster, not a |
+-- |                                      | prose reference to a command                              |
 -- +--------------------------------------+-----------------------------------------------------------+
 -- | @commands\/commit.md@                | @'Workflows.Git.Commit.commitFn'@, called                   |
 -- +--------------------------------------+-----------------------------------------------------------+
@@ -28,45 +24,20 @@
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
 -- modified by this module, and no party in it points at that tree.
 --
--- == The duplication this ends, and the drift it had already caused
---
--- @doc\/design.md@ §7.2 row 39: @partner-reviewer.md@ and
--- @partner-collaborator.md@ are \"an ~85 % duplication that has __already
--- drifted__ — a differing Category enum, a typo on one side\". Both are true of
--- the files as they stand: the collaborator's contract carries @| Idea@ and the
--- reviewer's does not, which is correct, and the collaborator's setup section
--- also carries \"using etiher @obr@\", which is not.
---
--- Here there is one contract ('observationContract'), one category vocabulary
--- ('observationCategories'), and the @Idea@ row is __derived__ from the one
--- setting that distinguishes the two commands — so the enum cannot differ
--- between them, and a category added reaches both by being added.
---
--- __The two flags @doc\/design.md@ §8 names__ are 'ideasOn' and the role itself:
--- @ideas=off@ is @partner-reviewer@, @ideas=on@ is @partner-collaborator@, and
--- @Cleanup@ is the other half of the partnership. Three commands, one program,
--- two settings — and three rows, because the three differ in roster, in receipts
--- and in price, which is what @README@ house rule 7 says a row differs in.
+-- __Two roles, two rows.__ The reviewing half and the draining half differ in
+-- roster, in receipts and in price, which is what @README@ house rule 7 says a
+-- row differs in.
 --
 -- == The leveling-up, item by item
 --
 --   1. __\"Use @heavy-review@ if available, else review manually\" becomes a
---      roster.__ Both files delegate to a review command by name and then supply
---      a fallback for its absence. The command is
---      "Workflows.Review.Ladder" and its rungs are values, so
---      'partnerRoster' /is/ @heavy-review@'s seven passes at @partner-reviewer@
---      and @deep-review@'s roster at @partner-collaborator@ — the difference
---      between the two files, which in the corpus is a word in a sentence, is
---      one argument here. The fallback disappears because the passes cannot be
---      unavailable.
+--      roster.__ The reviewing file delegates to a review command by name and
+--      then supplies a fallback for its absence. The command is
+--      "Workflows.Review.Heavy" and its roster is a value, so 'partnerRoster'
+--      /is/ @heavy-review@'s five passes at @partner-reviewer@. The fallback
+--      disappears because the passes cannot be unavailable.
 --
---   2. __\"Three wild ideas\" is @drawing 3@.__ §7.2 row 38: the idea panel is
---      \"@drawing 3@ on one lateral party, which is what \'three wild ideas\'
---      /means/\". Three draws of one prompt are three questions, priced apart,
---      each answered without sight of the others — which is the whole of what
---      the corpus's numbered ideation list is asking for and cannot say.
---
---   3. __The observation count is a receipt.__ Both files end by asking the
+--   2. __The observation count is a receipt.__ The reviewing file ends by asking the
 --      reviewer to report \"the number of actionable observations written\" and
 --      \"the observation filenames written\" — a report by the writer about its
 --      own writing. Here the directory is read back with
@@ -74,8 +45,8 @@
 --      'Workflows.Deciders.observationsPending' decides it for zero questions, so
 --      the arm that wrote nothing says so and cannot say otherwise.
 --
---   4. __The watch loop dissolves, and the unit is one commit.__ Both reviewing
---      files are a polling loop: read the last-reviewed SHA from
+--   3. __The watch loop dissolves, and the unit is one commit.__ The reviewing
+--      file is a polling loop: read the last-reviewed SHA from
 --      @.git\/partner-reviewer\/@, sleep fifteen seconds, compare against @HEAD@.
 --      A program here is a /bounded, priced/ run — there is no sleep, no
 --      persistent watcher state, and nothing to poll — and §7.2 row 38 says the
@@ -86,13 +57,12 @@
 --      @.git@, and a program that priced it would be pricing somebody else's
 --      bookkeeping.
 --
---   5. __The rescan-before-committing is a decider, not a discipline.__
+--   4. __The rescan-before-committing is a decider, not a discipline.__
 --      @partner-cleanup.md@ says to rescan for newly arrived observations before
 --      committing, twice, in two sections. Here each round is entered behind
 --      'Workflows.Deciders.observationsPending' over a fresh @find@ receipt —
---      zero questions per round — which is
---      "Workflows.ProcessChecklist"'s shape and, as there, the honest reading of a
---      design cell that sketched a @revisingOn@. See the note below.
+--      zero questions per round — which is the honest reading of a design cell
+--      that sketched a @revisingOn@. See the note below.
 --
 -- == How to invoke it so the review is somebody else's
 --
@@ -113,9 +83,9 @@
 --     then sees its own prompt and nothing else, which is the stronger of the
 --     two.
 --
--- The same holds of @partner-collaborator@, and of @partner-cleanup@ for a
--- different reason: the cleanup /edits/, so it wants the working tree, and it is
--- the one of the three that has no business being put somewhere else.
+-- The same does not hold of @partner-cleanup@, for a different reason: the
+-- cleanup /edits/, so it wants the working tree, and it has no business being
+-- put somewhere else.
 --
 -- __Neither spelling is checked here, and the report says which was used.__
 -- @run.engine@ ('Agentic.Workflow.runFacts') reaches this row's report, so a
@@ -127,9 +97,8 @@
 --
 -- __@partner-cleanup@ is not a @revisingOn@, and §7.2 row 37 sketches one.__ That
 -- cell reads \"the drain loop is @revisingOn@ settled by an @ls@ receipt read by
--- a decider\". It is not writable, for the reason
--- "Workflows.ProcessChecklist"'s header sets out at length and
--- "Workflows.Gates"' haddock states as grammar: a bounded revision's review
+-- a decider\". It is not writable, for the reason "Workflows.Gates"' haddock
+-- states as grammar: a bounded revision's review
 -- clause is a __verdict__ question, so a @'Agentic.Workflow.decide'@ — which
 -- yields a flag — cannot be one, and a revision's body is exactly one review and
 -- one amendment, so a per-round pipeline (assign the batch, then review what came
@@ -171,7 +140,6 @@ module Workflows.Partner
     partnerRoleName,
     partnerDoc,
     partnerHelp,
-    ideasOn,
 
     -- * The program
     partnerProgram,
@@ -208,7 +176,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Workflows.Git.Commit (commitFn)
 import Workflows.Prelude
-import Workflows.Review.Ladder (Tier (Deep, Heavy), tierRoster)
+import Workflows.Review.Heavy (heavyRoster)
 import Prelude
 
 -- $borrowed
@@ -217,7 +185,7 @@ import Prelude
 -- ('observationContract'); these three are the rest of the same contract — what
 -- a defect pass is told to report, what the publishing act is told above the
 -- contract, and how the directory is read back. "Workflows.WiggumDuet" runs a
--- four-seat review /inside/ a work loop and publishes through exactly this
+-- five-seat review /inside/ a work loop and publishes through exactly this
 -- protocol, so it holes these three rather than saying the same thing again in
 -- its own words: two spellings of one contract is a contract that drifts, and
 -- the drift would be invisible because each spelling would pass its own canned
@@ -227,46 +195,40 @@ import Prelude
 -- The roles
 -- ---------------------------------------------------------------------------
 
--- | The three commands of the partnership, as one program's three settings.
+-- | The two commands of the partnership, as one program's two settings.
 data PartnerRole
   = -- | @commands\/partner-reviewer.md@ — defects only, over
     -- @heavy-review@'s passes.
     Reviewer
-  | -- | @commands\/partner-collaborator.md@ — defects over @deep-review@'s
-    -- roster, and the ideation pass beside them.
-    Collaborator
   | -- | @commands\/partner-cleanup.md@ — the other half: drain the directory
-    -- the two above fill, then commit once.
+    -- the reviewer fills, then commit once.
     Cleanup
   deriving (Eq, Show)
 
--- | The name the operator types — the owner's own three, unchanged.
+-- | The name the operator types — the owner's own two, unchanged.
 partnerRoleName :: PartnerRole -> Text
 partnerRoleName Reviewer = "partner-reviewer"
-partnerRoleName Collaborator = "partner-collaborator"
 partnerRoleName Cleanup = "partner-cleanup"
 
 -- | The one line @wf list@ prints beside a role.
 partnerDoc :: PartnerRole -> Text
 partnerDoc Reviewer =
   "partner-reviewer.md: heavy-review's passes over one commit, published as observation files"
-partnerDoc Collaborator =
-  "partner-collaborator.md: deep-review's roster plus three drawn ideas, as observation files"
 partnerDoc Cleanup =
   "partner-cleanup.md: two drain rounds behind a free `find` test, then one `commitFn` call"
 
 -- | The page @wf help \<role\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
 --
--- One text at three settings, as 'partnerDoc' and 'ideasOn' are. All three take
--- the same three inputs and publish into or drain from one directory, so the
--- inputs paragraph is written once.
+-- One text at two settings, as 'partnerDoc' is. Both take the same two inputs
+-- and publish into or drain from one directory, so the inputs paragraph is
+-- written once.
 --
--- __The transport paragraph is per-role because the truth is.__ Two of the
--- three are worth having only because they are /not/ the party that wrote the
--- code, and nothing in the program can secure that; the third edits, so it
--- belongs in the work's own tree. A shared paragraph would give exactly the
--- wrong advice to one of the three.
+-- __The transport paragraph is per-role because the truth is.__ The reviewer is
+-- worth having only because it is /not/ the party that wrote the code, and
+-- nothing in the program can secure that; the cleanup edits, so it belongs in
+-- the work's own tree. A shared paragraph would give exactly the wrong advice
+-- to one of the two.
 --
 -- __It states no price.__ The header above it carries the numbers off the same
 -- 'Agentic.Plan.Facts' @wf list@ publishes.
@@ -281,34 +243,30 @@ partnerHelp r =
     not a phrase a model interprets. Empty is `HEAD`.
   * `observations` — the directory observation files are published into, or
     drained from. It is an argv too. Empty is `doc/observations`, which is where
-    all three look by default, so the reviewing half and the draining half meet
+    both look by default, so the reviewing half and the draining half meet
     without either being told twice.
-  {pathsInput}
 
   **Transport.** {transport}
   {paneNote}
 
   ```sh
   wf run {row} {live} \
-     --input-arg commit=HEAD --input-arg observations=doc/observations \
-     {pathsFlag}
+     --input-arg commit=HEAD --input-arg observations=doc/observations
   ```
 
-  **Rehearsal.** All three inputs named empty, every question answered from the
+  **Rehearsal.** Both inputs named empty, every question answered from the
   row's own canned table, consulting nobody:
 
   ```sh
-  wf run {row} --scripted --input-arg commit= --input-arg observations= \
-     --input-arg paths=
+  wf run {row} --scripted --input-arg commit= --input-arg observations=
   ```
 
   **Caveats.**
 
   {caveat}
-  * One observation file per finding is the contract, and it is one contract for
-    all three rows rather than one per command: the category vocabulary is
-    derived from the single setting that distinguishes reviewer from
-    collaborator, so a category added reaches both by being added.
+  * One observation file per finding is the contract, and it is one contract
+    for every row that publishes or drains observations, so a category added
+    reaches all of them by being added.
   |]
   where
     row = partnerRoleName r
@@ -317,16 +275,9 @@ partnerHelp r =
       Reviewer ->
         [wft|
         `commands/partner-reviewer.md` as a program: the observation contract
-        over `heavy-review`'s seven passes — which is the review command that
+        over `heavy-review`'s five passes — which is the review command that
         file names — publishing one file per actionable finding, and priced
         exactly because it neither loops nor branches.|]
-      Collaborator ->
-        [wft|
-        `commands/partner-collaborator.md` as a program: the same contract over
-        `deep-review`'s roster — which is the review command *that* file names —
-        with the ideation pass beside it as three drawn ideas. The one setting
-        that separates it from `partner-reviewer` also adds the `Idea` category,
-        so the two vocabularies cannot drift.|]
       Cleanup ->
         [wft|
         `commands/partner-cleanup.md` as a program: the other half of the
@@ -334,37 +285,14 @@ partnerHelp r =
         receipt — bytes the answering model did not write — and then one call of
         the commit discipline.|]
 
-    pathsInput = case r of
-      Collaborator ->
-        [wft|
-        * `paths` — the changed-file list, one path per line, and
-          `git diff --name-only > changed.txt` is the usual way to make one. At
-          this role it *widens the roster* with the language reviewers the
-          commit touches, in ordinary Haskell before the program exists, so
-          `plan` must be given the same `paths=` the run will use. An empty list
-          is the required lenses and the performance pass — never an empty
-          panel.|]
-      Reviewer ->
-        [wft|
-        * `paths` — the changed-file list, one path per line. At this role the
-          roster is `heavy-review`'s own fixed seven, so the file list selects
-          **nothing** and this row's price does not move with it. It is declared
-          because the three roles share one invocation.|]
-      Cleanup ->
-        [wft|
-        * `paths` — the changed-file list, one path per line. This role reads no
-          reviewer roster at all — it drains a directory and commits — so the
-          file list selects **nothing** here. It is declared because the three
-          roles share one invocation.|]
-
     transport = case r of
       Cleanup ->
         [wft|
         The work's own pane, or an adapter with `--scratch "$PWD"`. This is the
-        role of the three that *edits*: it drains the observation files into
+        role of the two that *edits*: it drains the observation files into
         changes and calls the commit discipline, so it belongs in the tree the
         observations are about.|]
-      _ ->
+      Reviewer ->
         [wft|
         Somewhere that is **not** the work. A partner review is worth having
         because it is not the party that wrote the code, and nothing in the
@@ -376,12 +304,7 @@ partnerHelp r =
 
     live = case r of
       Reviewer -> [wft|--session "$PANE_R" --require-pinned|]
-      Collaborator -> [wft|--engine acp --adapter claude --require-pinned|]
       Cleanup -> [wft|--session "$PANE_W" --require-pinned|]
-
-    pathsFlag = case r of
-      Cleanup -> [wft|--input-arg paths=|]
-      _ -> [wft|--input-file paths=changed.txt|]
 
     caveat = case r of
       Reviewer ->
@@ -389,11 +312,6 @@ partnerHelp r =
         * It publishes; it does not fix. The files it writes are consumed by
           `partner-cleanup`, and running the reviewer without ever draining the
           directory is how an observations directory becomes an archive.|]
-      Collaborator ->
-        [wft|
-        * The three drawn ideas are drawn rather than ranked, and they are the
-          only difference in kind from `partner-reviewer`. If ideas are not
-          wanted, the cheaper row is the other one.|]
       Cleanup ->
         [wft|
         * The cheapest ending is the honest one and it costs almost nothing: a
@@ -402,15 +320,6 @@ partnerHelp r =
           so.
         * It commits. The decomposition is the commit discipline's, called as a
           function, so what lands is what that row would have landed.|]
-
--- | @ideas=on@, the first of the two settings @doc\/design.md@ §8 names.
---
--- __Tier 1__, and it does two things: it adds the ideation panel, and it adds the
--- @Idea@ row to 'observationCategories' — so the enum the two corpus files have
--- already drifted on is derived from the one fact that distinguishes them.
-ideasOn :: PartnerRole -> Bool
-ideasOn Collaborator = True
-ideasOn _ = False
 
 -- ---------------------------------------------------------------------------
 -- The two places an absent input is given a meaning
@@ -434,7 +343,7 @@ observationsDir d
 --
 -- __Tier 1__, and the default is @partner-reviewer.md@'s own: \"empty: start
 -- from the current @HEAD@\". A run given no commit reviews @HEAD@, which is what
--- both files do when they start.
+-- that file does when it starts.
 commitRev :: Text -> Text
 commitRev c
   | T.null (T.strip c) = "HEAD"
@@ -444,23 +353,20 @@ commitRev c
 -- The contract, once
 -- ---------------------------------------------------------------------------
 
--- | The @**Category**@ vocabulary of the observation file, derived.
+-- | The @**Category**@ vocabulary of the observation file.
 --
 -- /Source:/ @commands\/partner-reviewer.md@'s @## Observation File Contract@
--- (six categories) and @commands\/partner-collaborator.md@'s (the same six plus
--- @Idea@). One list, and the seventh row appears exactly when the ideation pass
--- does.
+-- (six categories).
 --
 -- __Deliberately not @'Workflows.Rubrics.Finding.categories'@__, and the reason
 -- is worth one line: that vocabulary is the /review report's/ — ten rows
 -- including @Simplification@ and @Dead Code@ — and this one is the /observation
 -- file's/, six rows including @Maintainability@, which the review vocabulary
--- does not carry. They are two artefacts with two schemas. What this module ends
--- is the drift between the two partner commands; the drift between them and
--- @Rubrics.Finding@ is not drift, it is a difference, and
+-- does not carry. They are two artefacts with two schemas, and the difference
+-- between them and @Rubrics.Finding@ is not drift, it is a difference;
 -- "Workflows.Rubrics.Finding"'s header is where the review one is argued.
-observationCategories :: Bool -> [Text]
-observationCategories ideas =
+observationCategories :: [Text]
+observationCategories =
   [ "Bug",
     "Security",
     "Performance",
@@ -468,17 +374,16 @@ observationCategories ideas =
     "Documentation",
     "Maintainability"
   ]
-    <> ["Idea" | ideas]
 
--- | The observation file contract, once, where the corpus has it twice.
+-- | The observation file contract, once.
 --
--- /Source:/ both files' @## Observation File Contract@ and @## Atomic Write
--- Requirement@ sections, whose shape is carried exactly — the header block, the
--- five prose sections, the timestamp filename scheme, and the temp-then-rename
--- rule. The category line is derived from 'observationCategories'; the @Idea@
--- reading of the five sections appears only when the ideation pass does.
-observationContract :: Bool -> Text
-observationContract ideas =
+-- /Source:/ @commands\/partner-reviewer.md@'s @## Observation File Contract@ and
+-- @## Atomic Write Requirement@ sections, whose shape is carried exactly — the
+-- header block, the five prose sections, the timestamp filename scheme, and the
+-- temp-then-rename rule. The category line is derived from
+-- 'observationCategories'.
+observationContract :: Text
+observationContract =
   [wft|
   Publish each finding as its own observation entry: one file per finding, and
   a file must be COMPLETE before it appears in the observations directory.
@@ -524,45 +429,22 @@ observationContract ideas =
   it.
 
   Do not stage and do not commit anything. This half of the partnership
-  produces coordination files and nothing else.{ideaReading}|]
+  produces coordination files and nothing else.|]
   where
-    categoryLine = T.intercalate " | " (observationCategories ideas)
-    ideaReading :: Text
-    ideaReading
-      | not ideas = ""
-      -- The separator is a lit and not part of the fence: a fence drops its
-      -- leading blank lines, and this paragraph's whole job is to arrive after
-      -- one.
-      | otherwise =
-          "\n\n"
-            <> [wft|
-               For a `Category: Idea` file, keep the same headers and read them
-               as: **Problem** = the idea and the gap it addresses, **Impact** =
-               why it is worth doing, **Suggested Fix** = a concrete first step,
-               **Verification** = how to validate that it pays off. Tie it to
-               the commit that inspired it, and give it the severity its value
-               deserves -- usually Low.|]
+    categoryLine = T.intercalate " | " observationCategories
 
 -- ---------------------------------------------------------------------------
 -- The roster each reviewing role fans out over
 -- ---------------------------------------------------------------------------
 
--- | The review each reviewing role runs, as the roster of the command that role
--- names.
+-- | The review each role runs, as the roster of the command that role names.
 --
--- /Source:/ @partner-reviewer.md@ — \"use the local @heavy-review@ command\" —
--- and @partner-collaborator.md@ — \"use the local @deep-review@ command or skill
--- if available\". One word apart in the corpus, one argument apart here.
---
--- __House rule WR-1__: the @paths@ input shapes only the @Deep@ roster's
--- language members, and @'Workflows.Review.Ladder.tierRoster'@ at the empty file
--- list is already the four required lenses plus the performance pass — never
--- empty — so @''@ means the default roster and @'Agentic.Workflow.panel'@ is
--- never handed @[]@.
-partnerRoster :: PartnerRole -> [Text] -> Roster
-partnerRoster Reviewer _ = tierRoster Heavy []
-partnerRoster Collaborator files = tierRoster Deep files
-partnerRoster Cleanup _ = []
+-- /Source:/ @partner-reviewer.md@ — \"use the local @heavy-review@ command\".
+-- The draining role reviews nothing, so its roster is empty and no panel is
+-- built from it.
+partnerRoster :: PartnerRole -> Roster
+partnerRoster Reviewer = heavyRoster
+partnerRoster Cleanup = []
 
 -- ---------------------------------------------------------------------------
 -- The prompts, transplanted
@@ -570,7 +452,7 @@ partnerRoster Cleanup _ = []
 
 -- | What the commit receipt is introduced as.
 --
--- /Source:/ both files' @## Review Procedure@ step 3, which names this exact
+-- /Source:/ @partner-reviewer.md@'s @## Review Procedure@ step 3, which names this exact
 -- command as what to read when the review tool will not take a @\<sha\>^!@
 -- argument. Here it is the only reading, which is the point — see
 -- @'Workflows.Evidence.gitShowCommit'@.
@@ -584,7 +466,7 @@ commitBrief =
 -- | What every defect member is told about the shape of its block, and what it
 -- must leave alone.
 --
--- /Source:/ both files' @## Review Procedure@ items 4 to 6 — the actionable-
+-- /Source:/ @partner-reviewer.md@'s @## Review Procedure@ items 4 to 6 — the actionable-
 -- defect list, the exclusion of coordination-only changes, and the
 -- prefer-silence rule, which is the best sentence in either file.
 defectClosing :: Text
@@ -606,48 +488,6 @@ defectClosing =
   becomes files somebody else has to read and drain, so a finding that is not
   worth acting on is worse here than elsewhere.|]
 
--- | @commands\/partner-collaborator.md@'s @## Ideas and Suggestions@ section,
--- as the brief of one drawn question.
---
--- /Source:/ that section, whole: the opt-in-on-quality rule, the five-step
--- lateral procedure, and its closing constraint. The section's own numbered list
--- asks for \"three wild ideas\" from one reading; here the /question/ is drawn
--- three times, so the three are three independent answers rather than three
--- items one answer was asked to produce.
-ideationBrief :: Text
-ideationBrief =
-  [wft|
-  Beyond defects, surface one genuinely useful new idea sparked by the commit
-  below: a better design, a missing capability, a follow-on optimisation, a
-  simpler formulation, or where this work could go next.
-
-  Be playful and think laterally. Instead of refining the obvious solution
-  head-on, move sideways: reframe the problem, attack it from an oblique angle,
-  and let an unexpected association suggest an approach a straight-line
-  analysis would never reach. Work this way:
-
-  1. Identify a hidden assumption the commit takes for granted -- about the
-     data, the hardware, the workflow, the order of operations, what "must" be
-     true.
-  2. Invert that assumption and follow where it leads.
-  3. Reach for a technique from an unrelated discipline -- biology, logistics,
-     music, finance, game design -- and apply it here.
-  4. Explain why the seemingly crazy result might actually work: the concrete
-     mechanism that makes it plausible, not the vibe.
-
-  This is strictly opt-in on quality. Give the idea ONLY if it is concrete,
-  grounded in the code you just read, and clearly valuable. If you have
-  nothing, or what you have is weak, reply with exactly
-
-    NO IDEA WORTH KEEPING
-
-  and nothing else. Silence is better than noise, and padding a review with a
-  speculative direction to look thorough is the failure this instruction
-  exists to prevent.
-
-  An idea never displaces or dilutes an actionable defect: they are different
-  things and they are collected separately.|]
-
 -- | What the publishing act is told, above the contract.
 publishBrief :: Text
 publishBrief =
@@ -664,7 +504,7 @@ publishBrief =
 
 -- | What the closing directory receipt is introduced as.
 --
--- /Source:/ both files' @## Reporting@ section, which asks the writer how many
+-- /Source:/ @partner-reviewer.md@'s @## Reporting@ section, which asks the writer how many
 -- files it wrote. These bytes are the answer, and they are not the writer's.
 publishedBrief :: Text
 publishedBrief =
@@ -786,30 +626,22 @@ partnerWriteBrief =
 -- separateness of context is the engine's business — see this module's header for
 -- the two invocations that get it — and 'onThisRun' appends the fact rather than
 -- letting the word carry it.
-publishedNote :: PartnerRole -> Text
-publishedNote role =
+publishedNote :: Text
+publishedNote =
   "Provenance: one commit was read as a `git show` receipt and reviewed by "
-    <> rosterWord
+    <> "`heavy-review`'s five passes"
     <> [wft|
        , each pass put as a separate question over the same bytes and told
        nothing of what the others said|]
-    <> ideaWord
     <> [wft|
        . The observation files were then published under the standing contract,
        and the directory was read back with `find`: the receipt below is the
        count and the filenames, and it is not the writer's account of its own
        work. Nothing was staged and nothing was committed.|]
-  where
-    rosterWord
-      | role == Reviewer = "`heavy-review`'s seven passes"
-      | otherwise = "`deep-review`'s roster"
-    ideaWord
-      | ideasOn role = ", beside three separately drawn ideation passes"
-      | otherwise = ""
 
 -- | The run's own engine, appended to whichever ending was reached.
 --
--- __Three roles, five endings, one statement about the run.__ Same shape and
+-- __Two roles, five endings, one statement about the run.__ Same shape and
 -- same reason as @wiggum@'s: the endings differ in what happened and not in what
 -- this run /was/, so the fact goes on once here instead of five times in five
 -- notes that would then have to be kept in step.
@@ -835,7 +667,7 @@ onThisRun engine note =
 
 -- | The reviewing arm where nothing was written.
 --
--- /Source:/ both files' \"prefer zero observations over noisy observations\",
+-- /Source:/ @partner-reviewer.md@'s \"prefer zero observations over noisy observations\",
 -- which is an instruction with no ending. This is the ending.
 nothingPublishedNote :: Text
 nothingPublishedNote =
@@ -958,9 +790,9 @@ cleanupRoundFn =
 -- | The report every ending calls.
 --
 -- Three parameters, and the middle one is the load-bearing one: the /listing/ is
--- always the @find@ receipt, so every one of the six endings reports the
+-- always the @find@ receipt, so every one of the five endings reports the
 -- directory's own bytes rather than somebody's count of them. The third is
--- whatever that ending has to show — the defect document at the reviewing roles,
+-- whatever that ending has to show — the defect document at the reviewing role,
 -- the round's review at the draining one — and the arms differ in the first.
 partnerReportFn :: Fn '[ 'CodeText, 'CodeText, 'CodeText] 'CodeAck
 partnerReportFn =
@@ -1004,13 +836,10 @@ partnerTable =
 -- The program
 -- ---------------------------------------------------------------------------
 
--- | Three roles, one contract, and a receipt at every ending.
+-- | Two roles, one contract, and a receipt at every ending.
 --
--- Three inputs. @commit@ is the revision under review and defaults to @HEAD@;
--- @observations@ is the directory and defaults to @doc\/observations@;
--- @paths@ is the file list, one per line, and it widens
--- @partner-collaborator@'s roster with the language reviewers the commit
--- touches — tier 1, before the program exists.
+-- Two inputs. @commit@ is the revision under review and defaults to @HEAD@;
+-- @observations@ is the directory and defaults to @doc\/observations@.
 --
 -- And one the __runner__ gives: @run.engine@, which every ending carries through
 -- 'onThisRun'. It is spliced and never branched on, so it moves no fold: this row
@@ -1021,15 +850,14 @@ partnerProgram role =
   taking
     ( input "commit"
         :> input "observations"
-        :> input "paths"
         :> input "run.engine"
         :> noInputs
     )
-    \sha obs paths engine ->
+    \sha obs engine ->
       let rev = commitRev sha
           dir = observationsDir obs
-          roster = partnerRoster role (pathsOf paths)
-          contract = observationContract (ideasOn role)
+          roster = partnerRoster role
+          contract = observationContract
           stated = onThisRun engine
        in defining partnerTable case role of
             Cleanup -> W.do
@@ -1075,13 +903,6 @@ partnerProgram role =
 
               defects <- panelText (zip (lensNames roster) (asksOver roster defectClosing commit))
 
-              -- No ideation pass, and that is the whole of `ideas=off`:
-              -- `partner-reviewer.md` has no ideation section, so this role does
-              -- not ask for one. The two reviewing arms are two blocks for the
-              -- reason "Workflows.Threads"' two rungs are: a bind is a statement,
-              -- not a value, so a statement one role does not have cannot be a
-              -- conditional argument. Every brief, the contract, the receipt, the
-              -- decider and the report function are shared.
               act (tool "observations") [wf|
                   {publishBrief}
 
@@ -1104,56 +925,7 @@ partnerProgram role =
 
               if wrote
                 then W.do
-                  call_ partnerReportFn (arg (stated (publishedNote role)) :> arg written :> arg defects :> noArgs)
-                  stop
-                else W.do
-                  call_ partnerReportFn (arg (stated nothingPublishedNote) :> arg written :> arg defects :> noArgs)
-                  stop
-            Collaborator -> W.do
-              commit <- ask (gitShowCommit rev) [wf|{commitBrief}|]
-
-              defects <- panelText (zip (lensNames roster) (asksOver roster defectClosing commit))
-
-              -- `drawing 3` on one lateral party: three independent answers, not
-              -- three items in one. This is the whole of `ideas=on`.
-              ideas <-
-                panelText
-                  [ ("idea-" <> tshow i, ask (lateral (model "ideation") `drawing` toInteger i) [wf|
-                        {ideationBrief}
-
-                        The commit:
-
-                        {commit}|])
-                  | i <- [1 :: Int, 2, 3]
-                  ]
-
-              act (tool "observations") [wf|
-                  {publishBrief}
-
-                  {contract}
-
-                  The observations directory:
-
-                  {dir}
-
-                  The commit these findings are about:
-
-                  {commit}
-
-                  The defect passes:
-
-                  {defects}
-
-                  The ideation passes:
-
-                  {ideas}|]
-
-              written <- ask (mdFilesIn dir) [wf|{publishedBrief}|]
-              wrote <- tested (observationsPending dir) written
-
-              if wrote
-                then W.do
-                  call_ partnerReportFn (arg (stated (publishedNote role)) :> arg written :> arg defects :> noArgs)
+                  call_ partnerReportFn (arg (stated publishedNote) :> arg written :> arg defects :> noArgs)
                   stop
                 else W.do
                   call_ partnerReportFn (arg (stated nothingPublishedNote) :> arg written :> arg defects :> noArgs)
@@ -1204,22 +976,16 @@ finalBrief =
 --
 -- __The keys are the defines themselves__, so each is a prefix of the rendered
 -- prompt by construction: each pass opens with its own
--- 'Workflows.Panels.lensBrief', the ideation draws with 'ideationBrief', and
--- every receipt with its own brief.
+-- 'Workflows.Panels.lensBrief', and every receipt with its own brief.
 --
 -- __The receipts steer both halves, and they steer them down the long arms.__ At
--- the reviewing roles 'publishedBrief' answers with two paths under the default
+-- the reviewing role 'publishedBrief' answers with two paths under the default
 -- directory, so 'Workflows.Deciders.observationsPending' says files were written;
 -- empty that row and the run rehearses the arm that published nothing. At
 -- @partner-cleanup@ the three directory receipts answer with two files, then one,
 -- then none — so the run works both rounds and ends in the /drained/ arm, which
 -- is the one that reaches @commitFn@. Leave a file in the last one and the run
 -- ends in the arm that commits nothing.
---
--- __The three ideation draws share one key__, so a scripted run cannot make them
--- differ — which is the same honest limit @green-flaky@'s three draws have, and
--- for the same reason: three draws of one prompt are one key. The row is present
--- only at @partner-collaborator@, because only that role asks the question.
 partnerScript :: PartnerRole -> [(Text, Text)]
 partnerScript role =
   case role of
@@ -1230,12 +996,11 @@ partnerScript role =
         (reviewEvidenceBrief, diffAnswer),
         (mainReviewBrief, reviewAnswer)
       ]
-    _ ->
+    Reviewer ->
       [ (commitBrief, commitAnswer),
         (publishedBrief, twoFiles)
       ]
-        <> [(ideationBrief, ideaAnswer) | ideasOn role]
-        <> [(lensBrief l, blockFrom l) | l <- partnerRoster role []]
+        <> [(lensBrief l, blockFrom l) | l <- partnerRoster role]
   where
     dir = observationsDir ""
 
@@ -1275,16 +1040,6 @@ partnerScript role =
       where
         owns = lensOwns l
         name = lensName l
-
-    ideaAnswer =
-      [wft|
-      Hidden assumption: that the cache has to live for the process. Inverted:
-      let it live for the request. Borrowed from logistics -- a cross-docking
-      model, where nothing is warehoused and everything is sorted in transit: a
-      per-request arena freed at the end of the request needs no eviction policy
-      at all, because the lifetime IS the policy. Mechanism: the parse cost is
-      paid once per distinct header per request, which is where the repetition
-      actually is.|]
 
     -- fixture bytes, not prose: a unified diff, trailing newline and all. The
     -- fence carries the exact bytes; the trailing newline is spliced, because a

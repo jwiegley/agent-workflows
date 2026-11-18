@@ -1,7 +1,7 @@
 -- |
 -- Module      : Workflows.Account
--- Description : The four accounts of a run — halt, sitrep, report, narrative —
---               over receipts, and one artefact function.
+-- Description : The three accounts of a run — halt, sitrep, report — over
+--               receipts, and one artefact function.
 --
 -- == The map: old Markdown -> new program
 --
@@ -18,48 +18,13 @@
 -- | @commands\/report.md@           | @account-report@ — seven categories as seven panel members, |
 -- |                                 | and the estimate as a separate question on another engine   |
 -- +---------------------------------+-----------------------------------------------------------+
--- | @commands\/narrative.md@        | @account-narrative@ — __reworked__: a receipt dossier, a    |
--- |                                 | chronology over it, a writer over that, and a sourcing gate |
--- +---------------------------------+-----------------------------------------------------------+
--- | @commands\/journal.md@          | 'journalFn', called by @account-halt@ and read as a receipt |
--- |                                 | by @account-narrative@                                     |
--- +---------------------------------+-----------------------------------------------------------+
--- | @skills\/it-voice\/SKILL.md@    | 'Workflows.Rubrics.Voice.itVoice', which is the register    |
--- |                                 | @narrative.md@'s own style standard asks for                |
+-- | @commands\/journal.md@          | 'journalFn', called by @account-halt@                      |
 -- +---------------------------------+-----------------------------------------------------------+
 -- | @commands\/commit.md@           | @'Workflows.Git.Commit.commitFn'@, called                   |
 -- +---------------------------------+-----------------------------------------------------------+
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
 -- modified by this module, and no party in it points at that tree.
---
--- == The rework, discharged: @narrative.md@
---
--- @doc\/design.md@ §8 says to do the seven reworks before wave 3, and this is
--- one of them. §7.2 row 35 states the defect and the fix in one sentence:
--- \"evidence-gathering and writing are one undifferentiated ask, so the model
--- deciding what is true decides what reads well. Split into a receipt dossier
--- and a writer over it; \'distinguish fact from inference\' becomes a sourcing
--- gate on another engine.\"
---
--- Landed exactly so, and the three parts are three questions on three rungs:
---
---   1. the __dossier__ — the journal, the branch's log, the diff and the working
---      tree, four receipts, bound once and spliced into everything after;
---   2. the __chronology__ — a @'Workflows.Parties.broad'@ reading whose whole job
---      is to say what happened, in order, with every claim carrying the receipt
---      it came from;
---   3. the __narrative__ — a @'Workflows.Parties.reasoning'@ writer over the
---      chronology and nothing else, in
---      'Workflows.Rubrics.Voice.itVoice''s register;
---
--- and then the gate: a @'Workflows.Parties.lateral'@ party, pinned to a primary
--- neither of the two used, is given the draft __and__ the dossier and asked
--- whether every claim in the prose is carried by the evidence. Its answer is a
--- verdict, so @'Agentic.Workflow.caseVerdict'@ has three arms the compiler makes
--- the author write, and the artefact carries a different provenance line in each.
--- @narrative.md@'s \"distinguish fact from inference\" is that gate; in the
--- corpus it is a bullet in a style list, addressed to the writer.
 --
 -- == The leveling-up, item by item
 --
@@ -120,9 +85,8 @@
 -- __@journal.md@ stays a function and not a row, and @doc\/design.md@ §7.1 row 30
 -- is why__: \"its value is editorial taste, and its one mechanical rule
 -- (append-only) is better enforced by the filesystem. Worth being @journalFn@,
--- called from @account@; not worth a program.\" It has one call site
--- (@account-halt@) and one reader (@account-narrative@, which takes the journal
--- as a @cat@ receipt), which is exactly the two things that row asks for.
+-- called from @account@; not worth a program.\" It has one call site,
+-- @account-halt@.
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -154,7 +118,6 @@ module Workflows.Account
     -- * The functions
     journalFn,
     accountWriteFn,
-    narrativeWriteFn,
     accountTable,
 
     -- * The one prompt this program authors for somebody else
@@ -165,7 +128,6 @@ where
 import qualified Agentic.Workflow.Do as W
 import Data.String (fromString)
 import Data.Text (Text)
-import qualified Data.Text as T
 import Workflows.Git.Commit (commitFn)
 import Workflows.Prelude
 import Prelude
@@ -174,9 +136,9 @@ import Prelude
 -- The kinds
 -- ---------------------------------------------------------------------------
 
--- | The four accounts the owner asks a run to give of itself.
+-- | The three accounts the owner asks a run to give of itself.
 --
--- They are four rows and not one with a flag because they differ in every
+-- They are three rows and not one with a flag because they differ in every
 -- thing a row should differ in: which receipts are collected, which roster reads
 -- them, whether anything is committed, and what it costs.
 data AccountKind
@@ -188,22 +150,18 @@ data AccountKind
     Sitrep
   | -- | @commands\/report.md@ — what remains, phase by phase, with an estimate.
     Report
-  | -- | @commands\/narrative.md@ — the story of the work, for a reader.
-    Narrative
   deriving (Eq, Show)
 
 -- | The name the operator types.
 --
 -- Family first and the owner's own word as the suffix, which is
--- "Workflows.Git.Commit"'s rule: @wf list@ then sorts the four by the thing he
+-- "Workflows.Git.Commit"'s rule: @wf list@ then sorts the three by the thing he
 -- is choosing between, with the price of each beside it. There is no bare
--- @account@ row, because none of the four is the default — the effort ladder
--- made the same choice for the same reason.
+-- @account@ row, because none of the three is the default.
 accountName :: AccountKind -> Text
 accountName Halt = "account-halt"
 accountName Sitrep = "account-sitrep"
 accountName Report = "account-report"
-accountName Narrative = "account-narrative"
 
 -- | The one line @wf list@ prints beside a kind.
 accountDoc :: AccountKind -> Text
@@ -213,23 +171,15 @@ accountDoc Sitrep =
   "sitrep.md: eight sections over four command receipts, and the filename scheme computed in Haskell"
 accountDoc Report =
   "report.md: seven categories as seven panel members, and the estimate on a different engine"
-accountDoc Narrative =
-  "narrative.md: a receipt dossier, a chronology, a writer over it, and a sourcing gate elsewhere"
 
 -- | The page @wf help \<kind\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
 --
--- One text at four settings, as 'accountDoc' and 'accountDossier' are. The four
--- kinds take the /same two inputs/ and answer one question — where does the
+-- One text at three settings, as 'accountDoc' and 'accountDossier' are. The
+-- three kinds take the /same input/ and answer one question — where does the
 -- work stand — so the inputs paragraph is written once; what differs is the
--- opening, the transport (one of the four commits and pushes), and the caveat
+-- opening, the transport (one of the three commits and pushes), and the caveat
 -- that says what this kind will not do.
---
--- __@journal@ is read by one of the four, and the page says which.__ That is
--- the fact an operator most needs from this family: three of the rows declare
--- an input they do not read, because the four share one invocation, and
--- @wf plan@ says so. A shared paragraph claiming all four read it would be
--- wrong three times out of four.
 --
 -- __It states no price.__ The header above it carries the numbers off the same
 -- 'Agentic.Plan.Facts' @wf list@ publishes.
@@ -244,26 +194,25 @@ accountHelp k =
     an input and therefore a define, so it rides into every member's closing
     line for zero extra questions. Empty is legal and costs nothing — the
     account is then about the work the receipts found.
-  {journalInput}
 
   **Transport.** {transport}
 
   ```sh
   wf run {row} {live} \
-     --input-arg scope={scopeEg} --input-arg journal={journalEg}
+     --input-arg scope={scopeEg}
   ```
 
-  **Rehearsal.** Both inputs named empty, every question answered from the row's
-  own canned table, consulting nobody:
+  **Rehearsal.** The one input named empty, every question answered from the
+  row's own canned table, consulting nobody:
 
   ```sh
-  wf run {row} --scripted --input-arg scope= --input-arg journal=
+  wf run {row} --scripted --input-arg scope=
   ```
 
   **Caveats.**
 
   {caveat}
-  * Every one of the four is built on *receipts* — the working tree, the
+  * Every one of the three is built on *receipts* — the working tree, the
     branch's log, the diff — collected before anything is asked, so an account
     is about the repository rather than about what a model remembers of it. A
     run in the wrong directory writes a confident account of the wrong project,
@@ -291,34 +240,11 @@ accountHelp k =
         members over one dossier, and the estimate asked as a *separate*
         question on another engine — because the party that planned the work is
         the last one to ask how long it will take.|]
-      Narrative ->
-        [wft|
-        `commands/narrative.md` as a program, reworked: a receipt dossier, a
-        chronology over it whose every claim carries the receipt it came from, a
-        writer over the chronology and nothing else, and a sourcing gate
-        elsewhere. "Distinguish fact from inference" stops being an instruction
-        and becomes a party that did not write the prose it is checking.|]
-
-    journalInput = case k of
-      Narrative ->
-        [wft|
-        * `journal` — the path to the journal file, and it is the *argv* of a
-          `cat` rather than the file's contents. This is the one kind of the
-          four that reads it, and it is the earliest receipt in the dossier: the
-          chronology is built over it. Empty is a narrative written from the
-          repository's own history alone.|]
-      _ ->
-        [wft|
-        * `journal` — the path `account-narrative` reads, and **this kind does
-          not read it**. The four rows share one invocation, so the input is
-          declared here and consumed nowhere; `wf plan {row}` says as much. A
-          value given here changes nothing about what is asked.|]
-
     transport = case k of
       Halt ->
         [wft|
         A watched pane, which is what the line below spells. This kind is the
-        one of the four that *acts on your repository*: it calls the commit
+        one of the three that *acts on your repository*: it calls the commit
         discipline, it pushes, and it writes a handoff outside the tree, and
         in a pane all of that happens where you can watch it.
         {paneNote}
@@ -341,17 +267,11 @@ accountHelp k =
       Halt -> "'stopping for the week'"
       Sitrep -> "'the token-refresh branch'"
       Report -> "'what remains before the release'"
-      Narrative -> "'the last three weeks'"
-
-    journalEg :: Text
-    journalEg = case k of
-      Narrative -> "doc/journal.md"
-      _ -> ""
 
     caveat = case k of
       Halt ->
         [wft|
-        * It is the only one of the four that changes anything. The other three
+        * It is the only one of the three that changes anything. The other two
           write a document; this one commits, pushes and leaves a handoff, so
           run it when you mean to stop rather than when you want to look.|]
       Sitrep ->
@@ -364,65 +284,33 @@ accountHelp k =
         * The estimate is deliberately not the panel's. Seven category members
           write what remains; a different engine prices it, so the party that
           enumerated the work is not the party that says how long it takes.|]
-      Narrative ->
-        [wft|
-        * The sourcing gate is on another engine, and it is the point of the
-          rework: the chronology's claims are checked by a party that did not
-          write them. A run that puts writer and checker in one shared pane
-          keeps the shape and loses the guarantee.|]
-
 -- ---------------------------------------------------------------------------
 -- The dossier each kind reads
 -- ---------------------------------------------------------------------------
 
 -- | The receipts a kind collects, as @(block label, argv)@.
 --
--- __The whole of @sitrep.md@'s \"first gather evidence\" section, and
--- @narrative.md@'s.__ Both files list what to read — the working tree, the
--- recent history, the diffs, the journal — as instructions to a model that may
--- or may not run them and may or may not report faithfully on what came back.
--- Here each is an argv in "Workflows.Evidence", run by "Agentic.Shell" with
--- @proc@, and what the panel reads is bytes the answering model did not write.
---
--- The journal is the one row whose /path/ is an operator's: it is
--- @narrative.md@'s \"read the journal file named in the request\", and an absent
--- input becomes a name no file has (see 'journalFile'), so
--- @wf plan account-narrative --raw@ prints the omission.
-accountDossier :: AccountKind -> Text -> [(Text, Party 'IsTool)]
-accountDossier Halt _ = [("tree", gitStatus), ("series", gitLogSeries trunk)]
-accountDossier Sitrep _ =
+-- __The whole of @sitrep.md@'s \"first gather evidence\" section.__ It lists
+-- what to read — the working tree, the recent history — as instructions to a
+-- model that may or may not run them and may or may not report faithfully on
+-- what came back. Here each is an argv in "Workflows.Evidence", run by
+-- "Agentic.Shell" with @proc@, and what the panel reads is bytes the answering
+-- model did not write.
+accountDossier :: AccountKind -> [(Text, Party 'IsTool)]
+accountDossier Halt = [("tree", gitStatus), ("series", gitLogSeries trunk)]
+accountDossier Sitrep =
   [ ("tree", gitStatus),
     ("series", gitLogSeries trunk),
     ("branch", gitBranch),
     ("project", gitRevParse "--show-toplevel")
   ]
-accountDossier Report _ = [("tree", gitStatus), ("series", gitLogSeries trunk)]
-accountDossier Narrative journal =
-  [ ("journal", fileContents (journalFile journal)),
-    ("series", gitLogSeries trunk),
-    ("diff", gitDiff []),
-    ("tree", gitStatus)
-  ]
+accountDossier Report = [("tree", gitStatus), ("series", gitLogSeries trunk)]
 
 -- | The trunk every account measures its history against.
 --
--- @sitrep.md@ and @narrative.md@ both say \"recent commits\" and neither says
--- from where. This is 'Workflows.Git.Commit''s answer to the same silence.
+-- @sitrep.md@ says \"recent commits\" and does not say from where. This is 'Workflows.Git.Commit''s answer to the same silence.
 trunk :: Text
 trunk = "main"
-
--- | The journal file @account-narrative@ reads, and the one place an absent
--- input is given a meaning.
---
--- __Tier 1__: 'Workflows.ProcessChecklist.checklistFile''s rule, and
--- @narrative.md@'s own escalation is what makes it right here — that file says
--- \"if there is no clear candidate, ask for the journal path before writing the
--- narrative\", and a @cat@ of a name no file has abandons the run with exactly
--- that complaint rather than searching the tree for something plausible.
-journalFile :: Text -> Text
-journalFile p
-  | T.null (T.strip p) = "<no journal file given>"
-  | otherwise = T.strip p
 
 -- ---------------------------------------------------------------------------
 -- The seven categories of report.md
@@ -498,9 +386,8 @@ reportCategories =
 -- Six read wide and go to 'Workflows.Parties.broad'; @implementation@ is the one
 -- that has to hold an order in its head and goes to
 -- 'Workflows.Parties.reasoning'. The category's own paragraph opens each brief,
--- so the seven do not share a leading chunk — which is
--- 'Workflows.MeetingNotes.sectionRoster''s rule and what lets a scripted table tell
--- them apart.
+-- so the seven do not share a leading chunk — which is what lets a scripted
+-- table tell them apart.
 reportRoster :: Roster
 reportRoster =
   [ Lens
@@ -625,9 +512,8 @@ sitrepRoster =
 -- | What each dossier row's question asks for.
 --
 -- /Source:/ @sitrep.md@'s \"inspect the working tree and recent history as
--- appropriate\" and @narrative.md@'s \"do not rely on commit messages alone\",
--- which are the same instruction addressed to a model. Here the commands are the
--- argv and this is only what the receipt is introduced as.
+-- appropriate\", which is an instruction addressed to a model. Here the
+-- commands are the argv and this is only what the receipt is introduced as.
 dossierBrief :: Text
 dossierBrief =
   [wft|
@@ -683,111 +569,6 @@ estimateBrief =
 
   Do not re-plan the work, do not add a category, and do not correct the
   document. If a block is missing or empty, say so in one line first.|]
-
--- | @commands\/narrative.md@'s evidence half.
---
--- /Source:/ its \"recommended working method\" steps 1 and 2 — establish the
--- scope, then \"build a compact chronology from the journal, commits, diffs and
--- handoff material; identify the few moments that changed the agent's
--- understanding\". In the corpus that is the first half of one long ask whose
--- second half is the prose; here it is its own question, and its answer is what
--- the writer is given instead of the receipts.
-chronologyBrief :: Text
-chronologyBrief =
-  [wft|
-  Build the chronology, and nothing else. You are not writing the narrative:
-  you are establishing what happened, in order, so that somebody else can.
-
-  From the receipts below -- the journal, the commit series, the diff and the
-  working tree -- produce:
-
-  - the sequence of events, oldest first, one line each, with the receipt each
-    line comes from named in brackets at its end;
-  - the few moments where the understanding changed: a constraint discovered,
-    an assumption falsified, a design corrected. These are the ones worth
-    finding, and there are usually three or four;
-  - the durable themes: constraints found, principles clarified, mistakes
-    corrected, verification lessons;
-  - what the evidence does NOT show, listed plainly.
-
-  Every line is either carried by a receipt or is in the last list. Do not
-  smooth a gap, do not infer a motive, and do not promote a commit message
-  into a decision: a message says what somebody wrote, not what they knew.|]
-
--- | @commands\/narrative.md@'s prose half.
---
--- /Source:/ its opening paragraph and its step 4 shape, with the register
--- supplied by 'Workflows.Rubrics.Voice.itVoice' — which is what that file's own
--- @Style standard@ block is, said once, in the place three commands share it.
---
--- __What is dropped, and why.__ The instruction to study
--- @~\/work\/positron\/it-plan.pdf@ \"if it is readable in the current
--- environment\" is not carried: it is a conditional read of a file outside the
--- repository, and the standard it teaches is the register above. The corpus's own
--- fallback sentence — \"if the PDF is unavailable, apply the embedded style
--- standard below\" — is the acknowledgement that the define was always the real
--- source.
-narrativeBrief :: Text
-narrativeBrief =
-  [wft|
-  Write the development narrative. Below is a chronology of the work, built
-  from command receipts by somebody else; it is your whole source.
-
-  Tell the story of the work: what problem was being solved, what had to be
-  discovered, where the path was harder than it first appeared, how those
-  difficulties were overcome, which principles emerged, and what understanding
-  the finished work now preserves. It must not read like a changelog, a commit
-  summary or a postmortem, and it must not drown a thoughtful reader in
-  implementation detail.
-
-  A useful shape, adjusted to the material: Title; Purpose; How the Work
-  Unfolded; What Had to Be Learned; How the Difficulties Were Resolved;
-  Principles Preserved; Where the Work Now Stands. Begin with the purpose and
-  the governing principles, and let the practical consequences follow from
-  them. Use transitions that show how one discovery led to the next.
-
-  End with a short source note naming the journal, the commit range, the
-  working-tree state and any planning documents the chronology drew on. Keep
-  it factual and compact.
-
-  Every claim you make must be carried by a line of the chronology. Where the
-  chronology says the evidence does not show something, either leave the claim
-  out or phrase it as an interpretation and say what it rests on. Somebody who
-  did not write this will check that, against the receipts, before it is
-  filed.
-
-  {register}|]
-  where
-    register = itVoice
-
--- | The sourcing gate — @narrative.md@'s \"distinguish fact from inference\",
--- asked of somebody who did not write the prose.
---
--- /Source:/ that bullet, plus @doc\/design.md@ §7.2 row 35's ruling that it
--- becomes \"a sourcing gate on another engine\". The register half of the same
--- check is 'Workflows.Rubrics.Voice.itVoiceSelfCheck', which is spliced here for
--- the reason that module's haddock gives: a draft's own author is the worst
--- reader of whether it opened with a forbidden opening.
-sourcingBrief :: Text
-sourcingBrief =
-  [wft|
-  You are auditing a narrative you did not write, against the receipts it was
-  supposed to be drawn from. You are not improving it and not rewriting it.
-
-  Take its claims one at a time. For each, find the receipt that carries it.
-  Object if a claim has no source in the evidence; object if a claim is
-  presented as fact where the evidence supports only an interpretation; object
-  if a difficulty, a decision or an outcome appears that the receipts do not
-  show. Quote the sentence in every objection -- an objection without a
-  quotation is not actionable by whoever has to fix it.
-
-  Self-congratulation, marketing language, theatrical language and false drama
-  are also objections: this register does not permit them, and a narrative that
-  reaches for them is usually covering a claim it cannot source.
-
-  {selfCheck}|]
-  where
-    selfCheck = itVoiceSelfCheck
 
 -- | @commands\/journal.md@, whole.
 --
@@ -943,13 +724,6 @@ reportDestination =
   Write it for a reader who already knows the project's ideas and concepts: no
   introduction to the problem, no glossary, no recapitulation.|]
 
--- | Where @account-narrative@ writes.
-narrativeDestination :: Text
-narrativeDestination =
-  [wft|
-  Write the narrative as a Markdown file in the current directory, named
-  `narrative-<date>.md`.|]
-
 -- | The brief every artefact is written through.
 accountWriteBrief :: Text
 accountWriteBrief =
@@ -1015,36 +789,6 @@ reportNote =
   work is not the party that decided what it consists of. Neither read anything
   but the receipts.|]
 
--- | @account-narrative@, where the sourcing audit approved.
-narrativeSourcedNote :: Text
-narrativeSourcedNote =
-  [wft|
-  Provenance: the chronology was built from four command receipts, the narrative
-  was written from the chronology alone, and a third party -- pinned to a
-  serving model neither of the other two used -- checked every claim in the
-  prose against those receipts and approved. Fact and inference are separated
-  because somebody who did not write the prose said so.|]
-
--- | @account-narrative@, where it objected.
-narrativeObjectedNote :: Text
-narrativeObjectedNote =
-  [wft|
-  Provenance: the sourcing audit OBJECTED. Its objection lines are given below
-  and they are about this narrative, not about the work. Open the document with
-  them, verbatim, under the heading `Sourcing audit: objections`; leave the
-  narrative as written -- an objection is not a licence to rewrite the prose it
-  is about -- and do not describe this narrative as sourced.|]
-
--- | @account-narrative@, where it would not answer.
-narrativeSilentNote :: Text
-narrativeSilentNote =
-  [wft|
-  Provenance: the sourcing audit was put to an independent party and it did not
-  answer, so this narrative's claims are UNVERIFIED against the receipts. Say
-  that in one sentence at the top, before anything else. Do not describe any
-  claim below as sourced, and do not substitute your own reading of the evidence
-  for the audit that did not happen.|]
-
 -- | The addendum every kind but @halt@ passes.
 noAddendum :: Text
 noAddendum =
@@ -1085,13 +829,13 @@ journalFn =
           {evidence}|]
       done
 
--- | One act, five provenance lines, four destinations, one hole for an addendum.
+-- | One act, four provenance lines, three destinations, one hole for an addendum.
 --
 -- Four parameters, and the order is the one the body reads them in: where it
 -- goes, how the run ended, what was written, and what this program is telling
 -- somebody else.
 --
--- __Why the destination is a parameter and not four functions.__ It is the only
+-- __Why the destination is a parameter and not three functions.__ It is the only
 -- thing that differs between @halt@, @sitrep@ and @report@'s artefacts, and
 -- 'Workflows.Report.reportFn''s argument applies unchanged: two report functions
 -- that differ in one string are two report functions that drift. The scheme
@@ -1128,79 +872,33 @@ accountWriteFn =
           {addendum}|]
       done
 
--- | @account-narrative@'s artefact, which carries a __verdict__.
---
--- The middle parameter is a @'Agentic.Workflow.Verdict'@ and not a text for
--- 'Workflows.MeetingNotes.notesReportFn''s reason: a verdict interpolates into a
--- prompt, so the objecting arm splices the audit's own objection lines rather
--- than a paraphrase of them. That is why the sourcing gate is asked
--- @'Agentic.Workflow.answering' Verdict@ and not tested with a decider.
-narrativeWriteFn :: Fn '[ 'CodeText, 'CodeVerdict, 'CodeText] 'CodeAck
-narrativeWriteFn =
-  function
-    "account.narrative"
-    ( takes @"provenance" Text
-        . takes @"audit" Verdict
-        . takes @"narrative" Text
-        $ noParams
-    )
-    \provenance audit narrative -> W.do
-      act reporter [wf|
-          {accountWriteBrief}
-
-          Where it goes:
-
-          {destination}
-
-          Provenance:
-
-          {provenance}
-
-          What the independent sourcing audit answered:
-
-          {audit}
-
-          The document:
-
-          {narrative}
-
-          The addendum:
-
-          {addendum}|]
-      done
-  where
-    destination = narrativeDestination
-    addendum = noAddendum
-
 -- | The table 'accountProgram' hands @'Agentic.Workflow.defining'@.
 --
 -- @commitFn@ is in it because @account-halt@ calls it, and a declared callee
 -- nobody calls is noise in the printed program while a call to an undeclared one
--- is a type error — so the table is the same four entries for every kind, and the
--- kind decides which of them are reached.
+-- is a type error — so the table is the same three entries for every kind, and
+-- the kind decides which of them are reached.
 accountTable :: [SomeFn]
 accountTable =
   [ SomeFn journalFn,
     SomeFn commitFn,
-    SomeFn accountWriteFn,
-    SomeFn narrativeWriteFn
+    SomeFn accountWriteFn
   ]
 
 -- ---------------------------------------------------------------------------
 -- The program
 -- ---------------------------------------------------------------------------
 
--- | The four accounts, over receipts, ending in one artefact each.
+-- | The three accounts, over receipts, ending in one artefact each.
 --
--- Two inputs. @scope@ is what the operator says the account is about and may be
+-- One input. @scope@ is what the operator says the account is about and may be
 -- empty — it rides into every member's closing line, in Haskell, for zero
--- questions. @journal@ is the path @narrative.md@ names, and it is the argv of a
--- @cat@; the other three kinds do not read it, and @wf plan@ says so.
+-- questions.
 accountProgram :: AccountKind -> Parameterized
 accountProgram kind =
-  taking (input "scope" :> input "journal" :> noInputs) \scope journal ->
+  taking (input "scope" :> noInputs) \scope ->
     let closing = sectionClosing scope
-        dossier = accountDossier kind journal
+        dossier = accountDossier kind
      in defining accountTable case kind of
           Halt -> W.do
             -- The evidence, bound once: what the session is leaving behind.
@@ -1254,55 +952,6 @@ accountProgram kind =
 
             call_ accountWriteFn (arg reportDestination :> arg reportNote :> arg document :> arg estimate :> noArgs)
             stop
-          Narrative -> W.do
-            facts <- panelText [(label, ask p [wf|{dossierBrief}|]) | (label, p) <- dossier]
-
-            -- The rework, part 1: what happened, with every line sourced.
-            chronology <- ask (broad (model "chronology")) [wf|
-                {chronologyBrief}
-
-                The receipts:
-
-                {facts}|]
-
-            -- Part 2: the prose, over the chronology and nothing else.
-            draft <- ask (reasoning (model "narrative")) [wf|
-                {narrativeBrief}
-
-                The chronology:
-
-                {chronology}|]
-
-            -- Part 3: the gate, on a party neither of the two used, over the
-            -- draft AND the receipts.
-            audit <-
-              ask (lateral (model "sourcing")) [wf|
-                  {sourcingBrief}
-
-                  The narrative:
-
-                  {draft}
-
-                  The receipts it was supposed to be drawn from:
-
-                  {facts}|]
-                `answering` Verdict
-
-            caseVerdict
-              audit
-              ( W.do
-                  call_ narrativeWriteFn (arg narrativeSourcedNote :> arg audit :> arg draft :> noArgs)
-                  stop
-              )
-              ( W.do
-                  call_ narrativeWriteFn (arg narrativeObjectedNote :> arg audit :> arg draft :> noArgs)
-                  stop
-              )
-              ( W.do
-                  call_ narrativeWriteFn (arg narrativeSilentNote :> arg audit :> arg draft :> noArgs)
-                  stop
-              )
-
 -- | What the closing tree receipt is introduced as, at @account-halt@.
 afterBrief :: Text
 afterBrief =
@@ -1320,29 +969,24 @@ afterBrief =
 --
 -- __The keys are the defines themselves__, so each is a prefix of the rendered
 -- prompt by construction: every receipt opens with 'dossierBrief', every section
--- with its own 'Workflows.Panels.lensBrief', and the four one-off questions with
+-- with its own 'Workflows.Panels.lensBrief', and the two one-off questions with
 -- their own briefs.
 --
 -- __One row per kind steers the run.__ At @account-halt@ the closing tree
 -- receipt answers EMPTY, so 'Workflows.Deciders.treeDirty' says clean and the run
 -- ends in the arm an operator wants — put a porcelain line in it and the run
--- rehearses the arm that says the session did not stop cleanly. At
--- @account-narrative@ @'Agentic.Exec.scriptedDefault'@ answers a verdict
--- @APPROVE@, so the sourcing audit approves and the run walks the sourced arm;
--- the objecting and declining arms are one row each, and all three exit 0.
+-- rehearses the arm that says the session did not stop cleanly.
 --
--- __The dossier's rows share one key, and the table says so.__ All four receipts
--- open with 'dossierBrief', so one canned answer serves them all: a scripted run
--- cannot make the branch receipt differ from the diff receipt. What it does
+-- __The dossier's rows share one key, and the table says so.__ Every receipt
+-- opens with 'dossierBrief', so one canned answer serves them all: a scripted
+-- run cannot make the branch receipt differ from the tree receipt. What it does
 -- exercise is every question, every fold and every branch, which is what the
 -- gate is for.
 accountScript :: AccountKind -> [(Text, Text)]
 accountScript kind =
   [ (dossierBrief, dossierAnswer),
     (afterBrief, ""),
-    (estimateBrief, estimateAnswer),
-    (chronologyBrief, chronologyAnswer),
-    (narrativeBrief, narrativeAnswer)
+    (estimateBrief, estimateAnswer)
   ]
     <> [(lensBrief l, blockFrom l) | l <- roster]
   where
@@ -1381,44 +1025,3 @@ accountScript kind =
       implementation blocks depend on; if either goes the other way, the
       implementation estimate doubles. Verification cost is not estimable from
       these receipts -- no test run appears in them.|]
-
-    chronologyAnswer =
-      [wft|
-      1. The lexer reported a wrong column on a boundary-split operator
-         [journal].
-      2. The position reset was found to be in the success arm only [diff].
-      3. The boundary case was added as a test before the fix [series].
-
-      Where the understanding changed: the defect was read as an off-by-one and
-      turned out to be a control-flow placement [journal, diff].
-
-      What the evidence does not show: whether the three-character operator case
-      was ever considered; no receipt mentions it.|]
-
-    narrativeAnswer =
-      [wft|
-      # The Column That Was Off
-
-      ## Purpose
-
-      The lexer reported the wrong column for an operator split across a buffer
-      boundary. The purpose of the work was to make the reported position
-      correct in every case, and to leave behind a test that would notice if it
-      ceased to be.
-
-      ## How the Work Unfolded
-
-      The defect presented as an off-by-one, and was read that way at first. The
-      diff shows what it actually was: the position reset stood in the success
-      arm of the scanner alone, so the miss path carried a stale position
-      forward. The test was written before the correction, which is why the
-      series shows it failing and then passing.
-
-      ## Where the Work Now Stands
-
-      The two-character case is corrected and pinned. Whether the
-      three-character case was ever considered cannot be established from the
-      evidence to hand.
-
-      Sources: the project journal, the commit series over the trunk, the
-      working diff, and the working tree.|]

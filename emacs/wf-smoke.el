@@ -1209,7 +1209,7 @@ Forbid process creation throughout setup; existing CLI smoke runs separately."
        (wiggum (seq-find (lambda (r) (equal (alist-get 'name r) "wiggum")) rows))
        (hello (seq-find (lambda (r) (equal (alist-get 'name r) "hello")) rows)))
 
-  (wf-smoke-assert (= (length rows) 75)
+  (wf-smoke-assert (= (length rows) 42)
                    "%d rows, parsed from --json and nothing else"
                    (length rows))
   (wf-smoke-assert wiggum "the listing has a `wiggum' row to ask about")

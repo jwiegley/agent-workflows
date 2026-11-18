@@ -45,7 +45,7 @@ module Workflows.Registry (registry) where
 import Agentic.Cli (Registry (..), Row (..))
 import Agentic.Workflow (Example (Fixed, Needs))
 import Workflows.Account
-  ( AccountKind (Halt, Narrative, Report, Sitrep),
+  ( AccountKind (Halt, Report, Sitrep),
     accountDoc,
     accountHelp,
     accountName,
@@ -53,16 +53,6 @@ import Workflows.Account
     accountScript,
   )
 import Workflows.Fess (fessAudit, fessDoc, fessHelp, fessScript)
-import Workflows.DiscoverBundles (bundlesDoc, bundlesHelp, bundlesProgram, bundlesScript)
-import Workflows.ProcessChecklist (checklistDoc, checklistHelp, checklistProgram, checklistScript)
-import Workflows.ClaudeMd
-  ( ClaudeMdRung (Advise, Initialize),
-    claudeMdDoc,
-    claudeMdHelp,
-    claudeMdName,
-    claudeMdProgram,
-    claudeMdScript,
-  )
 import Workflows.CommentAudit (commentsDoc, commentsHelp, commentsProgram, commentsScript)
 import Workflows.Confer
   ( ConferRung (Bare, Confer, Debate, Second),
@@ -75,23 +65,10 @@ import Workflows.Confer
 import Workflows.EliminateDeadCode (deadCodeDoc, deadCodeHelp, deadCodeProgram, deadCodeScript)
 import Workflows.DenotationalDesign (denoteDoc, denoteHelp, denoteProgram, denoteScript)
 import Workflows.WiggumDuet (duetDoc, duetHelp, duetProgram, duetScript)
--- Qualified, alone in this block, and for a reason worth one line: both
--- "Workflows.Effort" and "Workflows.Review.Ladder" call their rung type @Tier@
--- and both have a @Heavy@ rung, which is not a collision to rename away —
--- @review-heavy@ and @effort-heavy@ are two of the owner's own words and each is
--- right in its own module. The qualifier is where the two meet.
-import qualified Workflows.Effort as Effort
 import Workflows.ExpenseReport (expenseDoc, expenseHelp, expenseProgram, expenseScript)
-import Workflows.Fix.Green
-  ( Rung (Ci, Flaky, Tree),
-    greenDoc,
-    greenHelp,
-    greenProgram,
-    greenScript,
-    rungName,
-  )
+import Workflows.Fix.Green (greenDoc, greenHelp, greenName, greenProgram, greenScript)
 import Workflows.Git.Commit
-  ( CommitRung (Bankruptcy, Commit, Push, Recommit),
+  ( CommitRung (Bankruptcy, Commit),
     commitDoc,
     commitHelp,
     commitProgram,
@@ -99,7 +76,7 @@ import Workflows.Git.Commit
     commitScript,
   )
 import Workflows.Git.Stack
-  ( StackRung (Cleanup, Rebase, RebaseFix, Restack),
+  ( StackRung (Rebase, Restack),
     stackDoc,
     stackHelp,
     stackProgram,
@@ -108,14 +85,7 @@ import Workflows.Git.Stack
   )
 import Workflows.Hello (helloDoc, helloHelp, helloScript, helloWorkflow)
 import Workflows.HelloWorld (helloWorldDoc, helloWorldHelp, helloWorldProgram, helloWorldScript)
-import Workflows.Issue
-  ( IssueRung (Fix, Worktree),
-    issueDoc,
-    issueHelp,
-    issueProgram,
-    issueRungName,
-    issueScript,
-  )
+import Workflows.Issue (issueDoc, issueHelp, issueName, issueProgram, issueScript)
 import Workflows.Nix
   ( NixRung (Alert, Integration, Rebuild),
     nixDoc,
@@ -125,38 +95,18 @@ import Workflows.Nix
     nixScript,
   )
 import Workflows.NodeRed (noderedDoc, noderedHelp, noderedProgram, noderedScript)
-import Workflows.MeetingNotes (notesDoc, notesHelp, notesProgram, notesScript)
-import Workflows.OrgTasks
-  ( OrgRung (Breakdown, Infer),
-    orgDoc,
-    orgHelp,
-    orgProgram,
-    orgRungName,
-    orgScript,
-  )
--- Qualified, and for the same reason "Workflows.Effort" is: both
--- "Workflows.Git.Stack" and "Workflows.Partner" have a @Cleanup@ rung, and
--- neither is the one to rename — @stack-cleanup@ and @partner-cleanup@ are two
--- of the owner's own words and each is right in its own module.
+-- Qualified, so that the role names read as the partnership's at every use
+-- below: @Partner.Reviewer@ and @Partner.Cleanup@.
 import qualified Workflows.Partner as Partner
-import Workflows.PrdArchitect
-  ( Mode (Critique, Draft),
-    prdDoc,
-    prdHelp,
-    prdName,
-    prdProgram,
-    prdScript,
-  )
 import Workflows.Productize
-  ( ProductizeRung (Full, Lefthook),
-    productizeDoc,
+  ( productizeDoc,
     productizeHelp,
     productizeName,
     productizeProgram,
     productizeScript,
   )
 import Workflows.Prose.Polish
-  ( Strength (Compress, Proofread, Smooth, Transcript),
+  ( Strength (Proofread, Smooth, Transcript),
     proseDoc,
     proseHelp,
     proseName,
@@ -164,20 +114,13 @@ import Workflows.Prose.Polish
     proseScript,
   )
 import Workflows.Qanda (qandaDoc, qandaHelp, qandaProgram, qandaScript)
-import Workflows.QueryBuilder (queryDoc, queryHelp, queryProgram, queryScript)
 import Workflows.Refocus (refocusDoc, refocusHelp, refocusProgram, refocusScript)
--- Qualified, for the reason "Workflows.Effort" is: this module's rung type is
--- also called @Tier@, and neither name is the one to rename — @review-deep@ and
--- @retest@ are two of the owner's own words and each is right in its own module.
--- The qualifier is where the two meet.
-import qualified Workflows.Retest as Retest
-import Workflows.Review.Ladder
-  ( Tier (Deep, Heavy, Quick, Sec),
-    reviewDoc,
-    reviewHelp,
-    reviewLadder,
-    reviewScript,
-    tierName,
+import Workflows.Review.Heavy
+  ( reviewHeavy,
+    reviewHeavyDoc,
+    reviewHeavyHelp,
+    reviewHeavyName,
+    reviewHeavyScript,
   )
 import Workflows.Service
   ( ServiceOp (Install, Remove),
@@ -194,15 +137,6 @@ import Workflows.Taskmaster
     taskmasterScript,
   )
 import Workflows.Teams (teamsDoc, teamsHelp, teamsProgram, teamsScript)
-import Workflows.Threads
-  ( ThreadRung (Assess, Respond),
-    threadRungName,
-    threadsDoc,
-    threadsHelp,
-    threadsProgram,
-    threadsScript,
-  )
-import Workflows.TranscribeImage (transcribeDoc, transcribeHelp, transcribeProgram, transcribeScript)
 import Workflows.Translate
   ( Direction (Es, Fa),
     translateDoc,
@@ -212,7 +146,6 @@ import Workflows.Translate
     translateScript,
   )
 import Workflows.TranslateEn (translateEnDoc, translateEnHelp, translateEnProgram, translateEnScript)
-import Workflows.TronDebug (tronDoc, tronHelp, tronProgram, tronScript)
 import Workflows.Wiggum (wiggumDoc, wiggumHelp, wiggumProgram, wiggumScript)
 
 -- | The toolbox, in the order @wf list@ prints it.
@@ -222,20 +155,19 @@ import Workflows.Wiggum (wiggumDoc, wiggumHelp, wiggumProgram, wiggumScript)
 -- family at a time, each row with its own numbers.
 --
 -- __A row is one /shape/, and a rung is a shape.__ The naming rule above says
--- one name per shape and never one per invocation, and the review family is
--- where that has to be argued rather than asserted: @review-quick@,
--- @review-deep@, @review-sec@ and @review-heavy@ differ in their roster, in
--- which receipts they collect and in their price, which is precisely what a
--- registry row should differ in — while @code-review@ and @review-github-pr@,
--- which differ from @review-deep@ only in what @--input-arg paths=@ and
--- @--input-arg scope=@ are given, are __not__ rows. Same test for the fix loop:
--- three rungs, three deciding commands, three bills.
+-- one name per shape and never one per invocation. @review-heavy@ is one row
+-- although its @agents@ input widens pass 1: a fan-out the input selects is the
+-- same shape at a different width, and @wf cost review-heavy --input-arg
+-- agents=…@ prices it. The rung families below — @commit@ beside
+-- @commit-bankruptcy@, @stack@ beside @stack-rebase@ — differ in their
+-- deciding command, their receipts or their price, which is what a registry row
+-- should differ in.
 --
--- __The reason a rung is a row and not an input.__ These four numbers are the
+-- __The reason a rung is a row and not an input.__ These numbers are the
 -- owner's pre-spend contract, and @ci\/workflows.sh@ reads them out of this
 -- binary: a rung behind a flag is a rung whose level and path count no gate
--- pins, and the price of the heaviest review is exactly the number that must not
--- move quietly.
+-- pins, and the price of a review is exactly the number that must not move
+-- quietly.
 registry :: Registry
 registry =
   Registry
@@ -245,93 +177,52 @@ registry =
       regRows =
         [ ("hello", row (Fixed helloWorkflow) helloDoc helloHelp helloScript),
           ("hello-world", row (Needs helloWorldProgram) helloWorldDoc helloWorldHelp helloWorldScript),
-          reviewRow Quick,
-          reviewRow Deep,
-          reviewRow Sec,
-          reviewRow Heavy,
-          greenRow Ci,
-          greenRow Tree,
-          greenRow Flaky,
+          (reviewHeavyName, row (Needs reviewHeavy) reviewHeavyDoc reviewHeavyHelp reviewHeavyScript),
+          (greenName, row (Needs greenProgram) greenDoc greenHelp greenScript),
           commitRow Commit,
-          commitRow Push,
-          commitRow Recommit,
           commitRow Bankruptcy,
           ("fess", row (Needs fessAudit) fessDoc fessHelp fessScript),
           stackRow Restack,
           stackRow Rebase,
-          stackRow RebaseFix,
-          stackRow Cleanup,
           conferRow Confer,
           conferRow Bare,
           conferRow Debate,
           conferRow Second,
-          ("checklist", row (Needs checklistProgram) checklistDoc checklistHelp checklistScript),
           ("teams", row (Needs teamsProgram) teamsDoc teamsHelp teamsScript),
-          ("notes", row (Needs notesProgram) notesDoc notesHelp notesScript),
-          effortRow Effort.Medium,
-          effortRow Effort.Heavy,
-          effortRow Effort.Forge,
-          threadsRow Respond,
-          threadsRow Assess,
-          issueRow Fix,
-          issueRow Worktree,
+          (issueName, row (Needs issueProgram) issueDoc issueHelp issueScript),
           accountRow Halt,
           accountRow Sitrep,
           accountRow Report,
-          accountRow Narrative,
           partnerRow Partner.Reviewer,
-          partnerRow Partner.Collaborator,
           partnerRow Partner.Cleanup,
-          orgRow Breakdown,
-          orgRow Infer,
-          claudeMdRow Initialize,
-          claudeMdRow Advise,
           proseRow Proofread,
           proseRow Smooth,
           proseRow Transcript,
-          proseRow Compress,
           ("dead-code", row (Needs deadCodeProgram) deadCodeDoc deadCodeHelp deadCodeScript),
           ("comments", row (Needs commentsProgram) commentsDoc commentsHelp commentsScript),
-          ("bundles", row (Needs bundlesProgram) bundlesDoc bundlesHelp bundlesScript),
-          productizeRow Full,
-          productizeRow Lefthook,
+          (productizeName, row (Needs productizeProgram) productizeDoc productizeHelp productizeScript),
           nixRow Rebuild,
           nixRow Alert,
           nixRow Integration,
           serviceRow Install,
           serviceRow Remove,
-          -- Wave 4's second half (`doc/design.md` §8). Five rows, five programs,
-          -- and no rungs: each of these is one shape and the owner has one name
-          -- for it, so the naming rule above gives each the bare family name.
-          --
-          -- What they have in common is worth one line, because it is why they
-          -- are the last of the specialists: each is a program whose read-only
-          -- or human-gated character is a TYPE rather than an instruction.
-          -- `query` contains no `act` at all; `transcribe` and `tron` contain
-          -- exactly one, and it writes the artefact; `expense` and `qanda` put
+          -- Wave 4's second half (`doc/design.md` §8). Two rows, two programs,
+          -- and no rungs: each is one shape and the owner has one name for it,
+          -- so the naming rule above gives each the bare family name. Both put
           -- the owner in binding position, so their expensive arms are
           -- unreachable without his answer.
-          ("query", row (Needs queryProgram) queryDoc queryHelp queryScript),
           ("expense", row (Needs expenseProgram) expenseDoc expenseHelp expenseScript),
           ("qanda", row (Needs qandaProgram) qandaDoc qandaHelp qandaScript),
-          ("transcribe", row (Needs transcribeProgram) transcribeDoc transcribeHelp transcribeScript),
-          ("tron", row (Needs tronProgram) tronDoc tronHelp tronScript),
           -- Wave 5, the long ones (`doc/design.md` §8). What these have in
           -- common is that each carries a whole *procedure* rather than a
-          -- rubric: a phase battery, a ten-phase design method, a five-phase
-          -- translation team, a two-mode requirements agent, and a
-          -- host-specific automation surface. Every one of them is a file whose
-          -- own text says "follow it exactly", and the level-up in all five is
-          -- the same: a procedure that is a program can be priced, and its
-          -- steps cannot be reordered by a tired reader.
-          retestRow Retest.Hf,
-          retestRow Retest.Categorical,
+          -- rubric: a ten-phase design method, a translation team, and a
+          -- host-specific automation surface. The level-up in each is the same:
+          -- a procedure that is a program can be priced, and its steps cannot
+          -- be reordered by a tired reader.
           ("denote", row (Needs denoteProgram) denoteDoc denoteHelp denoteScript),
           translateRow Fa,
           ("translate-en", row (Needs translateEnProgram) translateEnDoc translateEnHelp translateEnScript),
           translateRow Es,
-          prdRow Draft,
-          prdRow Critique,
           -- Last of the wave's specialists, and last on purpose: `doc/design.md`
           -- §7.4 row 22 says "deeply host-specific -- port last", and this is
           -- the one row in the table whose paths, database, config-node ids and
@@ -366,7 +257,7 @@ registry =
           -- top of `wiggum`, which sits on top of everything else: five of its
           -- nine declared callees belong to other rows, and the four that are
           -- its own are `wiggum`'s three bodies with one pin moved plus the
-          -- four-seat review between the rounds.
+          -- five-seat review between the rounds.
           ("wiggum-duet", row (Needs duetProgram) duetDoc duetHelp duetScript)
         ]
     }
@@ -376,16 +267,8 @@ registry =
     -- answers outside this process.
     row example doc help script = Row example doc help script []
     -- The row's name is the rung's own, from the module that defines the rung:
-    -- a registry that spelled it a second time would be the corpus's five
+    -- a registry that spelled it a second time would be the corpus's
     -- hand-maintained copies of one paragraph, in Haskell.
-    reviewRow t =
-      ( tierName t,
-        row (Needs (reviewLadder t)) (reviewDoc t) (reviewHelp t) (reviewScript t)
-      )
-    greenRow r =
-      ( rungName r,
-        row (Needs (greenProgram r)) (greenDoc r) (greenHelp r) (greenScript r)
-      )
     commitRow r =
       ( commitRungName r,
         row (Needs (commitProgram r)) (commitDoc r) (commitHelp r) (commitScript r)
@@ -403,28 +286,11 @@ registry =
       ( conferRungName r,
         row (Needs (conferProgram r)) (conferDoc r) (conferHelp r) (conferScript r)
       )
-    -- The rest of wave 2, in the order `doc/design.md` §8 lists them:
-    -- `checklist` (the wave-1 warm-up, which landed with this batch), then
-    -- `teams` and `notes` — the corpus's two most literal panels — then the
-    -- effort ladder, whose three rows are the owner's own unpriced cost model
-    -- (`medium ⊂ heavy ⊂ forge`) with the three prices finally beside it.
-    effortRow r =
-      ( Effort.effortName r,
-        row (Needs (Effort.effortProgram r)) (Effort.effortDoc r) (Effort.effortHelp r) (Effort.effortScript r)
-      )
     -- Wave 3, the daily drivers (`doc/design.md` §8). They are thin over the
     -- library and over waves 1-2's functions, which is what that wave says they
     -- should be: `issue` and `account-halt` call `commitFn`, `issue` calls
     -- `botSweepFn`, `partner-cleanup` calls `commitFn`, and every one of them
     -- ends in a report function of its own family.
-    threadsRow r =
-      ( threadRungName r,
-        row (Needs (threadsProgram r)) (threadsDoc r) (threadsHelp r) (threadsScript r)
-      )
-    issueRow r =
-      ( issueRungName r,
-        row (Needs (issueProgram r)) (issueDoc r) (issueHelp r) (issueScript r)
-      )
     accountRow k =
       ( accountName k,
         row (Needs (accountProgram k)) (accountDoc k) (accountHelp k) (accountScript k)
@@ -432,14 +298,6 @@ registry =
     proseRow r =
       ( proseName r,
         row (Needs (proseProgram r)) (proseDoc r) (proseHelp r) (proseScript r)
-      )
-    claudeMdRow r =
-      ( claudeMdName r,
-        row (Needs (claudeMdProgram r)) (claudeMdDoc r) (claudeMdHelp r) (claudeMdScript r)
-      )
-    orgRow r =
-      ( orgRungName r,
-        row (Needs (orgProgram r)) (orgDoc r) (orgHelp r) (orgScript r)
       )
     serviceRow o =
       ( serviceName o,
@@ -449,34 +307,13 @@ registry =
       ( nixName r,
         row (Needs (nixProgram r)) (nixDoc r) (nixHelp r) (nixScript r)
       )
-    productizeRow r =
-      ( productizeName r,
-        row (Needs (productizeProgram r)) (productizeDoc r) (productizeHelp r) (productizeScript r)
-      )
     partnerRow r =
       ( Partner.partnerRoleName r,
         row (Needs (Partner.partnerProgram r)) (Partner.partnerDoc r) (Partner.partnerHelp r) (Partner.partnerScript r)
-      )
-    -- Wave 5. The battery's two rungs are one body and one override table, which
-    -- is why they are two rows rather than two programs: `retest` and
-    -- `retest-categorical` differ in their oracle, their build target, their
-    -- roster and their success word, and a reader compares the two prices in
-    -- `wf list` without spending either.
-    retestRow t =
-      ( Retest.retestName t,
-        row (Needs (Retest.retestProgram t)) (Retest.retestDoc t) (Retest.retestHelp t) (Retest.retestScript t)
       )
     -- Persian and Spanish retain their original family helpers. The English
     -- row is registered separately from the authoritative translate-tool procedure.
     translateRow r =
       ( translateName r,
         row (Needs (translateProgram r)) (translateDoc r) (translateHelp r) (translateScript r)
-      )
-    -- Two rows because one agent file was two agents. `doc/design.md` §7.3 marks
-    -- `prd-architect` R -> 2xT and says to split at the mode boundary BEFORE
-    -- writing either; these are the two, and their two prices are the first
-    -- thing the split bought.
-    prdRow m =
-      ( prdName m,
-        row (Needs (prdProgram m)) (prdDoc m) (prdHelp m) (prdScript m)
       )

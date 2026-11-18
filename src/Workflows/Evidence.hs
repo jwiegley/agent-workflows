@@ -46,7 +46,6 @@
 module Workflows.Evidence
   ( -- * Git
     gitStatus,
-    gitStatusIn,
     gitDiff,
     gitDiffNames,
     gitDiffCheck,
@@ -55,13 +54,11 @@ module Workflows.Evidence
     gitBranch,
     gitLogSeries,
     gitShowCommit,
-    gitWorktreeAdd,
     gitPushLease,
     gitCommitYears,
 
     -- * GitHub
     ghPrChecks,
-    ghPrDiff,
     ghPrView,
     ghPrCurrent,
     ghPrSearch,
@@ -144,23 +141,6 @@ utcNow = tool "utc-now" `running` ("date", ["-u", "+%Y-%m-%dT%H:%M:%SZ"])
 gitStatus :: Party 'IsTool
 gitStatus = tool "git-status" `running` ("git", ["status", "--porcelain"])
 
--- | @git -C DIR status --porcelain@ — the working tree of __another__ checkout.
---
--- /Source:/ @commands\/fix-github-issue.md@ steps 1 and 8: the work is done in a
--- worktree under @work\/fix-\<n\>@, and step 8 is \"leave your work uncommitted
--- in the working tree, so it can be reviewed\".
---
--- __Why @-C@ and not @'gitStatus'@.__ Every argv in this module runs in the
--- /run's/ working directory, and a worktree is a sibling directory with its own
--- index: @git status --porcelain@ from the parent checkout reports the parent's
--- tree and says nothing at all about the worktree's. So a program that created a
--- worktree and then read 'gitStatus' would be reading the wrong tree and would
--- report a clean one. The directory is computed in Haskell from the issue number
--- — the same value that named the worktree — which is what makes the two argv
--- agree by construction.
-gitStatusIn :: Text -> Party 'IsTool
-gitStatusIn dir = tool "git-status-in" `running` ("git", ["-C", dir, "status", "--porcelain"])
-
 -- | @git diff REV...@ — the change under review.
 gitDiff :: [Text] -> Party 'IsTool
 gitDiff revs = tool "git-diff" `running` ("git", "diff" : revs)
@@ -233,21 +213,6 @@ gitShowCommit rev =
   tool "git-show"
     `running` ("git", ["show", "--find-renames", "--find-copies", "--stat", "--patch", rev])
 
--- | @git worktree add PATH -b BRANCH@ — a second checkout, on a new branch.
---
--- /Source:/ @commands\/fix-github-issue.md@ step 1, whose whole content is a
--- naming scheme: \"if the issue number is 1024, then create a branch named
--- @fix-1024@ and a working tree that has checked out that branch in
--- @work\/fix-1024@\".
---
--- __The scheme is computed in Haskell__ (see @'Workflows.Issue.worktreePath'@),
--- so both arguments are program-authored from the one input, and the same two
--- strings are reused by @'gitStatusIn'@ at the end of the run. In the corpus the
--- scheme is a sentence and the substitution is a model's.
-gitWorktreeAdd :: Text -> Text -> Party 'IsTool
-gitWorktreeAdd path branch =
-  tool "git-worktree-add" `running` ("git", ["worktree", "add", path, "-b", branch])
-
 -- | @git push --force-with-lease@.
 --
 -- /Source:/ @commands\/push.md@, and @commands\/rebase-and-fix.md@'s \"force
@@ -295,10 +260,6 @@ gitCommitYears =
 -- which is what makes it a gate rather than a report.
 ghPrChecks :: Text -> Party 'IsTool
 ghPrChecks n = tool "gh-pr-checks" `running` ("gh", ["pr", "checks", n])
-
--- | @gh pr diff N@.
-ghPrDiff :: Text -> Party 'IsTool
-ghPrDiff n = tool "gh-pr-diff" `running` ("gh", ["pr", "diff", n])
 
 -- | @gh pr view N --json …@ — the fields a review needs, as JSON.
 ghPrView :: Text -> Party 'IsTool

@@ -124,9 +124,8 @@
 -- draft the English, and reviewers check English quality, fidelity, and Baha'i
 -- terminology in English\" — plus the one-line register the external skill names,
 -- which is the elevated register of Shoghi Effendi. The @En@ direction is those
--- two sentences and nothing invented on top of them. That is
--- @'Workflows.Review.Ladder.ponytailLens'@'s arrangement: transplant the edge,
--- and let the owner's own files say what the rubric is.
+-- two sentences and nothing invented on top of them: transplant the edge, and
+-- let the owner's own files say what the rubric is.
 --
 -- __@PersianTerms.txt@ is not an input, and that is the point.__ The skill's own
 -- warning is that it \"is a raw PDF extraction and contains text artifacts —
@@ -1287,7 +1286,6 @@ translateProgram d =
 -- that /is/ an approve word and nothing else, so a row carrying the word and a
 -- sentence would be read as an objection carrying that sentence — and this table
 -- would rehearse the unsettled arm while claiming the approved one.
--- "Workflows.TranscribeImage" records the same fact at its own verdict row.
 translateScript :: Direction -> [(Text, Text)]
 translateScript Es =
   [(registerBrief Es, "La casa de la justicia ha escrito a los amigos.")]

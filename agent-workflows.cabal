@@ -77,8 +77,6 @@ library
     Workflows.Rubrics.Fess
     Workflows.Rubrics.Finding
     Workflows.Rubrics.Ladder
-    Workflows.Rubrics.Personas
-    Workflows.Rubrics.Reviewers
     Workflows.Rubrics.Stances
     Workflows.Rubrics.Voice
 
@@ -92,15 +90,11 @@ library
     -- the programs, and the index
     Workflows.Account
     Workflows.Fess
-    Workflows.DiscoverBundles
-    Workflows.ProcessChecklist
-    Workflows.ClaudeMd
     Workflows.CommentAudit
     Workflows.Confer
     Workflows.EliminateDeadCode
     Workflows.DenotationalDesign
     Workflows.WiggumDuet
-    Workflows.Effort
     Workflows.ExpenseReport
     Workflows.Fix.Green
     Workflows.Git.Commit
@@ -110,26 +104,18 @@ library
     Workflows.Issue
     Workflows.Nix
     Workflows.NodeRed
-    Workflows.MeetingNotes
-    Workflows.OrgTasks
     Workflows.Partner
-    Workflows.PrdArchitect
     Workflows.Productize
     Workflows.Prose.Polish
     Workflows.Qanda
-    Workflows.QueryBuilder
     Workflows.Refocus
     Workflows.Registry
-    Workflows.Retest
-    Workflows.Review.Ladder
+    Workflows.Review.Heavy
     Workflows.Service
     Workflows.Teams
     Workflows.Taskmaster
-    Workflows.Threads
-    Workflows.TranscribeImage
     Workflows.Translate
     Workflows.TranslateEn
-    Workflows.TronDebug
     Workflows.Wiggum
 
 -- The owner's entry point. Two lines over `Agentic.Cli`, which agent-cat's

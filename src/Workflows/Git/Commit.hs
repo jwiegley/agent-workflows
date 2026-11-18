@@ -2,7 +2,7 @@
 -- Module      : Workflows.Git.Commit
 -- Description : Flagship 3 — the commit-discipline pipeline.
 --
--- __What this replaces.__ Four Markdown files that are one shape, and three
+-- __What this replaces.__ Two Markdown files that are one shape, and three
 -- more that reach it by prose reference:
 --
 -- +---------------------------------+----------------------------------------------+
@@ -10,11 +10,6 @@
 -- +=================================+==============================================+
 -- | @commands\/commit.md@ (84 lines) | 'commitFn' — the whole file, as __one__      |
 -- |                                 | callable function, and rung 'Commit'         |
--- +---------------------------------+----------------------------------------------+
--- | @commands\/push.md@ (1 line)     | rung 'Push' — @call_ commitFn@ and two acts  |
--- +---------------------------------+----------------------------------------------+
--- | @commands\/recommit.md@          | rung 'Recommit' — its \"each commit passes   |
--- |                                 | CI on its own\" claim as a per-series gate   |
 -- +---------------------------------+----------------------------------------------+
 -- | @commands\/bankruptcy.md@        | rung 'Bankruptcy' — its unchecked            |
 -- |                                 | postcondition as a zero-question decider     |
@@ -38,8 +33,7 @@
 --      this point?\" of the agent that just wrote the commits.
 --      'Workflows.Gates.gate' asks it of @make test@: exit @0@ approves, and a
 --      nonzero exit objects __with the command's own first failing line__,
---      which the repair prompt then splices. @recommit.md@'s entire content is
---      that gate with a bigger bound.
+--      which the repair prompt then splices.
 --
 --   3. __@bankruptcy.md@'s postcondition is checked.__ The file states its own
 --      contract — \"the end result should be an unchanged working tree, but a
@@ -57,19 +51,17 @@
 --      every edit the repairs made, and the run reports the series it is
 --      holding rather than throwing the work away.
 --
---   5. __Four commands, four prices, before anything is spent.__ The rungs
+--   5. __Two commands, two prices, before anything is spent.__ The rungs
 --      differ only in a style define and a repair bound, both ordinary Haskell
---      over the rung — so @wf cost recommit@ and @wf cost commit@ are two
---      numbers an operator reads before the first token, where the Markdown
---      offers four files and no way to compare them.
+--      over the rung — so @wf cost commit-bankruptcy@ and @wf cost commit@ are
+--      two numbers an operator reads before the first token, where the Markdown
+--      offers two files and no way to compare them.
 --
 -- __Provenance.__ Every define below names the file and section it came from.
 -- @~\/src\/nix\/config\/ai@ is read-only and was read as data; nothing in this
 -- module writes to it, and no party in it points at it.
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
-{-# LANGUAGE FlexibleContexts #-}
-{-# LANGUAGE MonoLocalBinds #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QualifiedDo #-}
 {-# LANGUAGE QuasiQuotes #-}
@@ -83,7 +75,7 @@ module Workflows.Git.Commit
     rungStyle,
     rungTrips,
 
-    -- * The function four programs share
+    -- * The function every caller shares
     commitFn,
     commitTable,
 
@@ -123,17 +115,13 @@ committer = tool "commit-series"
 -- The rungs
 -- ---------------------------------------------------------------------------
 
--- | Four of the owner's names for one shape.
+-- | Two of the owner's names for one shape.
 --
 -- Registered once per rung, so each is priced apart and an unknown rung is a
 -- registry miss rather than an @error@ on a CAF.
 data CommitRung
   = -- | @commands\/commit.md@
     Commit
-  | -- | @commands\/push.md@
-    Push
-  | -- | @commands\/recommit.md@
-    Recommit
   | -- | @commands\/bankruptcy.md@
     Bankruptcy
 
@@ -141,24 +129,12 @@ data CommitRung
 --
 -- __Tier 1__ ("Workflows.Deciders"): the rung is in the invocation, so this is
 -- ordinary Haskell over an ordinary 'Text' and costs zero questions and zero
--- paths. It is the whole of what separates four commands.
+-- paths. It is the whole of what separates two commands.
 rungStyle :: CommitRung -> Text
 rungStyle Commit =
   [wft|
   This is the ordinary case: commit the work in the tree now. Nothing has been
   reset and no history is being rewritten.|]
-rungStyle Push =
-  [wft|
-  The series will be pushed and a pull request opened from it as soon as it is
-  green, so the last commit's message is the one a reviewer reads first. Write
-  it as the summary of the whole.|]
-rungStyle Recommit =
-  [wft|
-  Each commit in this series will be submitted as its own pull request in a
-  stack of pull requests representing this feature. So each one must pass
-  scrutiny and the full CI suite ON ITS OWN, not merely at the end of the
-  series: a commit that only builds once its successor lands is not a commit
-  in this series, it is two commits written as one.|]
 rungStyle Bankruptcy =
   [wft|
   The entire branch has already been unwound: its work is sitting uncommitted
@@ -169,32 +145,26 @@ rungStyle Bankruptcy =
 
 -- | How many repair trips the rung's gate is given.
 --
--- The number is the level-up @commands\/*.md@ cannot state: @recommit@'s claim
--- is the expensive one (every commit standalone-green), so it gets the budget,
--- and @'Agentic.Plan.costSummary'@ prices the difference before anything is
--- spent.
+-- The number is the level-up @commands\/*.md@ cannot state: a recommit of an
+-- unwound branch is the larger job, so it gets the larger budget, and
+-- @'Agentic.Plan.costSummary'@ prices the difference before anything is spent.
 rungTrips :: CommitRung -> Integer
 rungTrips Commit = 1
-rungTrips Push = 1
-rungTrips Recommit = 3
 rungTrips Bankruptcy = 2
 
 -- | The trunk each rung measures its series against.
 --
--- @recommit.md@ and @bankruptcy.md@ both say @main@ in so many words; the other
--- two mean it.
+-- @bankruptcy.md@ says @main@ in so many words; @commit.md@ means it.
 rungTrunk :: CommitRung -> Text
 rungTrunk _ = "main"
 
 -- | The name the operator types, and the name "Workflows.Registry" registers.
 --
 -- Family first, the owner's own word as the suffix, and the bare family name for
--- the default rung — so @wf list@ sorts the four by the thing he is choosing
+-- the default rung — so @wf list@ sorts the two by the thing he is choosing
 -- between and the price of each is beside it.
 commitRungName :: CommitRung -> Text
 commitRungName Commit = "commit"
-commitRungName Push = "commit-push"
-commitRungName Recommit = "commit-recommit"
 commitRungName Bankruptcy = "commit-bankruptcy"
 
 -- ---------------------------------------------------------------------------
@@ -339,7 +309,7 @@ treeMovedBrief =
 
   The series that was produced:|]
 
--- | The report the three non-publishing rungs end in.
+-- | The report both rungs end in when everything held.
 committedBrief :: Text
 committedBrief =
   [wft|
@@ -350,22 +320,8 @@ committedBrief =
   Report the series: one line per commit, and one line saying which of the six
   change categories each belongs to. The series:|]
 
--- | /Source:/ @commands\/push.md@.
-pushBrief :: Text
-pushBrief =
-  [wft|
-  Push the branch. The series below is what is being published, and the lease is
-  what keeps a push from overwriting somebody else's work on this ref.|]
-
--- | /Source:/ @commands\/push.md@.
-prBrief :: Text
-prBrief =
-  [wft|
-  Open the pull request for the branch that was just pushed, filled from the
-  commit series below. Then reply DONE.|]
-
 -- ---------------------------------------------------------------------------
--- The function four programs share
+-- The function every caller shares
 -- ---------------------------------------------------------------------------
 
 -- | The discipline, as the one thing every caller calls.
@@ -376,7 +332,7 @@ prBrief =
 --
 -- __What registering it costs:__ nothing. @rhsAsks@ prices a call at the
 -- callee's own @bodyAsks@ with the arguments ignored, and @graft@ splices the
--- callee's node rather than adding one — so the four programs below and every
+-- callee's node rather than adding one — so the two programs below and every
 -- later caller share this body at no charge, which is the whole argument for
 -- making it a 'Agentic.Workflow.Fn' rather than a define.
 commitFn :: Fn '[ 'CodeText, 'CodeText] 'CodeAck
@@ -434,10 +390,10 @@ commitTable = [SomeFn commitFn]
 -- Which tree to pass depends on what the rung is doing, and it is one line
 -- either way:
 --
---   * a history-only rewrite ('Bankruptcy', 'Recommit') ends at the tree it
+--   * a history-only rewrite ('Bankruptcy') ends at the tree it
 --     started at — @--input-arg tree=\"$(git rev-parse HEAD^{tree})\"@ before
 --     the unwind;
---   * a rung that commits new work ('Commit', 'Push') ends at the working
+--   * a rung that commits new work ('Commit') ends at the working
 --     tree — @git add -A && git write-tree@.
 --
 -- An absent input becomes a needle no receipt can match, which is deliberate:
@@ -448,33 +404,8 @@ treeNeedle t
   | T.null (T.strip t) = "<no tree given>"
   | otherwise = T.strip t
 
--- | The tail, chosen by the rung in ordinary Haskell.
---
--- Both arms are terminals, so the compiler supplies neither: a rung that
--- publishes says so in two acts, and a rung that does not says so in one. That
--- is @push.md@'s entire content, and it is two lines here because
--- @call_ commitFn@ is the rest of it.
-commitTail ::
-  (KnownIx h s) =>
-  CommitRung ->
-  V h 'CodeText ->
-  W ('Open s) j Term
-commitTail Push history = W.do
-  act gitPushLease [wf|
-      {pushBrief}
-
-      {history}|]
-  ask_ ghPrCreate [wf|
-      {prBrief}
-
-      {history}|]
-commitTail _ history = ask_ (tool "write-report") [wf|
-    {committedBrief}
-
-    {history}|]
-
 -- | The pipeline: decompose and commit, gate it on the repository's own tests,
--- check the postcondition, and end the way the rung ends.
+-- check the postcondition, and report.
 --
 -- Two inputs. @scope@ is what is being committed (a branch name, a task
 -- description, a paste of @git status@); @tree@ is the tree object the run must
@@ -508,7 +439,10 @@ commitProgram rung =
           ended <- ask (gitRevParse "HEAD^{tree}") [wf|{treeBrief}|]
           intact <- decide LastNonEmptyLineIs ended [treeNeedle tree]
           if intact
-            then commitTail rung history
+            then ask_ (tool "write-report") [wf|
+                {committedBrief}
+
+                {history}|]
             else ask_ (tool "write-report") [wf|
                 {treeMovedBrief}
 
@@ -526,26 +460,20 @@ commitProgram rung =
 commitDoc :: CommitRung -> Text
 commitDoc Commit =
   "commit.md: the working tree as an atomic, ordered series, gated on `make test`"
-commitDoc Push =
-  "push.md: the commit series, then `git push --force-with-lease` and `gh pr create`"
-commitDoc Recommit =
-  "recommit.md: the same series, each commit held to standalone CI (three repair trips)"
 commitDoc Bankruptcy =
   "bankruptcy.md: recommit an unwound branch, and check the tree really did not move"
 
 -- | The page @wf help \<rung\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
 --
--- One text at four settings, for 'commitProgram''s own reason: the four rungs
--- are one body, and what separates them is 'rungStyle', 'rungTrips' and
--- 'commitTail'. So the shared paragraphs are written once and the rung supplies
+-- One text at two settings, for 'commitProgram''s own reason: the two rungs
+-- are one body, and what separates them is 'rungStyle' and 'rungTrips'. So the shared paragraphs are written once and the rung supplies
 -- the opening, which tree object to pass, the trip count and its own caveat.
 --
 -- __The @tree@ paragraph is the one an operator needs and the cookbook is thin
 -- on.__ 'treeNeedle' turns an absent input into @\<no tree given\>@, which no
 -- receipt can match — so an empty @tree=@ does not skip the postcondition, it
--- /fails/ it, and the run ends in the tree-moved report. At @commit-push@ that
--- means the push and the pull request never happen. The two spellings that
+-- /fails/ it, and the run ends in the tree-moved report. The two spellings that
 -- produce a real tree object differ by rung, and both are here.
 --
 -- __It states no price.__ The header above carries the numbers.
@@ -614,17 +542,6 @@ commitHelp r =
         `commands/commit.md`, whole, as a program: the working tree decomposed
         into an atomic, ordered series, staged and committed, then held to the
         repository's own tests.|]
-      Push ->
-        [wft|
-        `commands/commit.md` and `push.md` as one program: the same series,
-        then `git push --force-with-lease` and `gh pr create` — so the last
-        commit's message is written knowing a reviewer reads it first.|]
-      Recommit ->
-        [wft|
-        `commands/recommit.md` as a program: the same series again, with every
-        commit held to standalone CI rather than only the tip, which is the
-        expensive claim in this family and the reason it gets the largest
-        repair budget.|]
       Bankruptcy ->
         [wft|
         `commands/bankruptcy.md` as a program: recommit a branch whose history
@@ -634,8 +551,6 @@ commitHelp r =
 
     treeIs = case r of
       Commit -> newWork
-      Push -> newWork
-      Recommit -> rewrite
       Bankruptcy -> rewrite
 
     -- A rung that commits new work ends at the working tree; a history-only
@@ -662,51 +577,29 @@ commitHelp r =
     treeEg :: Text
     treeEg = case r of
       Commit -> "\"$(git add -A && git write-tree)\""
-      Push -> "\"$(git add -A && git write-tree)\""
-      Recommit -> "\"$(git rev-parse 'HEAD^{tree}')\""
       Bankruptcy -> "\"$(git rev-parse 'HEAD^{tree}')\""
 
     scopeEg :: Text
     scopeEg = case r of
       Commit -> "'the token-refresh work'"
-      Push -> "'the token-refresh work'"
-      Recommit -> "'the token-refresh branch, re-cut'"
       Bankruptcy -> "'forty-one commits down to nine'"
 
     trips = case r of
-      Commit -> tripNote "One repair trip"
-      Push -> tripNote "One repair trip"
-      Recommit ->
-        [wft|
-        * Three repair trips, the largest in the family, and they are what this
-          rung's claim costs: every commit standalone-green is a harder thing
-          to reach than a green tip.|]
-      Bankruptcy -> tripNote "Two repair trips"
+      Commit -> tripNote "One repair trip" "commit-bankruptcy"
+      Bankruptcy -> tripNote "Two repair trips" "commit"
 
-    tripNote :: Text -> Text
-    tripNote n =
+    tripNote :: Text -> Text -> Text
+    tripNote n sibling =
       [wft|
       * {n}, printed before the first one. The comparison this
         family exists for is `wf cost {row}` beside
-        `wf cost commit-recommit`.|]
+        `wf cost {sibling}`.|]
 
     ending = case r of
       Commit ->
         [wft|
-        * It commits and stops. Nothing is pushed and no pull request is opened
-          — `commit-push` is the row that does that, and it is a different row
-          because it is two more acts.|]
-      Push ->
-        [wft|
-        * The tail is two acts: a lease push and `gh pr create`. Both are
-          downstream of the tree check, so an empty `tree=` means neither
-          happens — the run reports the tree moved and publishes nothing.|]
-      Recommit ->
-        [wft|
-        * Each commit is written to be submitted as its own pull request in a
-          stack, which is a constraint on the *decomposition* and not only on
-          the gate: a commit that only builds once its successor lands is
-          refused by the style this rung asks for.|]
+        * It commits and stops. Nothing is pushed and no pull request is
+          opened.|]
       Bankruptcy ->
         [wft|
         * It assumes the unwind already happened — the work sitting uncommitted

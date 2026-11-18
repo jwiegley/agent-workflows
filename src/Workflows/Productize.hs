@@ -1,7 +1,7 @@
 -- |
 -- Module      : Workflows.Productize
 -- Description : Twenty-one deliverables, priced at twenty-one before the first
---               one is written — and the pre-commit slice as a row of its own.
+--               one is written.
 --
 -- == The map: old Markdown -> new program
 --
@@ -9,7 +9,7 @@
 -- | @~\/src\/nix\/config\/ai@               | here                                                           |
 -- +=========================================+================================================================+
 -- | @commands\/productize.md@'s 21 bullets  | 'deliverables' — twenty-one 'Workflows.Panels.Lens'es, folded  |
--- |                                         | to one specification document, and rung 'Full'                 |
+-- |                                         | to one specification document                                  |
 -- +-----------------------------------------+----------------------------------------------------------------+
 -- | its per-language preferences table      | 'preferenceTable' — tier 1 over @--input-arg paths=@           |
 -- +-----------------------------------------+----------------------------------------------------------------+
@@ -18,9 +18,6 @@
 -- +-----------------------------------------+----------------------------------------------------------------+
 -- | its deliverable 2's \"year range\"      | @'Workflows.Evidence.gitCommitYears'@ — a receipt, where the    |
 -- |                                         | corpus leaves two numbers to whoever writes the file           |
--- +-----------------------------------------+----------------------------------------------------------------+
--- | @commands\/lefthook.md@                 | rung 'Lefthook' and 'lefthookFn' — the standalone pre-commit   |
--- |                                         | slice, which is what that file says it is                      |
 -- +-----------------------------------------+----------------------------------------------------------------+
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
@@ -62,19 +59,11 @@
 --      the repair reads. The deliverable that asks for a working check is verified
 --      by running it.
 --
---   5. __@lefthook.md@ stops depending on prose reference.__ That file is three
---      lines and its second one says \"follow that workflow's lefthook \/
---      pre-commit section (including its per-language hook setup) for the
---      details, without performing the rest of productization\". A section
---      referenced across files is the coupling that rots — §7.1 row 31 says so —
---      and here it is @call_ 'lefthookFn'@ from two rungs, with the pre-commit
---      slice of the roster selected in Haskell. Two rows, two prices, one body.
---
---   6. __\"All of the above should happen in parallel\" is a deliverable and not a
+--   5. __\"All of the above should happen in parallel\" is a deliverable and not a
 --      hope.__ The corpus's last bullet asks for parallelism in the hook, which is
 --      a property of the file being written and is therefore a thing to specify.
---      It is the twenty-first member, it is in the pre-commit slice, and it is
---      spelled out rather than left as an adverb on the other twenty.
+--      It is the twenty-first member, and it is spelled out rather than left as an
+--      adverb on the other twenty.
 --
 -- == Three honest notes
 --
@@ -109,7 +98,6 @@
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleContexts #-}
-{-# LANGUAGE MonoLocalBinds #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QualifiedDo #-}
 {-# LANGUAGE QuasiQuotes #-}
@@ -117,20 +105,18 @@
 {-# LANGUAGE TypeApplications #-}
 
 module Workflows.Productize
-  ( -- * The two rungs
-    ProductizeRung (..),
+  ( -- * The row
     productizeName,
     productizeDoc,
     productizeHelp,
 
-    -- * The programs
+    -- * The program
     productizeProgram,
     productizeScript,
 
     -- * The deliverables
     deliverables,
     deliverableRoster,
-    preCommitSlice,
 
     -- * The per-language readings of the file list
     preferenceTable,
@@ -152,50 +138,33 @@ import Workflows.Prelude
 import Prelude
 
 -- ---------------------------------------------------------------------------
--- The two rungs
+-- The row
 -- ---------------------------------------------------------------------------
 
--- | Two of the owner's commands over one body.
-data ProductizeRung
-  = -- | @commands\/productize.md@ — all twenty-one deliverables.
-    Full
-  | -- | @commands\/lefthook.md@ — the pre-commit slice, and nothing else.
-    Lefthook
-
 -- | The name the operator types, and the name "Workflows.Registry" registers.
---
--- Family first, the owner's own word as the suffix, and the bare family name for
--- the default rung: @productize@ is the whole workflow and @productize-lefthook@
--- is the slice its own Markdown file says it is.
-productizeName :: ProductizeRung -> Text
-productizeName Full = "productize"
-productizeName Lefthook = "productize-lefthook"
+productizeName :: Text
+productizeName = "productize"
 
--- | The one line @wf list@ prints beside each rung.
-productizeDoc :: ProductizeRung -> Text
-productizeDoc Full =
+-- | The one line @wf list@ prints beside the row.
+productizeDoc :: Text
+productizeDoc =
   "productize.md: twenty-one deliverables as a roster priced at twenty-one, then `nix flake check` as the gate"
-productizeDoc Lefthook =
-  "lefthook.md: the pre-commit slice of `productize`, as a call rather than a prose reference"
 
--- | The page @wf help \<rung\>@ prints under the computed header
+-- | The page @wf help productize@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
---
--- One text at two settings. The two rungs take the same two inputs and read
--- them the same way — a whole rung is a /slice/ of the other, called rather
--- than described — so the inputs and the transport are written once; what
--- differs is the opening, the worked example's scope, and the caveat that says
--- which of the two an operator wants.
 --
 -- __It states no price.__ The header above it carries the numbers off the same
 -- 'Agentic.Plan.Facts' @wf list@ publishes. The one number worth an operator's
 -- attention is this row's /floor/, which is unusually high — the deliverables
 -- are a fixed roster, so even the cheapest run writes all of them — and the
 -- caveat says so in words rather than repeating the header.
-productizeHelp :: ProductizeRung -> Text
-productizeHelp r =
+productizeHelp :: Text
+productizeHelp =
   [wft|
-  {opening}
+  `commands/productize.md` as a program: twenty-one deliverables — README,
+  licence, dev shell, formatting, linting, coverage, CI, pre-commit hooks and
+  the rest — as a roster priced at twenty-one, and then `nix flake check` as
+  the gate the whole thing is held to.
 
   **Inputs.**
 
@@ -216,7 +185,7 @@ productizeHelp r =
   is the only place an acting turn may write.
 
   ```sh
-  wf run {row} --engine acp --adapter claude --require-pinned --scratch "$PWD" \
+  wf run productize --engine acp --adapter claude --require-pinned --scratch "$PWD" \
      --input-file paths=changed.txt --input-arg scope='a Haskell library and its CLI'
   ```
 
@@ -224,12 +193,11 @@ productizeHelp r =
   own canned table, consulting nobody:
 
   ```sh
-  wf run {row} --scripted --input-arg paths= --input-arg scope=
+  wf run productize --scripted --input-arg paths= --input-arg scope=
   ```
 
   **Caveats.**
 
-  {caveat}
   * **The floor above is high, and it is a floor rather than an estimate.** The
     deliverables are a *fixed roster*, so the cheapest run is one that wrote all
     of them and passed the gate first time; there is no arm in which fewer are
@@ -238,34 +206,6 @@ productizeHelp r =
     opinion. A repository that cannot be checked that way gets a run that
     reports it rather than one that claims success.
   |]
-  where
-    row = productizeName r
-
-    opening = case r of
-      Full ->
-        [wft|
-        `commands/productize.md` as a program: twenty-one deliverables — README,
-        licence, dev shell, formatting, linting, coverage, CI, pre-commit hooks
-        and the rest — as a roster priced at twenty-one, and then
-        `nix flake check` as the gate the whole thing is held to.|]
-      Lefthook ->
-        [wft|
-        `commands/lefthook.md` as a program: the pre-commit slice of
-        `productize`, as a **call** rather than as a prose reference to another
-        command. Formatting, a warning-free build, tests, linting and coverage,
-        wired into `lefthook.yml` and held to the same gate.|]
-
-    caveat = case r of
-      Full ->
-        [wft|
-        * If what you want is only the pre-commit wiring, `productize-lefthook`
-          is the cheaper row and it is the same code: the slice is a function
-          call here, so the two cannot drift apart.|]
-      Lefthook ->
-        [wft|
-        * It is a slice and says so. There is no README, no licence and no CI
-          workflow in this rung — `productize` is the row that writes those, and
-          this one is a call inside it.|]
 
 -- ---------------------------------------------------------------------------
 -- The one party that is this program's own
@@ -273,9 +213,9 @@ productizeHelp r =
 
 -- | The party that writes the files and the build targets.
 --
--- A @tool@ with __no__ argv, for 'Workflows.ProcessChecklist.worker'\''s reason: the
--- work is \"write these files and add these targets\", and which files depends on
--- what the specification came out as. An @'Agentic.Workflow.act'@ at
+-- A @tool@ with __no__ argv, deliberately: the work is \"write these files and
+-- add these targets\", and which files depends on what the specification came
+-- out as. An @'Agentic.Workflow.act'@ at
 -- @'Agentic.Raw.CodeAck'@ is the only kind of answer the ACP transport grants
 -- write authority to.
 builder :: Party 'IsTool
@@ -289,11 +229,9 @@ builder = tool "productize-write"
 --
 -- /Source:/ its seven @##@ sections — Haskell, Rust, C++, Python, Bash, Emacs
 -- Lisp, Coq — with the tool the file names, and 'Nothing' where it says \"use
--- available live web search to find the best option\". The globs are
--- @'Workflows.Rubrics.Reviewers'@'s vocabulary, spelled again here because this
--- table is about /which tool formats a language/ and that one is about /who
--- reviews a file/: two tables, two questions, and neither is the other's
--- accident.
+-- available live web search to find the best option\". The globs are this
+-- table's own: it is about /which tool formats a language/, and its column of
+-- suffixes is what selects a row.
 preferences :: [(Text, [Text], Maybe Text, Maybe Text)]
 preferences =
   [ ("Haskell", [".hs", ".lhs", ".cabal"], Nothing, Just "fourmolu"),
@@ -591,26 +529,7 @@ deliverables =
     )
   ]
 
--- | @commands\/lefthook.md@'s slice, by name.
---
--- /Source:/ that file's own scope — \"pre-commit checks for code formatting,
--- building with no warnings, running tests, linting, and code-coverage
--- checking\" — plus its \"including its per-language hook setup\", read against
--- 'deliverables'. Seven of the twenty-one, chosen in Haskell, so the slice is a
--- list and not a paragraph a second file quotes.
-preCommitSlice :: [Text]
-preCommitSlice =
-  [ "build-check",
-    "format-hook",
-    "coverage-hook",
-    "profile-hook",
-    "lefthook",
-    "actions",
-    "parallel"
-  ]
-
--- | The deliverables a rung specifies, with the preferences table spliced into
--- each brief.
+-- | The deliverables, with the preferences table spliced into each brief.
 --
 -- The splice is __tier 1__: which languages are present is decided before the
 -- program exists, so every one of the twenty-one members already knows what tools
@@ -622,21 +541,17 @@ preCommitSlice =
 -- @'Workflows.Parties.reasoning'@, and the rest go to @broad@ as well — with the
 -- hook file itself on @reasoning@, because a hook that fails intermittently is the
 -- expensive mistake in this list.
-deliverableRoster :: ProductizeRung -> [Text] -> Roster
-deliverableRoster t files =
+deliverableRoster :: [Text] -> Roster
+deliverableRoster files =
   [ Lens
       { lensName = n,
         lensOwns = owns,
         lensBrief = brief <> "\n\n" <> prefs,
         lensParty = rungFor n (model ("productize-" <> n))
       }
-  | (n, owns, brief) <- chosen
+  | (n, owns, brief) <- deliverables
   ]
   where
-    chosen = case t of
-      Full -> deliverables
-      Lefthook -> [row | row@(n, _, _) <- deliverables, n `elem` preCommitSlice]
-
     prefs = preferenceTable files
 
     rungFor n
@@ -736,8 +651,7 @@ applyBrief =
 
 -- | What the hook act is told.
 --
--- /Source:/ @productize.md@ deliverable 18 and its parallelism bullet, and
--- @commands\/lefthook.md@, which is the same instruction addressed at one file.
+-- /Source:/ @productize.md@ deliverable 18 and its parallelism bullet.
 hookBrief :: Text
 hookBrief =
   [wft|
@@ -764,30 +678,20 @@ hookBrief =
 -- ---------------------------------------------------------------------------
 
 -- | The arm where the gate came back green.
-greenNote :: ProductizeRung -> Text
-greenNote t =
+greenNote :: Text
+greenNote =
   [wft|
-  Outcome: GREEN. {what} and `nix flake check` passed on the tree that resulted
+  Outcome: GREEN. All twenty-one deliverables were specified block by block, applied in
+  one turn and `nix flake check` passed on the tree that resulted
   -- which is deliverable 5's own answer to how any of this is verified, run
   rather than promised. Report each deliverable and what proves it, and name
   every one whose block said this repository already satisfied it: those are the
   ones a reader will want to check for himself.|]
-  where
-    what = case t of
-      Full ->
-        [wft|
-        All twenty-one deliverables were specified block by block, applied in
-        one turn|]
-      Lefthook ->
-        [wft|
-        The pre-commit slice was specified block by block and the hook file and
-        its Actions mirror were written|]
 
 -- | The arm where the gate never came back green.
-redNote :: ProductizeRung -> Text
-redNote t =
-  "Outcome: STILL RED. "
-    <> what
+redNote :: Text
+redNote =
+  "Outcome: STILL RED. All twenty-one deliverables were specified and applied"
     <> [wft|
        , and `nix flake check` still objects after every repair trip this run
        was given. Do not report the work as done. Quote the check's own failing
@@ -795,22 +699,17 @@ redNote t =
        have to start with. Everything the repair trips wrote is still in the
        tree: nothing was reverted, because a half-productized repository with a
        named failure is worth more than a clean one with none of the work in it.|]
-  where
-    what = case t of
-      Full -> "All twenty-one deliverables were specified and applied"
-      Lefthook -> "The pre-commit slice was specified and its files written"
 
 -- ---------------------------------------------------------------------------
 -- The functions
 -- ---------------------------------------------------------------------------
 
--- | The hook file, as the one thing both rungs call.
+-- | The hook file, written by an acting turn of its own.
 --
--- /Source:/ @commands\/lefthook.md@, whose whole content is a pointer at
--- @productize.md@'s pre-commit section. @doc\/design.md@ §7.1 row 31 says why this
--- is a function: \"slicing a section out of a sibling command by prose reference
--- is exactly the coupling that rots.\" Two call sites, one body, and the price of
--- the second is the price of the first.
+-- /Source:/ @productize.md@'s pre-commit section — deliverable 18 and its
+-- parallelism bullet. It is a turn of its own because the hook file and its
+-- Actions mirror are one pair that must not drift, and a turn that owns only
+-- those two files cannot be distracted by the other nineteen.
 lefthookFn :: Fn '[ 'CodeText] 'CodeAck
 lefthookFn =
   function
@@ -828,9 +727,7 @@ lefthookFn =
 -- | Everything the hook file is not.
 --
 -- A second acting turn and not one, deliberately: the hook file is written by
--- 'lefthookFn' from both rungs, and this one exists only at 'Full'. @wf plan
--- --raw@ therefore shows @productize-lefthook@ reaching exactly one of the two,
--- which is what \"without performing the rest of productization\" means.
+-- 'lefthookFn', and this turn applies the rest of the specification.
 productizeFn :: Fn '[ 'CodeText] 'CodeAck
 productizeFn =
   function
@@ -894,10 +791,9 @@ productizeReportFn =
 
 -- | The table 'productizeProgram' hands @'Agentic.Workflow.defining'@.
 --
--- Three entries, and @'Agentic.Workflow.defining'@ checks that every call names
--- one the list declared — so the @Lefthook@ rung, which never calls
--- 'productizeFn', still declares it. That is the table being the /family's/ and
--- not the rung's, which is "Workflows.Report"'s arrangement.
+-- Three entries, one per function the program calls;
+-- @'Agentic.Workflow.defining'@ checks that every call names one the list
+-- declared.
 productizeTable :: [SomeFn]
 productizeTable = [SomeFn lefthookFn, SomeFn productizeFn, SomeFn productizeReportFn]
 
@@ -916,18 +812,17 @@ productizeTable = [SomeFn lefthookFn, SomeFn productizeFn, SomeFn productizeRepo
 -- one per language rather than one per cell; specify every deliverable in
 -- parallel; apply the specification; gate the tree on @nix flake check@; report.
 -- Two endings, two provenance lines, __one__ 'productizeReportFn'.
-productizeProgram :: ProductizeRung -> Parameterized
-productizeProgram t =
+productizeProgram :: Parameterized
+productizeProgram =
   taking (input "paths" :> input "scope" :> noInputs) \paths scope ->
-    -- Tier 1, three times: which languages are present, which of their tools are
-    -- unnamed, and which deliverables this rung owns. All three are ordinary
+    -- Tier 1, twice: which languages are present, and which of their tools are
+    -- unnamed. Both are ordinary
     -- Haskell over the invocation, so `wf plan` prints the exact roster that will
     -- run and the dispatch costs nothing.
     let files = pathsOf paths
-        roster = deliverableRoster t files
+        roster = deliverableRoster files
         searching = searchRoster files
-     in defining productizeTable case t of
-          Full -> W.do
+     in defining productizeTable W.do
             -- Deliverable 2's two numbers, counted.
             years <- ask gitCommitYears [wf|{yearsBrief}|]
 
@@ -938,8 +833,7 @@ productizeProgram t =
             -- specification.
             spec <- panelText (zip (lensNames roster) (deliverableAsks roster years tools scope))
 
-            -- Two acting turns, because the hook file is the one thing the other
-            -- rung also writes.
+            -- Two acting turns: the hook file and its mirror, then the rest.
             call_ lefthookFn (arg spec :> noArgs)
             call_ productizeFn (arg spec :> noArgs)
 
@@ -948,32 +842,11 @@ productizeProgram t =
 
             case gated of
               Settled done' -> W.do
-                call_ productizeReportFn (arg (greenNote t) :> arg done' :> noArgs)
+                call_ productizeReportFn (arg greenNote :> arg done' :> noArgs)
                 stop
               Unsettled done' -> W.do
-                call_ productizeReportFn (arg (redNote t) :> arg done' :> noArgs)
+                call_ productizeReportFn (arg redNote :> arg done' :> noArgs)
                 stop
-          Lefthook -> W.do
-            tools <- panelText (zip (lensNames searching) (asksOver searching searchClosing scope))
-
-            -- The same seven asks the full rung would put, with the years
-            -- receipt named as out of scope rather than taken: no deliverable in
-            -- this slice writes a licence, so the two numbers are not counted and
-            -- the run does not pay a receipt to say so.
-            spec <- panelText (zip (lensNames roster) (deliverableAsks roster noYears tools scope))
-
-            call_ lefthookFn (arg spec :> noArgs)
-
-            gated <- gate nixFlakeCheck repairBrief (reasoning (model "productize-repair")) spec (atMost 2)
-
-            case gated of
-              Settled done' -> W.do
-                call_ productizeReportFn (arg (greenNote t) :> arg done' :> noArgs)
-                stop
-              Unsettled done' -> W.do
-                call_ productizeReportFn (arg (redNote t) :> arg done' :> noArgs)
-                stop
-
 -- | The twenty-one asks, with the years receipt, the tool answers and the scope
 -- spliced into every one.
 --
@@ -1012,19 +885,6 @@ deliverableAsks r years tools scope =
     let closing = deliverableClosing
   ]
 
--- | What the years slot says at the @Lefthook@ rung.
---
--- The pre-commit slice carries no @license@ deliverable, so there is nothing for
--- @'Workflows.Evidence.gitCommitYears'@ to be counted for. It is a define rather
--- than an unasked receipt, which is the difference between a rung that did not
--- need a fact and a rung that has a fact it did not check.
-noYears :: Text
-noYears =
-  [wft|
-  Not counted on this rung. The pre-commit slice specifies no LICENSE.md, so the
-  repository's commit years were not read: no block below may state a copyright
-  range, and none of them needs one.|]
-
 -- | What each tool seat is told about the shape of its answer.
 searchClosing :: Text
 searchClosing =
@@ -1039,8 +899,7 @@ searchClosing =
 -- The registry's other column
 -- ---------------------------------------------------------------------------
 
--- | The canned replies a @--scripted@ run of a rung answers from, keyed by
--- prefix.
+-- | The canned replies a @--scripted@ run answers from, keyed by prefix.
 --
 -- __The keys are the defines themselves__, so each is a prefix of the rendered
 -- prompt by construction: the years receipt opens with 'yearsBrief', each tool
@@ -1062,13 +921,13 @@ searchClosing =
 -- already here — and give the gate an objection by naming the check's own key,
 -- which is the candidate rather than a brief; the simpler way to see that arm is
 -- to raise the bound and watch the trip count in @wf plan --raw@.
-productizeScript :: ProductizeRung -> [(Text, Text)]
-productizeScript t =
+productizeScript :: [(Text, Text)]
+productizeScript =
   [ (yearsBrief, "2019\n2019\n2021\n2024\n2026"),
     (repairBrief, "Added the missing `checks.coverage` output to flake.nix.")
   ]
     <> [(lensBrief l, toolAnswer l) | l <- searchRoster []]
-    <> [(lensBrief l, blockFor l) | l <- deliverableRoster t []]
+    <> [(lensBrief l, blockFor l) | l <- deliverableRoster []]
   where
     toolAnswer l =
       [wft|

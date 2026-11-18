@@ -251,8 +251,8 @@ expenseUncertain = (AnyLineStartsWith, ["REVIEW:"])
 -- | The directory the receipts are found in, or a name no directory has.
 --
 -- __Tier 1__: ordinary Haskell over the invocation, zero questions and zero
--- paths. An absent path becomes a name no directory has, which is
--- @'Workflows.ProcessChecklist'@'s rule — @wf plan expense --raw@ prints
+-- paths. An absent path becomes a name no directory has, the rule
+-- 'Workflows.Prose.Polish.transcriptFile' follows too — @wf plan expense --raw@ prints
 -- @find \<no receipt directory given\> …@, so an operator who forgot the flag
 -- learns it from the plan, and a @--scripted@ run never reaches a command at all.
 receiptsDir :: Text -> Text

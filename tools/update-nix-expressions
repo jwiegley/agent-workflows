@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Regenerate the cabal2nix expressions under nix/ from the pinned sources.
+#
+# The flake builds agentic, agent-workflows and agent-cat's Hackage overrides
+# from these checked-in expressions, so that evaluating it builds nothing, and
+# fails a package's build when its expression no longer matches its source
+# (nix/expressions.nix). Run this after a change to agent-workflows.cabal, to
+# the agent-cat pin, or to a Hackage release agent-cat's overrides ask for,
+# then commit the result.
+#
+# Usage:
+#   tools/update-nix-expressions
+#   tools/update-nix-expressions --hackage PKG VER SHA256   # a release with no expression yet
+
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+flags=(--no-link --print-out-paths --no-warn-dirty
+    --option allow-import-from-derivation false)
+
+if [[ ${1:-} == --hackage ]]; then
+    [[ $# -eq 4 ]] || {
+        echo "usage: tools/update-nix-expressions --hackage PKG VER SHA256" >&2
+        exit 2
+    }
+    # The whole set cannot be evaluated while this expression is missing, so
+    # generate it alone, from the release itself.
+    generated=$(nix build "${flags[@]}" --impure --expr "
+      let
+        flake = builtins.getFlake \"git+file://$root\";
+        pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
+      in
+      (import $root/nix/expressions.nix {
+        inherit pkgs;
+        inherit (pkgs.haskell.packages.ghc910) ghc;
+      }).hackageExpression { pkg = \"$2\"; ver = \"$3\"; sha256 = \"$4\"; }")
+    install -m 0644 "$generated" "$root/nix/hackage/$2-$3.nix"
+    echo "update-nix-expressions: wrote nix/hackage/$2-$3.nix; git add it, then run this again without arguments"
+    exit 0
+fi
+
+generated=$(nix build "${flags[@]}" "$root#nix-expressions")
+for file in agentic.nix agent-workflows.nix; do
+    install -m 0644 "$generated/$file" "$root/nix/$file"
+done
+for file in "$generated"/hackage/*.nix; do
+    install -m 0644 "$file" "$root/nix/hackage/${file##*/}"
+done
+git -C "$root" status --short -- nix

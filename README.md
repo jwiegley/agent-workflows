@@ -76,6 +76,9 @@ examples of agent-cat, for example `hello`:
 agent-workflows.cabal   the library, the `wf` executable, two test suites, one common stanza
 cabal.project           the dev loop: this package + the ../agent-cat root package
 flake.nix               the pinned build: wf, wf-taskmaster-stage, wf-translate-stage
+nix/                    the cabal2nix expressions the flake builds from, checked in so that
+                        evaluating it builds nothing; after a change to the cabal file, the
+                        agent-cat pin or a Hackage override, run tools/update-nix-expressions
 ci/workflows.sh         this repository's gate: every row, priced and run
 ci/emacs.sh             the Emacs gate: compile, checkdoc, smoke
 ci/cookbook.sh          the cookbook gate: regeneration is a no-op

@@ -46,12 +46,23 @@
             && !(pkgs.lib.hasPrefix "result-" base);
         };
 
+        # Evaluating this flake builds nothing: the Haskell packages come from
+        # the cabal2nix expressions checked in under nix/, not from
+        # callCabal2nix or callHackageDirect. See nix/expressions.nix.
+        ghcPackages = pkgs.haskell.packages.ghc910;
+        expressions = import ./nix/expressions.nix {
+          inherit pkgs;
+          inherit (ghcPackages) ghc;
+        };
+
         # agent-cat exposes one public Cabal package from its repository root.
-        hs = pkgs.haskell.packages.ghc910.extend (
+        # Its overrides ask for Hackage releases through callHackageDirect,
+        # which the first extension serves from nix/hackage.
+        hs = (ghcPackages.extend expressions.hackageExtension).extend (
           final: prev:
           (import "${agent-cat}/nix/haskell-overrides.nix") pkgs final prev
           // {
-            agentic = pkgs.haskell.lib.overrideCabal (final.callCabal2nix "agentic" agent-cat { }) (old: {
+            agentic = pkgs.haskell.lib.overrideCabal (expressions.call final "agentic" agent-cat { }) (old: {
               # The workflow executable needs unprofiled libraries/tests, not development checkers.
               buildTarget = "lib:agentic lib:examples lib:bisim-support lib:verification";
               buildFlags = (old.buildFlags or [ ]) ++ [
@@ -62,7 +73,7 @@
               ];
               enableLibraryProfiling = false;
             });
-            agent-workflows = pkgs.haskell.lib.overrideCabal (final.callCabal2nix "agent-workflows" src {
+            agent-workflows = pkgs.haskell.lib.overrideCabal (expressions.call final "agent-workflows" src {
               agentic = final.agentic;
             }) (old: {
               enableLibraryProfiling = false;
@@ -100,6 +111,12 @@
           '';
         };
         packages.agent-workflows = self.packages.${system}.default;
+
+        # What tools/update-nix-expressions copies into nix/.
+        packages.nix-expressions = expressions.regenerated hs {
+          agentic = agent-cat;
+          agent-workflows = src;
+        };
 
         # `cabal build`, `cabal run wf`, `./ci/workflows.sh`.
         #

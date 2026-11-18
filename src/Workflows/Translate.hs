@@ -24,7 +24,7 @@
 -- |                                           | never bounds                                                   |
 -- +-------------------------------------------+---------------------------------------------------------------+
 -- | @agents\/persian-translator.md@           | 'registerBrief' (the lead translator's identity) and           |
--- |                                           | 'bahaiGlossary' (its 52 established terms, as one define)      |
+-- |                                           | 'bahaiGlossary' (its 50 established terms, as one define)      |
 -- +-------------------------------------------+---------------------------------------------------------------+
 -- | its closing paragraph (\"double-check by  | the @fidelity@ lens — the back-translation, and the one seat   |
 -- | translating back into English\")          | on a different serving model                                   |
@@ -41,7 +41,7 @@
 -- | translation, reverse the process\")       | the external @translate-en@ skill's edge transplanted rather   |
 -- |                                           | than its text                                                  |
 -- +-------------------------------------------+---------------------------------------------------------------+
--- | @prompts\/spanish.md@                     | @translate-es@ — 'translateFn' called once, and the answer      |
+-- | @skills\/spanish\/SKILL.md@               | @translate-es@ — 'translateFn' called once, and the answer      |
 -- |                                           | /is/ the artefact                                              |
 -- +-------------------------------------------+---------------------------------------------------------------+
 --
@@ -89,8 +89,10 @@
 --      input in full. Context economy was the only reason to filter, and it is
 --      the cost this repository exists to stop paying in judgment.
 --
---   5. __\"Do not show the user intermediate drafts, individual reviews, or
---      back-translations\" is an absence.__ 'translateReportFn' is handed the
+--   5. __\"Show the user only the final polished translation and a brief
+--      summary; show intermediate drafts, individual reviews, or
+--      back-translations only when specifically asked\" is an absence.__
+--      'translateReportFn' is handed the
 --      provenance, the final translation and the source — and __not__ the review
 --      verdicts, which are not in its scope. The prohibition is not a rule the
 --      writing turn is trusted with; it is the argument list.
@@ -103,17 +105,34 @@
 --      the back-translation. Six consultations become one, and the shape of the
 --      program is unmoved.
 --
---   7. __\"Use the @opus@ model with @max@ effort for ALL review team members\"
---      is a pin, and @--require-pinned@ enforces it.__ Five of the six seats are
---      @'Workflows.Parties.reasoning'@, whose primary is @opus@. The sixth is
---      not, and that is the corpus's own distinction: the back-translator is the
---      one teammate it gives @subagent_type: general-purpose@ rather than
+--   7. __\"Run every reviewer on the session's own model and effort level; do
+--      not pick a cheaper tier or a lower effort for them\" is a shared pin,
+--      and @--require-pinned@ enforces it.__ The skill used to name a model
+--      (\"the @opus@ model with @max@ effort\"); it now names none, and this
+--      program names none for the reviewers either. The session's own turns —
+--      the draft in 'translateFn' and the phase 4 synthesis — are
+--      @'Workflows.Parties.reasoning'@, and five of the six seats are
+--      @'Workflows.Parties.reasoning'@ __because those turns are__: the
+--      reviewers are on the drafter's own ladder, whatever model that ladder
+--      names, so no reviewer is on a cheaper tier than the work it reviews and
+--      a @--route@ that moves the drafter moves them with it. No seat ever named
+--      @opus@ itself — it is the ladder's primary — and what changed is the
+--      reason: the five are where they are because the drafter is, and no
+--      longer because a sentence named a model.
+--
+--      __The sixth seat is the one deliberate departure, and it is the
+--      owner's to keep or drop.__ The back-translator is
+--      @'Workflows.Parties.lateral'@ — a different primary — although the skill
+--      now says /every/ reviewer runs on the session's own model. Its
+--      independent reason is the corpus's own distinction: it is the one
+--      teammate the skill gives @subagent_type: general-purpose@ rather than
 --      @persian-translator@, because its job is an /independent/ reading of
---      meaning. It is @'Workflows.Parties.lateral'@ here, which is a different
---      primary, and the one seat where independence of judgement — not merely of
---      context — is what the seat is for. The other five share a backend with
---      each other and with the drafter; that is what the file asks for, and
+--      meaning, and a back-translation read by the drafter's own model shares
+--      the drafter's blind spots. The other five share a backend with each
+--      other and with the drafter, which is what the skill asks for, and
 --      @'Workflows.Confer.conferProvenance'@'s caveat applies to them verbatim.
+--      Moving the sixth onto the drafter's ladder is one word in
+--      'fidelityLens' and changes no price.
 --
 -- == Three honest notes
 --
@@ -136,7 +155,8 @@
 -- nothing can be copied from. The lookup it was useful for is 'bahaiGlossary',
 -- which is the same terms typed once, in a source file a reviewer can proofread.
 --
--- __@doc\/design.md@ §7.4 assigns @prompts\/spanish.md@ to
+-- __@doc\/design.md@ §7.4 assigns the Spanish prompt (then
+-- @prompts\/spanish.md@, now @skills\/spanish\/SKILL.md@) to
 -- @Prose.translateFn@, and the function lives here instead.__ §8 puts spanish in
 -- the @translate@ family and §7.4 puts its function in the prose family; both
 -- cannot be true of one binding. It is here, because this is where its callers
@@ -144,8 +164,9 @@
 -- @translate-es@ — and a function in "Workflows.Prose.Polish" would have one
 -- there and two importing across families for it. The deviation is this sentence
 -- and no more; the shape §7.4 asks for is exactly what landed, which is a
--- one-argument-per-hole @'Agentic.Workflow.function'@ over the corpus's clearest
--- existing @$ARGUMENTS@.
+-- one-argument-per-hole @'Agentic.Workflow.function'@ over what was the
+-- corpus's clearest @$ARGUMENTS@ hole and is now the skill's \"the text given
+-- as this skill's arguments\".
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -198,7 +219,7 @@ import Prelude
 --
 -- One program and three rows, because two of the three are the /same shape/ —
 -- @doc\/design.md@ §7.4's \"one program, two directions, one glossary
--- discipline\" — and the third is a different one: @prompts\/spanish.md@ has no
+-- discipline\" — and the third is a different one: @skills\/spanish\/SKILL.md@ has no
 -- team, no glossary and no loop, so it is one call and one artefact.
 data Direction
   = -- | @skills\/persian\/SKILL.md@ — English into Persian, for the Baha'i World
@@ -208,7 +229,7 @@ data Direction
     -- @persian\/SKILL.md@'s own last line: Persian or Arabic into English, in
     -- the elevated register of Shoghi Effendi.
     En
-  | -- | @prompts\/spanish.md@ — English into Latin-American Spanish.
+  | -- | @skills\/spanish\/SKILL.md@ — English into Latin-American Spanish.
     Es
   deriving (Eq, Show)
 
@@ -229,14 +250,14 @@ translateDoc Fa =
 translateDoc En =
   "translate-en: Persian or Arabic into English in Shoghi Effendi's register — the same six seats, the directions swapped"
 translateDoc Es =
-  "prompts/spanish.md: English into elevated Latin-American Spanish — one call of `translateFn`, whose answer is the artefact"
+  "spanish skill: English into elevated Latin-American Spanish — one call of `translateFn`, whose answer is the artefact"
 
 -- | The page @wf help \<direction\>@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
 --
 -- __Three rows, two shapes, and therefore two bodies.__ @Fa@ and @En@ are one
 -- program with the languages swapped and take three inputs; @Es@ takes
--- @text@ alone, because @prompts\/spanish.md@ names no glossary and no
+-- @text@ alone, because @skills\/spanish\/SKILL.md@ names no glossary and no
 -- reference corpus and the row does not pretend to. A single shared text could
 -- only be written by naming inputs @translate-es@ does not declare, which is
 -- what the help gate refuses — and would also be the row borrowing its
@@ -247,11 +268,11 @@ translateDoc Es =
 translateHelp :: Direction -> Text
 translateHelp Es =
   [wft|
-  `prompts/spanish.md` as a program: English into elevated Latin-American
-  Spanish, as **one call** of the same translating function its siblings use,
-  whose answer is the artefact. There is no review team here because that file
-  names none, and the row's price says so rather than borrowing an apparatus it
-  was not given.
+  `skills/spanish/SKILL.md` as a program: English into elevated
+  Latin-American Spanish, as **one call** of the same translating function its
+  siblings use, whose answer is the artefact. There is no review team here
+  because that skill names none, and the row's price says so rather than
+  borrowing an apparatus it was not given.
 
   **Inputs.**
 
@@ -282,6 +303,8 @@ translateHelp Es =
     that costs.
   * The register is elevated by instruction rather than by a reviewer checking
     it, so what comes back is one party's reading of "elevated".
+  * The skill's "the text given as this skill's arguments" is `text` here: an
+    input, spliced as data, rather than words a model picks out of a request.
   |]
 translateHelp d =
   [wft|
@@ -332,6 +355,10 @@ translateHelp d =
   * `glossary` beats the reviewers, so a wrong entry in it is a wrong term
     everywhere, confidently. It is the input worth checking before the run
     rather than after.
+  * The reviewers run on the drafter's own serving ladder, which is the skill's
+    "the session's own model and effort level"; the one exception is the
+    back-translation, which runs on a different serving model so that the
+    reading of meaning is independent of the drafter's.
   |]
   where
     row = translateName d
@@ -752,7 +779,8 @@ modernSpecifics Es =
 -- resolved. Three sources with no stated precedence is how a mandatory term
 -- becomes a matter of opinion.
 --
--- __Twelve of these terms carry @\\8204\\&@, and it is not a typo.__ That is
+-- __Eleven of these terms carry @\\8204\\&@ — twelve times, because one carries it
+-- twice — and it is not a typo.__ That is
 -- U+200C, the zero-width non-joiner, which Persian orthography uses inside a
 -- compound word — @جامعه\8204\&سازی@ is one word and not two — and which GHC's
 -- lexer refuses as a literal character in a string. It is written as a numeric
@@ -824,7 +852,7 @@ bahaiGlossary =
 -- Translator@ and @agents\/persian-translator.md@'s opening paragraphs, which are
 -- the same five sentences written twice — one value here, which is what ends the
 -- duplication. For @En@, @persian\/SKILL.md@'s reversal clause plus the register
--- the external skill names. For @Es@, @prompts\/spanish.md@'s
+-- the external skill names. For @Es@, @skills\/spanish\/SKILL.md@'s
 -- @\<instructions\>@ block, verbatim in substance.
 --
 -- __This is 'translateFn''s first argument__, which is why it is a function of
@@ -1023,15 +1051,15 @@ declinedNote d =
 
 -- | The arm the one-call rung reports through.
 --
--- /Source:/ @prompts\/spanish.md@, whose @\<instructions\>@ say to reply with the
--- correction and nothing else. There is no review team in that file and none is
+-- /Source:/ @skills\/spanish\/SKILL.md@, whose @\<instructions\>@ say to reply
+-- with the correction and nothing else. There is no review team in that skill and none is
 -- invented: the note says so, which is what keeps this row from looking like a
 -- cheaper version of its siblings.
 directNote :: Text
 directNote =
   [wft|
   Outcome: TRANSLATED, NOT REVIEWED, AND THAT IS THE WHOLE OF WHAT WAS ASKED.
-  `prompts/spanish.md` is an instruction block and a task: it asks for an
+  The spanish skill is an instruction block and a task: it asks for an
   elevated Latin-American Spanish rendering and for nothing beside it, and it
   names no reviewer, no glossary and no second pass. So this row is one call of
   the shared translation function and one artefact, and its price says so.
@@ -1045,7 +1073,8 @@ directNote =
 
 -- | The draft, as the one function all three rungs call.
 --
--- /Source:/ @doc\/design.md@ §7.4's ruling on @prompts\/spanish.md@ — \"the
+-- /Source:/ @doc\/design.md@ §7.4's ruling on the Spanish prompt (then
+-- @prompts\/spanish.md@, now @skills\/spanish\/SKILL.md@) — \"the
 -- corpus's clearest existing @{name}@ hole, and a one-argument @function@\" —
 -- generalised by one parameter per hole the three rungs actually vary.
 --
@@ -1120,8 +1149,10 @@ translateReportBrief =
 -- without a question being spent on saying it.
 --
 -- __The review verdicts are not a parameter.__ That is the module header's item
--- 5: \"do not show the user intermediate drafts, individual reviews, or
--- back-translations\" is the argument list here, not an instruction.
+-- 5: \"show the user only the final polished translation and a brief summary;
+-- show intermediate drafts, individual reviews, or back-translations only when
+-- specifically asked\" is the argument list here, not an instruction. (A run
+-- that is asked for them has the trace, which records every review.)
 translateReportFn :: Fn '[ 'CodeText, 'CodeText, 'CodeText] 'CodeAck
 translateReportFn =
   function
@@ -1169,7 +1200,7 @@ translateTable = [SomeFn translateFn, SomeFn translateReportFn]
 -- reference letters, which are what \"the target style, standards, and language\"
 -- means concretely.
 --
--- One input at @Es@, and that is @prompts\/spanish.md@ being honest: it has no
+-- One input at @Es@, and that is @skills\/spanish\/SKILL.md@ being honest: it has no
 -- glossary and no reference corpus, so the row does not pretend to take them.
 --
 -- The shape at @Fa@ and @En@, top to bottom: prepare the terminology brief and
@@ -1191,7 +1222,7 @@ translateProgram Es =
     noGlossary :: Text
     noGlossary =
       [wft|
-      No glossary applies to this rung. `prompts/spanish.md` fixes no
+      No glossary applies to this rung. The spanish skill fixes no
       terminology, and inventing a term list for it would be inventing the
       standard it is held to.|]
 translateProgram d =

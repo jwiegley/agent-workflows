@@ -21,10 +21,12 @@
 -- |                                                | @'Workflows.Evidence.dceMarkers'@                         |
 -- +------------------------------------------------+-----------------------------------------------------------+
 -- | its @references\/gates-and-report.md@          | 'deadCodeReportBrief' (the template), 'approvalGates'     |
--- |                                                | (the ten pause conditions), 'neverDo' (the prohibitions)  |
+-- |                                                | (the ten pause conditions, and every @needs-approval@     |
+-- |                                                | region), 'neverDo' (the prohibitions)                     |
 -- +------------------------------------------------+-----------------------------------------------------------+
--- | @commands\/eliminate-dead-code.md@             | the row itself; the command is five lines and its own     |
--- |                                                | text says the machinery is the skill's                    |
+-- | its @argument-hint@ and @## Scope@ (the        | the row itself, and its @scope@ and @cap@ inputs; the     |
+-- | five-line command that once invoked it was     | skill is invoked directly with an optional scope          |
+-- | folded into the skill by dca92d9f)             | argument                                                  |
 -- +------------------------------------------------+-----------------------------------------------------------+
 -- | its @references\/phases.md@ 1.3               | 'analyzerTable' — the static analysis of phase 1.3, as    |
 -- | (\"Static analysis\")                          | receipts selected by the file list                        |
@@ -120,14 +122,27 @@
 -- shows him at the end of phase 1 — and this program's honesty about it is that
 -- it asks for it and does not pretend to have parsed it.
 --
--- __One phase of the corpus is missing, and it is the interactive one.__
--- @phases.md@ 1.7's end-of-phase review says \"__do not proceed to Phase 2 until
--- you have shown this__\", and @gates-and-report.md@'s ten approval gates all say
--- \"pause and ask the user\". A person's question is not a real gate when
--- unattended — @--scripted@ answers a flag @yes@ and an unwatched run reaches
--- nobody — so the ten gates ride into the debate's briefs as the
--- 'approvalGates' define, capping a gated region's verdict at @keep@ rather than
--- pausing for a human who may not be there. That is a weaker guarantee than the
+-- __The skill's wait points are not waits here, and that is the interactive
+-- part of the corpus this program does not carry.__ @SKILL.md@ now lists them
+-- exactly: \"Wait for the user's answer only at an ambiguous scope argument, the
+-- Phase 1 hard gates in @references\/phases.md@, every @needs-approval@ region
+-- (@references\/phases.md@, 1.5), and the approval gates in
+-- @references\/gates-and-report.md@; marking, debating, and (once escalations
+-- are resolved) committing ungated verdicts need no further go-ahead.\" (So
+-- phase 1.7's \"do not proceed to Phase 2 until you have shown this\" is a
+-- /show/, which the report does, and not a wait.) Of the four:
+--
+--   * an ambiguous scope is passed through as a scope ('scopeNote' says why);
+--   * the two hard gates are the program's own first statements and stop the
+--     run rather than ask — a refusal, which is the stronger form;
+--   * every @needs-approval@ region and every region that hits one of the ten
+--     approval gates is capped at @keep@ by 'approvalGates', with the gate and
+--     the recommendation in the report, rather than paused on for a human who
+--     may not be there.
+--
+-- A person's question is not a real gate when unattended — @--scripted@ answers
+-- a flag @yes@ and an unwatched run reaches nobody — so capping at @keep@ is
+-- what an unattended run can honestly do. That is a weaker guarantee than the
 -- corpus's and it is written here rather than glossed: the strong form is
 -- @'Workflows.Evidence.consentFile'@, and it belongs to a run somebody is
 -- watching.
@@ -247,13 +262,19 @@ operatingPrinciples =
      before this run reports success.|]
 
 -- | @references\/gates-and-report.md@'s @## Approval gates@ — the ten
--- conditions that stop a non-@keep@ verdict.
+-- conditions that stop a non-@keep@ verdict — and the @needs-approval@ class.
 --
 -- /Source:/ the ten bullets, verbatim in substance, with their closing
 -- instruction rewritten. The corpus says \"stop and __ask the user__ … then wait
 -- for the user's decision\"; this run may have nobody to ask, so the gate caps
 -- the verdict at @keep@ and names itself in the report instead. The module header
 -- says why, and says what the strong form would be.
+--
+-- The first bullet is @SKILL.md@'s own list of wait points: \"every
+-- @needs-approval@ region (@references\/phases.md@, 1.5)\", which phases.md 1.5
+-- says is \"gated on user approval\". A region can be classed
+-- @needs-approval@ for a reason outside the ten — a reflection site, recent
+-- code — so it is gated by its class and not only by the ten.
 approvalGates :: Text
 approvalGates =
   [wft|
@@ -262,6 +283,8 @@ approvalGates =
   hit and what your recommendation would have been -- so that a human can
   decide it in one reading, with the evidence in front of him.
 
+  - any region marked class=needs-approval, whatever the reason it was so
+    classed -- that class is gated on the user's approval;
   - a public API surface: library exports, CLI commands, web routes, RPC
     handlers, GraphQL types, OpenAPI endpoints;
   - anything matching the exclusion allowlist you built in discovery;
@@ -314,7 +337,7 @@ neverDo =
 -- The three tier-1 readings of an input
 -- ---------------------------------------------------------------------------
 
--- | What @$ARGUMENTS@ narrows the pass to.
+-- | What the skill's scope argument narrows the pass to.
 --
 -- /Source:/ @SKILL.md@'s @## Scope@ block, whose eight cases are read here in
 -- ordinary Haskell — __tier 1__, so the scope sentence a run carries is decided
@@ -984,7 +1007,7 @@ analyzers files = ("tree", lsPath ".") : detectors
 
 -- | Four phases, five endings, and two gates before a model is asked anything.
 --
--- Three inputs. @scope@ is @$ARGUMENTS@ — a path, a kind, a language name, or
+-- Three inputs. @scope@ is the skill's scope argument — a path, a kind, a language name, or
 -- empty for the whole repository; @paths@ is the file list, one per line, and it
 -- selects the analyzers and decides whether the two-evidence rule binds; @cap@ is
 -- the blast-radius cap, read in Haskell into the ACT gate's bound.
@@ -1154,7 +1177,7 @@ deadCodeHelp =
 
   **Inputs.**
 
-  * `scope` — the skill's own `$ARGUMENTS`: a path, a kind of dead thing, a
+  * `scope` — the skill's own scope argument: a path, a kind of dead thing, a
     language name, or empty for the whole repository. It is the subject of the
     marking phase and rides into every advocate's brief.
   * `paths` — the changed-file list, one path per line, and

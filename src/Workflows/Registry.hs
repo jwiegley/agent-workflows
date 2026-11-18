@@ -108,7 +108,7 @@ import Workflows.Productize
     productizeScript,
   )
 import Workflows.Prose.Polish
-  ( Strength (Proofread, Smooth, Transcript),
+  ( Strength (Johnw, Proofread, Smooth, Transcript),
     proseDoc,
     proseHelp,
     proseName,
@@ -201,6 +201,11 @@ registry =
           proseRow Proofread,
           proseRow Smooth,
           proseRow Transcript,
+          -- The prose dial's fourth rung (`skills/johnw/SKILL.md`): new writing
+          -- in the owner's own voice, with the skill's self-review put to a
+          -- critic on another engine and its banned line openings read by a
+          -- free decider. `doc/design.md` §7.4 row 16's split, now called.
+          proseRow Johnw,
           ("dead-code", row (Needs deadCodeProgram) deadCodeDoc deadCodeHelp deadCodeScript),
           ("comments", row (Needs commentsProgram) commentsDoc commentsHelp commentsScript),
           (productizeName, row (Needs productizeProgram) productizeDoc productizeHelp productizeScript),

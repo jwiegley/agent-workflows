@@ -6,10 +6,13 @@
 -- §1.1, §1.3, §1.4, §1.5 and §5, which is the specification of record for the
 -- @confer@ family; @agent-cat\/doc\/research\/pal-vs-agent-cat.md@, whose
 -- correspondence table is where \"PAL's @challenge@ tool is one rubric define\"
--- is argued; and @~\/src\/nix\/config\/ai\/commands\/gravity.md@, the owner's
--- own one-paragraph contrarian prompt, which @doc\/design.md@ §7 row 23 marks
--- __K__ (honestly Markdown) with its text harvested here — as the @against@
--- seat's stance and as the challenge rubric @second-opinion@ stands under.
+-- is argued; and what was @~\/src\/nix\/config\/ai\/commands\/gravity.md@, the
+-- owner's own one-paragraph contrarian prompt, which @doc\/design.md@ §7 row 23
+-- marked __K__ (honestly Markdown) with its text harvested here — as the
+-- @against@ seat's stance and as the challenge rubric @second-opinion@ stands
+-- under. The corpus deleted that file in b8979411 (2026-10-29) and nothing in
+-- it carries the text now, so the anti-sycophancy rubric below is this
+-- repository's own text; its last corpus form is at @1e04dadd@.
 --
 -- Nothing in @~\/src\/nix\/config\/ai@ is modified by this module.
 --
@@ -79,8 +82,9 @@ import Workflows.Prose (tshow)
 -- /Source:/ @pal-vs-agent-cat.md@ — \"@challenge@ → one rubric define. A
 -- @[wf|…|]@ constant of a dozen words. The transplant is so small it is barely
 -- a line item.\" — composed with
--- @~\/src\/nix\/config\/ai\/commands\/gravity.md@, which is four sentences and
--- is carried here __compressed and not whole__. What the rubric below rewords
+-- what was @~\/src\/nix\/config\/ai\/commands\/gravity.md@ (deleted from the
+-- corpus in b8979411), which was four sentences and is carried here
+-- __compressed and not whole__. What the rubric below rewords
 -- is the file's second half — \"Attack the weakest points in my reasoning,
 -- challenge my assumptions, and expose what I might be missing. Be tough,
 -- specific, and do not sugarcoat your feedback.\" — moved from the first person
@@ -91,10 +95,13 @@ import Workflows.Prose (tshow)
 -- 'skepticStance' instead, quoted in that function's haddock as the owner's own
 -- words for the trace-it-to-a-mechanism rule.
 --
--- The corpus file stays as Markdown for interactive use (@doc\/design.md@ §7
--- row 23, __K__); what is transplanted is that half of it, once, where the
--- family's three programs read it — @conferOver@, @conferBareOver@ and
--- @secondOpinionOver@ in "Workflows.Confer", which is every row.
+-- The corpus file no longer exists: §7 row 23's __K__ (\"stays as Markdown for
+-- interactive use\") was overtaken when the owner deleted it, so this define is
+-- now the only home of the rule and is this repository's own text. What it
+-- carries is that half of the file, once, where the family's three programs
+-- read it — @conferOver@, @conferBareOver@ and @secondOpinionOver@ in
+-- "Workflows.Confer", which is every row — and where @teams@'s devil's
+-- advocate reads it through 'underChallenge'.
 challengeRubric :: Text
 challengeRubric =
   [wft|
@@ -147,9 +154,9 @@ forStance =
 -- @agent-cat\/haskell\/example\/Example\/Isaac.hs:238@'s voice: \"a risk that
 -- you did not trace to a concrete mechanism is not a risk -- it is anxiety\" is
 -- the best sentence in that file, and a confer roster is where it belongs a
--- second time. @commands\/gravity.md@'s \"pull it back to reality\" is the same
--- instruction in the owner's own words, and reaches this seat through
--- 'challengeRubric'.
+-- second time. The deleted @commands\/gravity.md@'s \"pull it back to
+-- reality\" was the same instruction in the owner's own words, and reaches
+-- this seat through 'challengeRubric'.
 skepticStance :: Text
 skepticStance =
   [wft|

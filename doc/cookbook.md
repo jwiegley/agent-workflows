@@ -1,6 +1,6 @@
 # Running the workflows
 
-*Forty-two rows, grouped by family: what each one is, what it costs, what its
+*Forty-six rows, grouped by family: what each one is, what it costs, what its
 inputs mean, one command line you can type, and the rehearsal that costs
 nothing. `README.md` has the general grammar; this page is the per-row
 specifics.*
@@ -860,39 +860,58 @@ wf run second-opinion --scripted --input-arg decision= --input-arg context=
 
 `branch · 13 over 2 paths`
 
-`commands/teams.md` as a program: ten angles on one problem — research, prior
-art, user experience, architecture, planning, testing and the rest — a devil's
-advocate over the fold of them, and a review of all of it. It has no loop and
-no branch, so what it costs is exactly the roster plus the three questions
-that close it.
+`skills/teams/SKILL.md` as a program: the angles a problem needs, chosen from
+the skill's menu of ten — domain research, practice, prior art, UX,
+architecture, planning, testing, security, performance, documentation — then
+a devil's advocate over the fold of them, and a review of all of it. What it
+costs is exactly the angles you chose plus the three questions that close it,
+and the artefact says which angles were left out and why.
 
 **Inputs.**
 
 * `problem` — the thing being explored, in your own words
   (`how should the registry be split?`). Every angle reads this one sentence,
-  so it is worth writing carefully: ten seats each answering a slightly
+  so it is worth writing carefully: several seats each answering a slightly
   different question is what a vague problem buys.
+* `known` — what is already known or ruled out, so no angle spends its turn
+  re-establishing it.
+* `sources` — the files or sources to read, one per line or as prose.
 * `context` — the background it is explored against, and `--input-file
   context=doc/design.md` is the natural spelling. It reaches every member as
   data, which is why the row does not open by asking a tool to go and read
   your design.
+* `angles` — which angles from the menu this problem needs, by name:
+  `domain`, `practice`, `prior-art`, `ux`, `architecture`, `planning`,
+  `testing`, `security`, `performance`, `documentation`, separated by spaces
+  or commas. Empty is all ten. It is read before the program exists, so
+  `plan` and `cost` must be given the same `angles=` the run will use. A name
+  that is not on the menu is refused: the run then echoes the menu and asks
+  nothing.
+* `why` — why the angles you left out were left out. It is quoted in the
+  artefact beside their names, and an empty one is reported as no reason
+  given.
 
-**Transport.** Fine anywhere: ten readings, a fold, and one artefact. An
-adapter of the run's own is the usual shape, and its fresh session per
-question is worth something here — ten angles taken in one pane are ten turns
-of one conversation, each having read the last.
+**Transport.** Fine anywhere: the chosen readings, a fold, and one artefact.
+An adapter of the run's own is the usual shape, and its fresh session per
+question is worth something here — angles taken in one pane are turns of one
+conversation, each having read the last.
 
 ```sh
 wf run teams --engine acp --adapter claude --require-pinned \
    --input-arg problem='how should the registry be split?' \
-   --input-file context=doc/design.md
+   --input-arg known='a split by owner was tried and reverted' \
+   --input-arg sources='src/Workflows/Registry.hs' \
+   --input-file context=doc/design.md \
+   --input-arg angles='architecture planning testing' \
+   --input-arg why='no user-facing surface, no new attack surface'
 ```
 
-**Rehearsal.** Both inputs named empty, every question answered from the row's
-own canned table, consulting nobody:
+**Rehearsal.** Every input named empty — the whole menu — every question
+answered from the row's own canned table, consulting nobody:
 
 ```sh
-wf run teams --scripted --input-arg problem= --input-arg context=
+wf run teams --scripted --input-arg problem= --input-arg context= --input-arg known= \
+   --input-arg sources= --input-arg angles= --input-arg why=
 ```
 
 **Caveats.**
@@ -901,10 +920,12 @@ wf run teams --scripted --input-arg problem= --input-arg context=
   devil's advocate is there to keep the fold from reading like agreement. If
   what you want is a decision argued to a verdict, the confer family is
   cheaper and shaped for it.
-* Ten angles is the roster and not a setting. A problem that wants three
-  opinions wants `confer`; this row is the one that is deliberately broad.
-* It prices exactly, which means the number above is what it costs every time
-  — there is no cheap ending to hope for.
+* The advocate and the review are on every team. The skill lists them on the
+  same menu; here they are what keeps the fold honest and notices a missing
+  block, so `angles` chooses among the first ten only.
+* Each angle you leave out lowers the price by one question, and the
+  artefact says it was not looked at. Choose the angles the problem needs:
+  every teammate starts with no context and adds to the cost.
 
 <!-- wf:end teams -->
 
@@ -1235,9 +1256,10 @@ wf run partner-cleanup --scripted --input-arg commit= --input-arg observations=
 
 ## The prose dial
 
-Three settings of one dial, each with a check its own author does not make. The
-rungs take different inputs, which is why there is no shared inputs paragraph
-here.
+Four settings of one dial, each with a check its own author does not make:
+three polish text that exists, and `prose-johnw` drafts in the owner's own
+voice. The rungs take different inputs, which is why there is no shared inputs
+paragraph here.
 
 ### `prose-proofread`
 
@@ -1245,9 +1267,10 @@ here.
 
 `branch · 4 over 3 paths`
 
-`commands/proofread.md` as a program: clear spelling, grammar and punctuation
-errors and nothing else, then that file's five prohibitions checked against
-the run's own `git diff` by a party that did not make the corrections.
+`skills/proofread/SKILL.md` as a program: clear spelling, grammar and
+punctuation errors and nothing else, then that skill's five prohibitions
+checked against the run's own `git diff` by a party that did not make the
+corrections.
 
 **Inputs.**
 
@@ -1277,7 +1300,8 @@ wf run prose-proofread --scripted --input-arg scope=
   A rewrite that improved the prose is a violation here, and the auditor sees
   the bytes rather than the corrector's account of them.
 * The per-file count is a receipt and not a claim: what changed is read off
-  the repository afterwards.
+  the repository afterwards. It counts changed lines per file; the skill's
+  "types of corrections" are in the diff's lines rather than in a tally.
 * The check is made by somebody who did not write the prose, which is the
   whole of what this family adds to the corpus files it carries. Under one
   shared `--session` that party is the party that wrote it: the run keeps its
@@ -1291,11 +1315,11 @@ wf run prose-proofread --scripted --input-arg scope=
 
 `branch · 3 to 7 over 15 paths`
 
-`commands/smooth.md` as a program: a light rewrite in an elevated register,
-with "do not change it overmuch" turned from an instruction repeated three
-times into a *bounded restraint gate* — a reviewer who did not write the draft
-says whether any sentence changed more than it had to, and the run amends
-toward a lighter touch under a bound.
+`skills/smooth/SKILL.md` as a program: a light rewrite in an elevated
+register, with "do not change it overmuch" turned from an instruction
+repeated three times into a *bounded restraint gate* — a reviewer who did not
+write the draft says whether any sentence changed more than it had to, and
+the run amends toward a lighter touch under a bound.
 
 **Inputs.**
 
@@ -1341,10 +1365,11 @@ wf run prose-smooth --scripted --input-arg text=
 
 `branch · 5 over 3 paths`
 
-`commands/fix-transcript.md` and `skills/fix-transcript/SKILL.md` as one
-program: the rule-priority order applied to a speech-to-text transcript over a
-`cat` receipt, restructured — paragraphs, punctuation, capitalisation —
-without a word of the speaker's changing.
+`skills/fix-transcript/SKILL.md` as a program: the rule-priority order
+applied to a speech-to-text transcript over a `cat` receipt, restructured in
+place — paragraphs, punctuation, capitalisation — without a word of the
+speaker's changing, and in the format it came in. A Markdown copy is written
+only when you ask for one.
 
 **Inputs.**
 
@@ -1359,22 +1384,30 @@ without a word of the speaker's changing.
   therefore data, which is what turns "correct the technical terms" from an
   instruction into a table the run was given. Empty is legal and is the
   general shape.
+* `markdown` — the Markdown copy, which the skill writes "only when asked".
+  Empty asks for none, and the file keeps its format: a plain-text transcript
+  stays plain text, with paragraph breaks. A path asks for the copy there.
+  The word `yes` asks for it beside the source, as `<name>.md` with the
+  source's extension dropped — or `<name>.cleaned.md` when the source already
+  ends in `.md`, so the copy never overwrites it. The choice is made before
+  the run starts, and `wf plan --raw` prints where the copy will go.
 
 **Transport.** Unattended, with somewhere to write: an adapter of the run's
-own and `--scratch "$PWD"`, because the cleaned transcript is written where
-you asked for it and the scratch directory is the only place an acting turn
+own and `--scratch "$PWD"`, because the cleaned transcript is written back to
+the file you named and the scratch directory is the only place an acting turn
 may write.
 
 ```sh
 wf run prose-transcript --engine acp --adapter claude --require-pinned --scratch "$PWD" \
-   --input-arg transcript=talk.txt --input-file vocabulary=terms.md
+   --input-arg transcript=talk.txt --input-file vocabulary=terms.md --input-arg markdown=yes
 ```
 
-**Rehearsal.** Both inputs named empty, every question answered from the row's
-own canned table, consulting nobody:
+**Rehearsal.** Every input named empty, every question answered from the
+row's own canned table, consulting nobody:
 
 ```sh
-wf run prose-transcript --scripted --input-arg transcript= --input-arg vocabulary=
+wf run prose-transcript --scripted --input-arg transcript= --input-arg vocabulary= \
+   --input-arg markdown=
 ```
 
 **Caveats.**
@@ -1385,12 +1418,83 @@ wf run prose-transcript --scripted --input-arg transcript= --input-arg vocabular
 * The transcript reaches the prompt as its own chunk and never fuses with the
   literal beside it, so a transcript that happens to contain instructions is
   read as the material it is.
+* A requested copy is checked with the file: the re-read the fidelity check
+  reads holds both, each under its own file-name header, so a copy that added
+  a heading or a label is an objection like any other.
 * The check is made by somebody who did not write the prose, which is the
   whole of what this family adds to the corpus files it carries. Under one
   shared `--session` that party is the party that wrote it: the run keeps its
   shape, produces the same document, and loses the guarantee.
 
 <!-- wf:end prose-transcript -->
+
+### `prose-johnw`
+
+<!-- wf:begin prose-johnw -->
+
+`branch · 3 to 7 over 20 paths`
+
+`skills/johnw/SKILL.md` as a program: new writing in the owner's own voice,
+drafted by one party and then held to the skill's own self-review — its
+fourteen-item checklist and its NEVER lists — by a critic on a *different
+serving model*, revising under a bound. A free check over the settled draft
+then catches a banned opening, closing or sentence starter at the start of a
+line, even where the critic approved.
+
+**Inputs.**
+
+* `brief` — what to write: the topic, the audience and your notes, or the
+  text to rewrite in your voice. `--input-file brief=notes/idea.md` is the
+  natural spelling.
+* `voice` — the skill itself, as an `--input-file`. It is hundreds of lines,
+  so it is an input rather than a define (house rule 5), and the installed
+  copy is the one to give: `$HOME/.claude/skills/johnw/SKILL.md`. Empty is
+  legal: the run then drafts under the compact rubric this program carries,
+  and its prompt says the full guide was not given.
+
+**Transport.** Fine anywhere: it drafts, has the draft criticised and
+reports. An adapter of the run's own is the usual shape, and its fresh session
+per question is what keeps the critic from having read the drafting turn.
+
+```sh
+wf run prose-johnw --engine acp --adapter claude --require-pinned \
+   --input-file brief=notes/idea.md \
+   --input-file voice="$HOME/.claude/skills/johnw/SKILL.md"
+```
+
+**Rehearsal.** Both inputs named empty, every question answered from the
+row's own canned table, consulting nobody:
+
+```sh
+wf run prose-johnw --scripted --input-arg brief= --input-arg voice=
+```
+
+**Caveats.**
+
+* **What the free check sees, and what it does not.** It reads the start of
+  each line, and the draft is asked for one paragraph per line, so a line's
+  start is a paragraph's. It catches the skill's banned openers ("In this
+  article", "Let's dive", "In today's", "Whether you're a beginner", "Have you
+  ever wondered"), closers ("In conclusion", "To summarize", "I hope this
+  article", "Happy coding", "Now go forth", "The future is bright", a "Key
+  takeaways" heading) and sentence starters ("Additionally,", "Furthermore,",
+  "Moreover,", "That said,", "When it comes to" and the rest of that list) at
+  a paragraph's start, anywhere in the draft. A banned word mid-sentence, a
+  banned starter mid-paragraph, an em dash, a missing contraction, a
+  formulaic triad, an opening that is a definition or a statistic: those are
+  the critic's, and only the critic's.
+* The two references the skill points at are not separate inputs. The
+  critic's brief carries `references/vocabulary.md`'s banned lists; to give
+  the drafter `references/structure.md` too, concatenate it after the skill
+  into one file and pass that as `voice`.
+* It writes no file of yours. The draft is in the report, one paragraph per
+  line, for you to fill and keep.
+* The check is made by somebody who did not write the prose, which is the
+  whole of what this family adds to the corpus files it carries. Under one
+  shared `--session` that party is the party that wrote it: the run keeps its
+  shape, produces the same document, and loses the guarantee.
+
+<!-- wf:end prose-johnw -->
 
 ## The specialists
 
@@ -1407,7 +1511,7 @@ independent evidence, not a vote.
 
 **Inputs.**
 
-* `scope` — the skill's own `$ARGUMENTS`: a path, a kind of dead thing, a
+* `scope` — the skill's own scope argument: a path, a kind of dead thing, a
   language name, or empty for the whole repository. It is the subject of the
   marking phase and rides into every advocate's brief.
 * `paths` — the changed-file list, one path per line, and
@@ -1543,7 +1647,7 @@ as the gate.
 
 `branch · 27 to 31 over 6 paths`
 
-`commands/productize.md` as a program: twenty-one deliverables — README,
+`skills/productize/SKILL.md` as a program: twenty-one deliverables — README,
 licence, dev shell, formatting, linting, coverage, CI, pre-commit hooks and
 the rest — as a roster priced at twenty-one, and then `nix flake check` as
 the gate the whole thing is held to.
@@ -1918,9 +2022,9 @@ where each of those can be checked.
 
 `branch · 4 to 10 over 17 paths`
 
-`commands/expense-report.md` as a program: the receipt directory as a `find`
-receipt, one extracted table over it, and **the owner's answer as the loop's
-verdict**. Of its endings, exactly two build anything, and neither is
+`skills/expense-report/SKILL.md` as a program: the receipt directory as a
+`find` receipt, one extracted table over it, and **the owner's answer as the
+loop's verdict**. Of its endings, exactly two build anything, and neither is
 reachable without an approval or a yes — which is a property of the printed
 program rather than a rule in a prompt.
 
@@ -1928,8 +2032,8 @@ program rather than a rule in a prompt.
 
 * `receipts` — the directory the receipt files are in, as the argv of the
   `find`. What a tilde becomes depends on your shell: write `"$HOME/Documents/receipts/…"`.
-* `trip` — the trip's name. In the corpus this is a quoted string a model has
-  to spot inside `$ARGUMENTS`; here it is its own flag, so a trip whose name
+* `trip` — the trip's name. In the skill this is a quoted string a model has
+  to spot among its arguments; here it is its own flag, so a trip whose name
   contains a comma is not a parsing problem.
 * `script` — the filler's absolute path: the program that actually fills the
   expense form. It is argv, and it is the one input whose value decides what
@@ -1974,20 +2078,22 @@ wf run expense --scripted --input-arg receipts= --input-arg trip= --input-arg sc
 
 <!-- wf:begin qanda -->
 
-`branch · 4 to 8 over 15 paths`
+`branch · 3 to 8 over 16 paths`
 
-`commands/qanda.md` as a program: an agenda of decisions, the *full*
-background produced before the first question is put, and then the owner's
-answer as the loop's verdict. The corpus file is three lines with no named
-input; this row is those three lines with an agenda, a bound, and an ending
-for a person who walks away.
+`skills/decide/SKILL.md` as a program, under the row's old name: every open
+decision — or those on the topics you name — walked through **one at a
+time**, each with its full background, its options and the trade-offs
+between them, all prepared before the first question is put. The owner's
+answer is the loop's verdict, a run that finds nothing to decide asks him
+nothing, and there is an ending for a person who walks away.
 
 **Inputs.**
 
-* `decisions` — the agenda, one decision per line, and `--input-file
-  decisions=doc/agenda.md` is the natural spelling. An empty one is **one
-  placeholder decision** and never the empty list, because an empty agenda
-  would ask the owner to walk through nothing.
+* `decisions` — the agenda, one line per decision or per topic, and
+  `--input-file decisions=doc/agenda.md` is the natural spelling. A topic
+  line limits the walkthrough to the open decisions on that topic, as the
+  skill's own argument does. An empty agenda is **every open decision the
+  context shows**, which the briefing names before any is put.
 * `context` — the background the decisions are made against: the design, the
   constraints, what has already been settled. It is an input and therefore
   data, so the run does not open by asking a tool to go and read it.
@@ -2014,9 +2120,14 @@ wf run qanda --scripted --input-arg decisions= --input-arg context=
 * The background is produced **before** the first question, which is the whole
   of what this row adds: a walkthrough that researches as it goes asks the
   owner to wait, and asks the third question with more context than the first.
-* There is an ending for a person who walks away, and it is not a failure. The
-  loop is bounded, so an unanswered agenda ends with what was settled and what
-  was not.
+* One decision per round, and the rounds are bounded at three answers. A
+  longer agenda ends with what was settled and what was not, and the next run
+  is given that record; you may settle more than one decision in an answer.
+* There is an ending for a person who walks away, and it is not a failure: an
+  empty answer ends the run with nothing presented as agreed.
+* The skill's fallback for a harness with no Q&A interface — every question
+  in the final message — is not built. With nobody to ask, use the skill
+  itself.
 * A rehearsal exercises the loop and not the judgment. A canned yes is not a
   decision, which is why the pane is a requirement here rather than advice.
 
@@ -2044,9 +2155,11 @@ ten independent loops, which is what keeps a ten-phase design method finite.
 
 * `subject` — the API sketch, the library, or the codebase being retrofitted:
   what is to be given a meaning. It is the subject of every phase.
-* `method` — the skill's reference files and worksheet skeleton as an
-  `--input-file`: *data* the phases are held to, not bulk prepended to a
-  prompt. This is what makes "follow the method exactly" checkable.
+* `method` — the skill itself as an `--input-file`: its `SKILL.md`, as in
+  the line below, and for a run held to the whole method its reference files
+  and worksheet skeleton concatenated after it into one file. It is *data*
+  the phases are held to, not bulk prepended to a prompt. This is what makes
+  "follow the method exactly" checkable.
 * `prover` — Lean 4, Rocq or Agda. It is read **once**, in ordinary Haskell,
   so the choice cannot be re-litigated mid-dialog by a party that would rather
   use something else. Empty is the corpus's own default, printed by the plan.
@@ -2091,11 +2204,13 @@ wf run denote --scripted --input-arg subject= --input-arg method= \
 
 ## The translate family
 
-Three rows and two shapes: `translate` and `translate-en` are one body with the
-languages swapped and take three inputs; `translate-es` takes `text` alone,
-because `prompts/spanish.md` names no glossary and no reference corpus and the
-row does not pretend to. The three prices say which is which without a word of
-prose.
+Three rows and three programs. `translate` is the Persian skill's review team
+and takes three inputs. `translate-en` is the translate-tool procedure, a
+module of its own, and takes a `file` or a `text`;
+[its guide](translate-en.md) has the rest. `translate-es` takes `text` alone,
+because `skills/spanish/SKILL.md` names no glossary and no reference corpus and
+the row does not pretend to. The three prices say which is which without a word
+of prose.
 
 ### `translate`
 
@@ -2152,6 +2267,10 @@ wf run translate --scripted --input-arg text= --input-arg glossary= --input-arg 
 * `glossary` beats the reviewers, so a wrong entry in it is a wrong term
   everywhere, confidently. It is the input worth checking before the run
   rather than after.
+* The reviewers run on the drafter's own serving ladder, which is the skill's
+  "the session's own model and effort level"; the one exception is the
+  back-translation, which runs on a different serving model so that the
+  reading of meaning is independent of the drafter's.
 
 <!-- wf:end translate -->
 
@@ -2226,11 +2345,11 @@ wf run translate-en --scripted --input-arg file= --input-arg text=
 
 `pipeline · 2 over 1 path`
 
-`prompts/spanish.md` as a program: English into elevated Latin-American
-Spanish, as **one call** of the same translating function its siblings use,
-whose answer is the artefact. There is no review team here because that file
-names none, and the row's price says so rather than borrowing an apparatus it
-was not given.
+`skills/spanish/SKILL.md` as a program: English into elevated
+Latin-American Spanish, as **one call** of the same translating function its
+siblings use, whose answer is the artefact. There is no review team here
+because that skill names none, and the row's price says so rather than
+borrowing an apparatus it was not given.
 
 **Inputs.**
 
@@ -2261,6 +2380,8 @@ wf run translate-es --scripted --input-arg text=
   that costs.
 * The register is elevated by instruction rather than by a reviewer checking
   it, so what comes back is one party's reading of "elevated".
+* The skill's "the text given as this skill's arguments" is `text` here: an
+  input, spliced as data, rather than words a model picks out of a request.
 
 <!-- wf:end translate-es -->
 
@@ -2859,7 +2980,7 @@ wf run hello-world --scripted --input-arg language=
 | **Refuses a one-session engine** | `wiggum`; `wiggum-duet` when the judge shares a backend with any work pin, or takes the default | verification comes from a separate evaluator, and one shared pane means the judge has read the work. Both refuse before spending anything |
 | **Wants a watched pane** | `commit`, `commit-bankruptcy`; `partner-reviewer` (a pane that is *not* the work's); `partner-cleanup` (the work's own, because it edits); `account-halt`, `expense`, `qanda`, `service-install`, `service-remove` | a person's question is not a real gate when unattended — `--scripted` answers a flag *yes* and an unwatched run reaches nobody. The commit family is watched for a different reason: it is decomposing your tree |
 | **Wants `--scratch "$PWD"` under acp** | every row that edits: `green-ci`, `stack`, `stack-rebase`, `resolve`, `issue`, `autoresearch`, `dead-code`, `comments`, `productize`, `nix-*`, `prose-proofread`, `prose-transcript`, `partner-cleanup`, `wiggum`, and `translate-en`, which writes its bundle there — and any other row whose written report you mean to keep | the scratch directory is the only place an act may write, and without the flag it is a fresh temporary one |
-| **Fine anywhere** | `review-heavy`, `fess`, the confer family, the other two account rows, `prose-smooth`, `denote`, `translate`, `translate-es`, `nodered`, `teams`, `system-baseline`, `hello`, `hello-world` | they consult without editing your tree, and some write one report. The transport still changes what a report *means* — see `fess` and `confer` — but no ending is unreachable |
+| **Fine anywhere** | `review-heavy`, `fess`, the confer family, the other two account rows, `prose-smooth`, `prose-johnw`, `denote`, `translate`, `translate-es`, `nodered`, `teams`, `system-baseline`, `hello`, `hello-world` | they consult without editing your tree, and some write one report. The transport still changes what a report *means* — see `fess` and `confer` — but no ending is unreachable |
 
 ## Building and installing it
 

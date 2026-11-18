@@ -8,12 +8,12 @@
 -- +-----------------------------------------+----------------------------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@               | here                                                           |
 -- +=========================================+================================================================+
--- | @commands\/productize.md@'s 21 bullets  | 'deliverables' — twenty-one 'Workflows.Panels.Lens'es, folded  |
--- |                                         | to one specification document                                  |
+-- | @skills\/productize\/SKILL.md@'s        | 'deliverables' — twenty-one 'Workflows.Panels.Lens'es, folded  |
+-- | 21 bullets                              | to one specification document                                  |
 -- +-----------------------------------------+----------------------------------------------------------------+
 -- | its per-language preferences table      | 'preferenceTable' — tier 1 over @--input-arg paths=@           |
 -- +-----------------------------------------+----------------------------------------------------------------+
--- | its five \"use available live web       | 'searchRoster' — __one seat per language present__, not one    |
+-- | its six \"use available live web        | 'searchRoster' — __one seat per language present__, not one    |
 -- | search\" cells                          | per deliverable                                                |
 -- +-----------------------------------------+----------------------------------------------------------------+
 -- | its deliverable 2's \"year range\"      | @'Workflows.Evidence.gitCommitYears'@ — a receipt, where the    |
@@ -27,7 +27,7 @@
 --
 --   1. __Twenty-one deliverables, priced at twenty-one.__ @doc\/design.md@ §7.2
 --      row 42 asks for exactly this, and it is the whole argument for the row:
---      @productize.md@ is a bullet list an agent works down until it runs out of
+--      the skill is a bullet list an agent works down until it runs out of
 --      patience, and there is no number anywhere in it. Here the list is a
 --      'Workflows.Panels.Roster', the fan-out is one
 --      @'Agentic.Workflow.panelText'@, and @wf cost productize@ is the price of
@@ -35,8 +35,8 @@
 --      block missing from a fold whose labels are derived from the same list —
 --      not an item somebody stopped reading at.
 --
---   2. __The five \"use available live web search\" cells become one question per
---      language, not one per deliverable.__ The corpus writes that phrase five
+--   2. __The six \"use available live web search\" cells become one question per
+--      language, not one per deliverable.__ The corpus writes that phrase six
 --      times in its preferences table: Haskell lint, Bash lint, Emacs Lisp lint
 --      /and/ format, Coq lint /and/ format. Read literally that is a search per
 --      cell per deliverable that touches it. 'searchRoster' asks it once per
@@ -78,15 +78,17 @@
 -- which is deliverable 5's own answer to the question \"how would you know?\"
 --
 -- __The README's voice is named and not supplied.__ Deliverable 1 asks for a
--- README \"written in my voice (use the johnw skill)\", and
--- @'Workflows.Rubrics.Voice'@ carries @itVoice@ and not the owner's personal
--- register: @doc\/design.md@ §7.4 row 16 rules that @johnw@ splits into a
--- generator and a critic and that the split is __decided and deliberately
--- unwritten__ until a row calls it. This row does not call it either. The README
--- member therefore asks for the register the tree /has/ — measured,
--- institutionally grounded, no promotional adjectives — and says plainly that the
--- personal voice is not available to it, so a reader of the output can tell a
--- register that was chosen from one that was missed.
+-- README \"written in my voice (use the johnw skill)\". @doc\/design.md@ §7.4
+-- row 16's split of that skill into a generator and a critic is now written —
+-- 'Workflows.Rubrics.Voice.johnwGenerate' and
+-- 'Workflows.Rubrics.Voice.johnwCritique', called by @prose-johnw@ — but this
+-- row does not call it: the README member /specifies/ a README, it does not
+-- write one in a voice, and the act that writes it has no critic on another
+-- engine. The member therefore asks for a measured register — no promotional
+-- adjectives — and says plainly that the personal voice is not applied, so a
+-- reader of the output can tell a register that was chosen from one that was
+-- missed. A README in the owner's voice is a @prose-johnw@ run over this row's
+-- output.
 --
 -- __Two deliverables are conditional in the corpus and are questions here.__
 -- \"If this language supports a memory sanitizer\" and \"if there is
@@ -148,7 +150,7 @@ productizeName = "productize"
 -- | The one line @wf list@ prints beside the row.
 productizeDoc :: Text
 productizeDoc =
-  "productize.md: twenty-one deliverables as a roster priced at twenty-one, then `nix flake check` as the gate"
+  "productize skill: twenty-one deliverables as a roster priced at twenty-one, then `nix flake check` as the gate"
 
 -- | The page @wf help productize@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -161,7 +163,7 @@ productizeDoc =
 productizeHelp :: Text
 productizeHelp =
   [wft|
-  `commands/productize.md` as a program: twenty-one deliverables — README,
+  `skills/productize/SKILL.md` as a program: twenty-one deliverables — README,
   licence, dev shell, formatting, linting, coverage, CI, pre-commit hooks and
   the rest — as a roster priced at twenty-one, and then `nix flake check` as
   the gate the whole thing is held to.
@@ -225,7 +227,7 @@ builder = tool "productize-write"
 -- The per-language readings of the file list
 -- ---------------------------------------------------------------------------
 
--- | @commands\/productize.md@'s per-language preferences, as one table.
+-- | @skills\/productize\/SKILL.md@'s per-language preferences, as one table.
 --
 -- /Source:/ its seven @##@ sections — Haskell, Rust, C++, Python, Bash, Emacs
 -- Lisp, Coq — with the tool the file names, and 'Nothing' where it says \"use
@@ -281,7 +283,7 @@ preferenceTable files
 -- | One seat per language present whose lint or format tool the table does not
 -- name.
 --
--- /Source:/ @productize.md@'s five \"use available live web search to find the
+-- /Source:/ the skill's six \"use available live web search to find the
 -- best option\" cells. @doc\/design.md@ §7.2 row 42 rules that these become
 -- \"one search question __per language present__, not per deliverable\", and this
 -- is that ruling: the roster is derived in Haskell from the file list, so a
@@ -327,7 +329,7 @@ searchRoster files
 -- The twenty-one deliverables
 -- ---------------------------------------------------------------------------
 
--- | @commands\/productize.md@'s bullet list, in the file's own order.
+-- | @skills\/productize\/SKILL.md@'s bullet list, in the file's own order.
 --
 -- /Source:/ the twenty-one bullets, each carried as @(fence label, what it owns,
 -- what answering it consists of)@. Nothing is merged and nothing is dropped: the
@@ -625,7 +627,7 @@ deliverableClosing =
 
 -- | What the applying act is told, for the whole workflow.
 --
--- /Source:/ @productize.md@ read as one instruction to one acting turn, plus its
+-- /Source:/ the skill read as one instruction to one acting turn, plus its
 -- standing shape: every deliverable is a file or a build target, and every one of
 -- them has to exist before @nix flake check@ can run them.
 applyBrief :: Text
@@ -651,7 +653,7 @@ applyBrief =
 
 -- | What the hook act is told.
 --
--- /Source:/ @productize.md@ deliverable 18 and its parallelism bullet.
+-- /Source:/ the skill's deliverable 18 and its parallelism bullet.
 hookBrief :: Text
 hookBrief =
   [wft|
@@ -706,7 +708,7 @@ redNote =
 
 -- | The hook file, written by an acting turn of its own.
 --
--- /Source:/ @productize.md@'s pre-commit section — deliverable 18 and its
+-- /Source:/ the skill's pre-commit section — deliverable 18 and its
 -- parallelism bullet. It is a turn of its own because the hook file and its
 -- Actions mirror are one pair that must not drift, and a turn that owns only
 -- those two files cannot be distracted by the other nineteen.
@@ -826,7 +828,7 @@ productizeProgram =
             -- Deliverable 2's two numbers, counted.
             years <- ask gitCommitYears [wf|{yearsBrief}|]
 
-            -- The five "use live web search" cells, once per language.
+            -- The six "use live web search" cells, once per language.
             tools <- panelText (zip (lensNames searching) (asksOver searching searchClosing scope))
 
             -- Twenty-one deliverables, one question each, folded to one

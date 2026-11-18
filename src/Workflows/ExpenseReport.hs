@@ -7,25 +7,27 @@
 -- +-----------------------------------------+--------------------------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@               | here                                                         |
 -- +=========================================+==============================================================+
--- | @commands\/expense-report.md@ Step 1    | 'receiptFiles' — the Glob tool becomes a @find@ receipt whose |
--- | (\"parse @$ARGUMENTS@\", \"use the Glob | seven extensions are program-authored argv, and the trip name |
--- | tool to expand directories\")           | is an input rather than a quoted string a model must spot     |
+-- | @skills\/expense-report\/SKILL.md@      | 'receiptFiles' — the file-listing tool becomes a @find@      |
+-- | Step 1 (\"parse this skill's            | receipt whose seven extensions are program-authored          |
+-- | arguments\", \"expand directories into  | argv, and the trip name is an input rather than a            |
+-- | file lists with your file-listing       | quoted string a model must spot                              |
+-- | tool\")                                 |                                                              |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | its Step 2 (the seven-field extraction  | 'extractBrief', 'categoryRules', 'amountRules' — verbatim in  |
--- | table, the category rules, the amount   | substance, plus one addition: the @REVIEW@ flag gets a LINE    |
--- | rules, the @REVIEW@ flag)               | of its own, which is what makes it readable                   |
+-- | its Step 2 (the seven-field extraction  | 'extractBrief', 'categoryRules', 'amountRules' — verbatim in |
+-- | table, the category rules, the amount   | substance, plus one addition: the @REVIEW@ flag gets a LINE  |
+-- | rules, the @REVIEW@ flag)               | of its own, which is what makes it readable                  |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | its Step 3 (\"present confirmation      | the owner in __binding position__ inside                      |
--- | table\", \"Accept \/ Edit \/ Add\")     | @'Agentic.Workflow.revisingOn'@: accept settles, an edit       |
--- |                                         | amends with the correction spliced, a refusal to judge stops   |
+-- | its Step 3 (\"present confirmation      | the owner in __binding position__ inside                     |
+-- | table\", \"Accept \/ Edit \/ Add\")     | @'Agentic.Workflow.revisingOn'@: accept settles, an edit     |
+-- |                                         | amends with the correction spliced, a refusal to judge stops |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | its Step 4 (the JSON, and the           | 'expenseBuildFn' — one act that writes the payload and one     |
--- | @nix-shell@ line)                       | receipt that runs the filler, called from __exactly one__      |
--- |                                         | reachable place per arm                                       |
+-- | its Step 4 (the JSON, and the           | 'expenseBuildFn' — one act that writes the payload and one   |
+-- | @nix-shell@ line)                       | receipt that runs the filler, called from __exactly one__    |
+-- |                                         | reachable place per arm                                      |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | its Step 5 and @## Important Notes@     | 'expenseReportBrief' — the five report items, the receipt-URL  |
--- |                                         | reminder, the eight-row-per-category limit, and the           |
--- |                                         | folio-splitting rule                                          |
+-- | its Step 5 and @## Important Notes@     | 'expenseReportBrief' — the five report items, the receipt-URL|
+-- |                                         | reminder, the eight-row-per-category limit, and the          |
+-- |                                         | folio-splitting rule                                         |
 -- +-----------------------------------------+--------------------------------------------------------------+
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
@@ -81,7 +83,8 @@
 -- over the same directory, and the report is not told to claim it.
 --
 -- __The receipts are read by the answering agent, not by this program.__ Step 2
--- says \"use the __Read__ tool to view the document\", and a receipt here is
+-- says \"open the document with your file-reading tool (one that can view PDFs
+-- and images)\", and a receipt here is
 -- @'Agentic.Workflow.Words'@ — text. An agent-cat question carries text, so a PDF
 -- or a photograph cannot be handed to a party by this language. What the program
 -- does instead is exactly what @doc\/design.md@ §7.2 row 64 rules for
@@ -150,7 +153,7 @@ import Prelude
 -- | @find DIR -maxdepth 1 -type f ( -iname \'*.pdf\' -o … )@ — the receipt files
 -- in a directory, one path per line.
 --
--- /Source:/ @commands\/expense-report.md@ Step 1, whose seven extensions
+-- /Source:/ @skills\/expense-report\/SKILL.md@ Step 1, whose seven extensions
 -- (@.pdf@, @.png@, @.jpg@, @.jpeg@, @.heic@, @.tiff@, @.webp@) and whose
 -- \"non-recursive\" are carried exactly: seven @-iname@ tests and @-maxdepth 1@.
 --
@@ -178,7 +181,7 @@ receiptFiles dir =
 -- | @nix shell nixpkgs#python3Packages.openpyxl --command python3 SCRIPT PAYLOAD@
 -- — the template filler, run with the one library it needs.
 --
--- /Source:/ @commands\/expense-report.md@'s @## Template and Tools@ and Step 4,
+-- /Source:/ @skills\/expense-report\/SKILL.md@'s @## Template and Tools@ and Step 4,
 -- which spell it
 --
 -- > nix-shell -p python3Packages.openpyxl --run "python3 ~/Documents/expense-report-fill.py /tmp/expenses.json"
@@ -227,7 +230,7 @@ payloadWriter = tool "expense-payload"
 
 -- | The extraction is not sure about something.
 --
--- /Source:/ @commands\/expense-report.md@ Step 2's @Flag@ row — \"set to
+-- /Source:/ @skills\/expense-report\/SKILL.md@ Step 2's @Flag@ row — \"set to
 -- @\"REVIEW\"@ if any field is uncertain\" — and its amount rule \"if multiple
 -- amounts are ambiguous, flag with @REVIEW@ and note which candidates exist\".
 --
@@ -274,7 +277,7 @@ fillScript s
 
 -- | @\/tmp\/expenses.json@ — the payload path, program-authored.
 --
--- /Source:/ @commands\/expense-report.md@ Step 4, verbatim, and it is __not__ an
+-- /Source:/ @skills\/expense-report\/SKILL.md@ Step 4, verbatim, and it is __not__ an
 -- input: the file is written by one turn of this run and read by the next, so it
 -- is an internal handoff rather than an operator's choice. Program-authored means
 -- the two argv that name it cannot disagree, which is exactly what an operator's
@@ -295,7 +298,7 @@ inventoryBrief =
   in. These are bytes `find` wrote, so a file that is not in this list is a
   file this run has no evidence of.|]
 
--- | @commands\/expense-report.md@ Step 2, whole.
+-- | @skills\/expense-report\/SKILL.md@ Step 2, whole.
 --
 -- /Source:/ its seven-field extraction table, verbatim in substance. Two things
 -- are added and both are named in the module header: the @REVIEW@ flag gets a
@@ -349,7 +352,7 @@ extractBrief =
   that could be two of the five. Say so. An uncertain row silently presented as
   certain is the one failure here that reaches an accounting department.|]
 
--- | @commands\/expense-report.md@'s category inference rules, verbatim.
+-- | @skills\/expense-report\/SKILL.md@'s category inference rules, verbatim.
 categoryRules :: Text
 categoryRules =
   [wft|
@@ -361,7 +364,7 @@ categoryRules =
   - car rental companies, fuel, tolls -> Rental Cars
   - Uber, Lyft, any rideshare -> Lyft / Uber|]
 
--- | @commands\/expense-report.md@'s amount extraction rules, verbatim.
+-- | @skills\/expense-report\/SKILL.md@'s amount extraction rules, verbatim.
 amountRules :: Text
 amountRules =
   [wft|
@@ -376,7 +379,7 @@ amountRules =
 
 -- | What the owner is asked, in binding position, when something is uncertain.
 --
--- /Source:/ @commands\/expense-report.md@ Step 3's question and its three offered
+-- /Source:/ @skills\/expense-report\/SKILL.md@ Step 3's question and its three offered
 -- replies — Accept, Edit, Add — mapped onto the three verdict tags
 -- @'Agentic.Workflow.revisingOn'@ reads. The mapping is the level-up and is
 -- spelled out to the person, because a human answering a machine should be told
@@ -447,7 +450,7 @@ correctBrief =
 
 -- | What the payload act is told.
 --
--- /Source:/ @commands\/expense-report.md@ Step 4's JSON structure, field for
+-- /Source:/ @skills\/expense-report\/SKILL.md@ Step 4's JSON structure, field for
 -- field.
 payloadBrief :: Text
 payloadBrief =
@@ -588,7 +591,7 @@ expenseBuildFn script payload =
 
 -- | What the report is written through.
 --
--- /Source:/ @commands\/expense-report.md@ Step 5 and its @## Important Notes@ —
+-- /Source:/ @skills\/expense-report\/SKILL.md@ Step 5 and its @## Important Notes@ —
 -- the receipt-URL reminder, the eight-rows-per-category template limit, and the
 -- formula-preservation note, which is the one item there that is a fact about the
 -- script rather than an instruction to anybody.
@@ -681,7 +684,7 @@ expenseTable script payload =
 --
 -- Three inputs. @receipts@ is the directory the receipt files are in; @trip@ is
 -- the trip name, which in the corpus is \"a quoted string that isn't a file path\"
--- a model has to spot in @$ARGUMENTS@ and here is its own flag; @script@ is the
+-- a model has to spot in the skill's arguments and here is its own flag; @script@ is the
 -- filler's absolute path — see 'fillScript' for why it is an input.
 --
 -- The shape, top to bottom: @find@ the receipts; extract one table from all of
@@ -795,7 +798,7 @@ expenseProgram =
 -- | The one line @wf list@ prints beside this row.
 expenseDoc :: Text
 expenseDoc =
-  "expense-report.md: receipts as a `find` receipt, one extracted table, and the owner's answer as the loop's verdict"
+  "expense-report skill: receipts as a `find` receipt, one extracted table, and the owner's answer as the loop's verdict"
 
 -- | The page @wf help expense@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
@@ -812,9 +815,9 @@ expenseDoc =
 expenseHelp :: Text
 expenseHelp =
   [wft|
-  `commands/expense-report.md` as a program: the receipt directory as a `find`
-  receipt, one extracted table over it, and **the owner's answer as the loop's
-  verdict**. Of its endings, exactly two build anything, and neither is
+  `skills/expense-report/SKILL.md` as a program: the receipt directory as a
+  `find` receipt, one extracted table over it, and **the owner's answer as the
+  loop's verdict**. Of its endings, exactly two build anything, and neither is
   reachable without an approval or a yes — which is a property of the printed
   program rather than a rule in a prompt.
 
@@ -822,8 +825,8 @@ expenseHelp =
 
   * `receipts` — the directory the receipt files are in, as the argv of the
     `find`. What a tilde becomes depends on your shell: write `"$HOME/Documents/receipts/…"`.
-  * `trip` — the trip's name. In the corpus this is a quoted string a model has
-    to spot inside `$ARGUMENTS`; here it is its own flag, so a trip whose name
+  * `trip` — the trip's name. In the skill this is a quoted string a model has
+    to spot among its arguments; here it is its own flag, so a trip whose name
     contains a comma is not a parsing problem.
   * `script` — the filler's absolute path: the program that actually fills the
     expense form. It is argv, and it is the one input whose value decides what

@@ -72,6 +72,10 @@ module Workflows.Deciders
     unreconciled,
     startOverRecommended,
     noRowsReturned,
+    noOpenDecisions,
+
+    -- * Tier 2 — over a draft, for the phrases a voice bans
+    johnwSlop,
   )
 where
 
@@ -466,3 +470,83 @@ startOverRecommended = (AnyLineStartsWith, ["START OVER"])
 -- whose configuration was never the problem.
 noRowsReturned :: (Decider, [Text])
 noRowsReturned = (AnyLineStartsWith, ["(0 rows)"])
+
+-- | The decision walkthrough found nothing to decide.
+--
+-- /Source:/ @skills\/decide\/SKILL.md@'s first two sentences: \"Do you have
+-- decisions that you need from me? If so, walk me through these questions…\"
+-- — so a briefing that finds no open decision ends the run without putting a
+-- question to the owner. The needle is 'Workflows.Qanda.briefingBrief''s own
+-- word, and the cheap ending is the one it decides, which is this block's rule.
+noOpenDecisions :: (Decider, [Text])
+noOpenDecisions = (AnyLineStartsWith, ["NO OPEN DECISIONS"])
+
+-- ---------------------------------------------------------------------------
+-- Tier 2, over a draft
+-- ---------------------------------------------------------------------------
+
+-- | A line of the draft opens with a phrase the johnw skill bans.
+--
+-- /Source:/ @skills\/johnw\/SKILL.md@'s @### Patterns to NEVER use@ (openings)
+-- and @### What to NEVER do@ (endings), and
+-- @skills\/johnw\/references\/vocabulary.md@'s @## Sentence starters to NEVER
+-- use@ — each phrase as the skill spells it, cut at the point where it stops
+-- being the same phrase (\"Let's dive into...\" is @let's dive@). Three come
+-- from the word list rather than the starter list and are caught here only at a
+-- line's head: \"importantly\", which it bans as a sentence opener, \"it's
+-- worth noting that\", which it bans anywhere, and \"key takeaways\", which the
+-- endings also ban as a summary list and which arrives as a heading.
+--
+-- __Only the bans a line-prefix test can really decide are here.__ An opening
+-- that is a definition or a statistic, \"X is a powerful tool for…\", a banned
+-- word in mid-sentence, an em dash: none of those is a prefix of a line, and
+-- they are the critic's ('Workflows.Rubrics.Voice.johnwCritique'). What this
+-- adds is the check the critic cannot argue with: a banned phrase at the head of
+-- a line is there or it is not.
+--
+-- __Two readings this decider depends on.__ 'Agentic.Workflow.decide' trims a
+-- line, drops leading decoration (@*@, @_@, a backquote, a space, a full stop)
+-- and folds case on both sides, so an Org heading @* In conclusion@ is caught.
+-- And @prose-johnw@ asks for one paragraph per line, so a line's start is a
+-- paragraph's — a banned starter that only a hard wrap moved to the head of a
+-- line cannot occur. Each needle with an apostrophe is written twice, straight
+-- and curly, because a draft may use either.
+johnwSlop :: (Decider, [Text])
+johnwSlop = (AnyLineStartsWith, needles <> map curly (filter (T.isInfixOf "'") needles))
+  where
+    curly = T.replace "'" "\x2019"
+    needles = openers <> closers <> starters
+    openers =
+      [ "In this article",
+        "Let's dive",
+        "In today's",
+        "Whether you're a beginner",
+        "Have you ever wondered"
+      ]
+    closers =
+      [ "In conclusion",
+        "To summarize",
+        "I hope this article",
+        "Happy coding",
+        "Now go forth",
+        "The future is bright",
+        "Key takeaways"
+      ]
+    starters =
+      [ "Additionally,",
+        "Furthermore,",
+        "Moreover,",
+        "It's important to note",
+        "It's worth mentioning",
+        "It's worth noting",
+        "When it comes to",
+        "In terms of",
+        "That said,",
+        "That being said,",
+        "With that in mind,",
+        "To that end,",
+        "Moving on,",
+        "Let's explore",
+        "Let's take a closer look",
+        "Importantly,"
+      ]

@@ -55,8 +55,8 @@
 --      program, and @wf plan denote --raw@ shows it.
 --
 --   2. __The admission test is a branch, and it is first.__ @## When to use, and
---      when not@ is the strongest \"do not run me\" section in the corpus — \"do
---      NOT apply the full method to I\/O glue, config parsing, log formatting,
+--      when not@ is the strongest \"do not run me\" section in the corpus — \"Do
+--      not apply the full method to I\/O glue, config parsing, log formatting,
 --      migration scripts, test scaffolding, or build tooling\" — and in the
 --      corpus it is a paragraph the reader has already blown past by the time it
 --      matters. Here it is one 'Agentic.Workflow.confirm' before the body, and
@@ -1278,9 +1278,11 @@ denoteHelp =
 
   * `subject` — the API sketch, the library, or the codebase being retrofitted:
     what is to be given a meaning. It is the subject of every phase.
-  * `method` — the skill's reference files and worksheet skeleton as an
-    `--input-file`: *data* the phases are held to, not bulk prepended to a
-    prompt. This is what makes "follow the method exactly" checkable.
+  * `method` — the skill itself as an `--input-file`: its `SKILL.md`, as in
+    the line below, and for a run held to the whole method its reference files
+    and worksheet skeleton concatenated after it into one file. It is *data*
+    the phases are held to, not bulk prepended to a prompt. This is what makes
+    "follow the method exactly" checkable.
   * `prover` — Lean 4, Rocq or Agda. It is read **once**, in ordinary Haskell,
     so the choice cannot be re-litigated mid-dialog by a party that would rather
     use something else. Empty is the corpus's own default, printed by the plan.

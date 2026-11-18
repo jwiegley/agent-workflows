@@ -1,28 +1,43 @@
 -- |
 -- Module      : Workflows.Qanda
--- Description : A decision walkthrough whose questions are the owner's binds.
+-- Description : The decide skill as a program: every open decision, one at a
+--               time, with the owner's answer as the loop's verdict.
 --
--- == The map: old Markdown -> new program
+-- == The map: the owner's skill -> new program
+--
+-- The row keeps its old name, @qanda@, after the command it was first written
+-- from; that command (@commands\/qanda.md@) was deleted in b8979411 with no
+-- successor named, and the skill that carries the same ask today is
+-- @skills\/decide\/SKILL.md@, which this row now transcribes.
 --
 -- +-----------------------------------------+--------------------------------------------------------------+
 -- | @~\/src\/nix\/config\/ai@               | here                                                         |
 -- +=========================================+==============================================================+
--- | @commands\/qanda.md@, all three lines   | 'qandaProgram' — the whole row                                |
+-- | @skills\/decide\/SKILL.md@, whole       | 'qandaProgram' — the whole row                               |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | \"these decisions\"                     | @'Agentic.Workflow.taking' ('Agentic.Workflow.input'          |
--- |                                         | \"decisions\")@ — 'decisionsOf', tier 1, one decision per     |
--- |                                         | line, given with @--input-file decisions=…@                    |
+-- | \"Do you have decisions that you need   | the briefing names the open decisions, from the agenda or    |
+-- | from me? If so, …\"                     | from the context, and answers @NO OPEN DECISIONS@ when there |
+-- |                                         | are none — read by 'Workflows.Deciders.noOpenDecisions' for  |
+-- |                                         | nothing, so a run with nothing to decide asks the owner      |
+-- |                                         | nothing                                                      |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | \"use the Claude Code question\/answer  | @'Agentic.Workflow.ask' 'Workflows.Parties.owner'@ in         |
--- | interface to walk me through\"          | __binding position__, once per round, inside                  |
--- |                                         | @'Agentic.Workflow.revisingOn'@                               |
+-- | \"Limit the questions to the topic      | @'Agentic.Workflow.taking' ('Agentic.Workflow.input'         |
+-- | given as this skill's arguments\"       | \"decisions\")@ — 'decisionsOf', tier 1: a line names a      |
+-- |                                         | decision or a topic, and empty means every open decision     |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | \"presenting the full background and    | 'briefingBrief' before the first question, and 'foldBrief'    |
--- | clarifying each, along with             | after every answer — so the background for decision /n+1/ is   |
--- | implications and trade-offs\"           | produced by the round that settled decision /n/                |
+-- | \"walk me through these questions, one  | @'Agentic.Workflow.ask' 'Workflows.Parties.owner'@ in        |
+-- | by one, using your Q&A interface\"      | __binding position__, once per round, each round putting     |
+-- |                                         | __one__ decision to him, inside                              |
+-- |                                         | @'Agentic.Workflow.revisingOn'@                              |
 -- +-----------------------------------------+--------------------------------------------------------------+
--- | \"step by step\"                        | the loop's own shape: the running walkthrough is the           |
--- |                                         | candidate, and it is spliced into the next question             |
+-- | \"present me with the full details and  | 'briefingBrief' before the first question, and 'foldBrief'   |
+-- | background for each question, the       | after every answer — so the background for decision /n+1/ is |
+-- | options available, and the trade-offs   | produced by the round that settled decision /n/              |
+-- | between them\"                          |                                                              |
+-- +-----------------------------------------+--------------------------------------------------------------+
+-- | \"If your harness has no Q&A interface, | __not built__: the owner is a person, and a run with nobody  |
+-- | put each question … in your final       | to ask is the wrong transport for this row (see the help's   |
+-- | message\"                               | Transport). The skill itself is that fallback.               |
 -- +-----------------------------------------+--------------------------------------------------------------+
 --
 -- The Markdown was read as __data__. Nothing in @~\/src\/nix\/config\/ai@ is
@@ -31,24 +46,21 @@
 -- == The rework, which is the input
 --
 -- @doc\/design.md@ §7.2 row 45 records a disagreement and its ruling: one
--- proposal called this command a rework for having no named input, and the
--- ruling is that \"@taking (input \"decisions\")@ /is/ the rework\". That is this
--- module's first three lines. The corpus's @qanda.md@ is a paragraph whose
--- subject — \"these decisions\" — has no referent except whatever was said in the
--- conversation before it, so the command cannot be planned, cannot be priced, and
--- cannot be run twice over the same agenda. Here the agenda is a program input,
--- @wf plan qanda --input-file decisions=./agenda.txt@ prints it, and
--- 'decisionsOf' reads it in ordinary Haskell before the
+-- proposal called the original command a rework for having no named input, and
+-- the ruling is that \"@taking (input \"decisions\")@ /is/ the rework\". The
+-- skill's own argument is a topic; here the agenda is a program input, one line
+-- per decision or topic, @wf plan qanda --input-file decisions=./agenda.txt@
+-- prints it, and 'decisionsOf' reads it in ordinary Haskell before the
 -- 'Agentic.Builder.Program' exists — __tier 1__, zero questions and zero paths.
 --
 -- == The leveling-up, item by item
 --
---   1. __The human is a binder.__ \"Walk me through these decisions\" is, in the
---      corpus, an instruction to use an interface. Here the owner's answer is the
---      loop's __verdict__ and the language reads its three tags three ways:
---      approval settles the walkthrough, an objection is his answers and is the
+--   1. __The human is a binder.__ \"Walk me through these questions\" is, in
+--      the skill, an instruction to use an interface. Here the owner's answer is
+--      the loop's __verdict__ and the language reads its three tags three ways:
+--      approval settles the walkthrough, an objection is his answer and is the
 --      only thing the next round is told, and an empty answer abandons the loop.
---      That third tag is the one a Markdown command cannot have: a person who
+--      That third tag is the one a Markdown skill cannot have: a person who
 --      walks away from a decision review has not consented to its conclusions,
 --      and an unattended run must be able to say so.
 --
@@ -62,8 +74,7 @@
 --      from the very list 'decisionsOf' produced, and it is spliced into the
 --      briefing, into every question the owner is asked, and into the fold — so a
 --      decision that is on the agenda cannot quietly drop out of the walkthrough,
---      and the owner can see at every round what is left. Fourteen files in the
---      corpus ask a model not to lose an item and none of them can name the items.
+--      and the owner can see at every round what is left.
 --
 --   4. __The record is audited by somebody who was not in the room.__ A
 --      walkthrough written by the party that conducted it is a party grading its
@@ -73,26 +84,37 @@
 --      @UNSUPPORTED:@. Its answer goes into the report beside the record, and the
 --      report is told that an unsupported line is not a decision.
 --
+--   5. __\"If so\" is an ending.__ The skill opens with a question — \"Do you
+--      have decisions that you need from me?\" — and only then walks. The
+--      briefing is told to answer @NO OPEN DECISIONS@ on its first line when the
+--      agenda and the context hold none, a free decider reads it, and that arm
+--      writes the record without putting a question to the owner.
+--
 -- == One narrowing, recorded rather than absorbed
 --
 -- __\"One @ask@ per decision\" is not writable, and rounds are what is.__ §7.2 row
 -- 45 asks for \"one @ask (person \"operator\")@ per decision, in binding
--- position\". The decision count is a /run-time/ value — it comes off an input —
--- and every bind in a @W.do@ block extends the block's scope index, so a
--- variable-length chain of binds is not a Haskell program: the type of the block
--- would depend on the length of a list nobody has yet. (A fan-out over the list
--- /is/ writable — @'Agentic.Workflow.panelText'@ takes one — and it is the wrong
--- shape here, because a panel's members are independent by construction and this
--- row's whole content is that answer /n/ is live for question /n+1/.)
+-- position\". The decision count is a /run-time/ value — it comes off an input
+-- or out of the context — and every bind in a @W.do@ block extends the block's
+-- scope index, so a variable-length chain of binds is not a Haskell program:
+-- the type of the block would depend on the length of a list nobody has yet.
+-- (A fan-out over the list /is/ writable — @'Agentic.Workflow.panelText'@ takes
+-- one — and it is the wrong shape here, because a panel's members are
+-- independent by construction and this row's whole content is that answer /n/
+-- is live for question /n+1/.)
 --
 -- So what is built is @skills\/wiggum@'s shape, which @doc\/design.md@ §7.4 row 1
 -- rules for exactly this reason: __K rounds__, each carrying the whole agenda and
--- the whole walkthrough so far. The owner is in binding position once per round
--- rather than once per decision, the agenda he is looking at names every decision,
--- and he settles the loop when they are all made. What is lost is the guarantee
--- that each decision got its own turn; what is gained is a bound — @wf cost
--- qanda@ is a finite number over any agenda, where one-ask-per-decision would
--- price differently for every file.
+-- the whole walkthrough so far, and each putting __one__ decision — the next
+-- open one — to the owner, as the skill's \"one by one\" asks. The bound is
+-- three answers (@atMost 2@: an answer, a fold, an answer, a fold, an answer).
+-- An agenda of more than three decisions therefore runs out of rounds and ends
+-- @NOT SETTLED@, with the decisions made so far recorded and the rest named as
+-- open; the next run is given that record. What is gained is a bound —
+-- @wf cost qanda@ is a finite number over any agenda, where one ask per
+-- decision would price differently for every file — and what is lost is the
+-- guarantee that a long agenda finishes in one run. The owner may answer more
+-- than the decision put to him in one answer, and the fold records it.
 --
 -- __And the person is 'Workflows.Parties.owner', not @person \"operator\"@.__ The
 -- design cell writes the latter; "Workflows.Parties" rules that there is exactly
@@ -140,22 +162,24 @@ import Prelude
 -- The tier-1 readings of an invocation
 -- ---------------------------------------------------------------------------
 
--- | The agenda, one decision per line.
+-- | The agenda, one decision or one topic per line.
 --
 -- __Tier 1__ ("Workflows.Deciders"): ordinary Haskell over the invocation, zero
 -- questions and zero paths, and it is what @doc\/design.md@ §7.2 row 45 calls the
 -- rework. @'Workflows.Deciders.pathsOf'@ does the reading — lines, stripped,
 -- blanks dropped — because that is the same shape @--input-file@ hands every
--- list-valued input in this tree.
+-- list-valued input in this tree. A line may name one decision, or a topic —
+-- the skill's own argument, \"limit the questions to the topic given\" — and
+-- the briefing turns a topic into the open decisions on it.
 --
 -- __Total on the empty string, and that is house rule WR-1.__ @wf plan@ and
 -- @wf cost@ bind @\"\"@ for an input nobody gave, so an empty agenda must mean
--- /the default agenda/ and never /no decisions/: this row's derived briefs would
--- otherwise ask the owner to walk through nothing, and the one-line default below
--- says exactly what a run with no agenda is for.
+-- /the default agenda/ and never /no decisions/. The skill's default is \"every
+-- open decision\", so the one-line default below asks for exactly that: the
+-- open decisions the context shows, named by the briefing before any is put.
 decisionsOf :: Text -> [Text]
 decisionsOf t = case pathsOf t of
-  [] -> ["(no decisions were named for this run -- the first thing to settle is what has to be decided)"]
+  [] -> ["(no agenda was given: every open decision the context below shows -- name each one before presenting it)"]
   ds -> ds
 
 -- | The agenda as the numbered list every prompt in this row holes.
@@ -173,11 +197,14 @@ agendaOf = numbered
 
 -- | What the opening briefing asks for.
 --
--- /Source:/ @commands\/qanda.md@'s \"presenting the full background and
--- clarifying each, along with implications and trade-offs\", which in the corpus
--- is a clause and here is the first turn's whole contract. It runs __before__ the
--- owner is asked anything, so the first question he sees already has the material
--- he needs to answer it.
+-- /Source:/ @skills\/decide\/SKILL.md@'s \"Do you have decisions that you need
+-- from me? If so, … present me with the full details and background for each
+-- question, the options available, and the trade-offs between them\", which in
+-- the skill is a clause and here is the first turn's whole contract. It runs
+-- __before__ the owner is asked anything, so the first question he sees
+-- already has the material he needs to answer it. The @NO OPEN DECISIONS@
+-- sentinel is the skill's \"if so\", read by
+-- 'Workflows.Deciders.noOpenDecisions'.
 briefingBrief :: Text
 briefingBrief =
   [wft|
@@ -185,7 +212,18 @@ briefingBrief =
   recommending a decision as though it were made: you are laying out what
   somebody needs in order to decide.
 
-  Write it as a document, in the agenda's own order, one section per decision:
+  First, find the decisions. An agenda line may name one decision, or a topic:
+  for a topic, the decisions are the open ones on that topic in the context
+  below, and only those. If the agenda says none was given, they are every
+  open decision the context shows. If there is no open decision to put to the
+  owner, reply with exactly
+
+    NO OPEN DECISIONS
+
+  on the first line, then one line saying what you looked at, and nothing else.
+
+  Otherwise, write it as a document, in the agenda's own order, one section per
+  decision:
 
   - the decision, restated in one sentence as a choice between named options;
   - the background: what in this project makes this a question at all, and what
@@ -200,7 +238,8 @@ briefingBrief =
   - what you do not know, and what would settle it.
 
   Then, at the end, one line naming which decision should be settled FIRST and
-  why -- usually the one the others depend on.
+  why -- usually the one the others depend on. That is the one the owner is
+  asked first: the walkthrough puts the decisions to him one at a time.
 
   Two things you must not do. Do not collapse a real choice into a
   recommendation and present the rest as detail: if one option is obviously
@@ -210,9 +249,10 @@ briefingBrief =
 
 -- | What the owner is asked, once per round, in binding position.
 --
--- /Source:/ @commands\/qanda.md@'s \"walk me through these decisions, step by
--- step\", read as the contract it implies: the owner reads the walkthrough as it
--- stands, decides what he can, and says so.
+-- /Source:/ @skills\/decide\/SKILL.md@'s \"walk me through these questions,
+-- one by one\", read as the contract it implies: the owner reads the
+-- walkthrough as it stands, answers the one decision it puts to him, and says
+-- so.
 --
 -- __The three tags are spelled out to him__, because a human answering a machine
 -- should be told what each of his answers does — and because a verdict decodes as
@@ -223,19 +263,22 @@ walkBrief :: Text
 walkBrief =
   [wft|
   Here is the walkthrough as it stands. Decisions you have already made are
-  recorded in it, in your own words; the next open decision is presented with
-  its background, its options and its trade-offs.
+  recorded in it, in your own words; the next open decision -- one decision --
+  is presented with its background, its options and the trade-offs between
+  them. The decisions are put to you one at a time: answer that one.
 
   Read it and answer with exactly one of these, on its own last line:
 
   - APPROVE -- every decision on the agenda is settled and the walkthrough
     records them correctly. Nothing further is asked and the record is written.
     Write that word alone: anything else on the line is read as a correction.
-  - OBJECTION: <one line> -- your decisions, and your questions. Put everything
-    in that one line: which option you are taking and why, what you want
-    reconsidered, what you need clarified before you can decide the rest. That
-    line is the ONLY thing the next round is told, so a decision left out of it
-    is a decision the next round does not know you made.
+  - OBJECTION: <one line> -- your answer to the decision put to you, and your
+    questions. Put everything in that one line: which option you are taking
+    and why, what you want reconsidered, what you need clarified before you can
+    decide. You may settle a later decision in the same line if you already
+    know your answer. That line is the ONLY thing the next round is told, so a
+    decision left out of it is a decision the next round does not know you
+    made.
 
   If, and only if, you do not want to continue this walkthrough at all -- these
   are not your decisions to make, the framing is wrong, something outside this
@@ -264,9 +307,10 @@ foldBrief =
      decided something you think is wrong, record it as decided and put your
      concern in part 3.
 
-  2. NEXT. The next open decision from the agenda, presented in full: the choice
-     as a choice between named options, the options with what each buys and
-     costs, and the implications -- rewritten in the light of what he has now
+  2. NEXT. The next open decision from the agenda -- one, and only one --
+     presented in full: its background, the choice as a choice between named
+     options, the options with what each buys and costs, the trade-offs between
+     them, and the implications -- rewritten in the light of what he has now
      decided, because an earlier decision usually removes options from a later
      one. If his answer changed what a later decision even is, say so here.
 
@@ -315,6 +359,18 @@ supportBrief =
 -- ---------------------------------------------------------------------------
 -- The provenance lines
 -- ---------------------------------------------------------------------------
+
+-- | The arm where the briefing found nothing to decide.
+--
+-- /Source:/ the skill's \"Do you have decisions that you need from me? If
+-- so, …\" — the \"if not\" it leaves implicit.
+noneNote :: Text
+noneNote =
+  [wft|
+  Outcome: NOTHING TO DECIDE. The briefing found no open decision in the agenda
+  and the context it was given, so the owner was asked nothing. Report that in
+  one line, with the briefing's own line on what it looked at. Do not present
+  anything as decided.|]
 
 -- | The arm where the owner approved the walkthrough.
 decidedNote :: Text
@@ -439,17 +495,20 @@ qandaTable = [SomeFn qandaRecordFn]
 -- The program
 -- ---------------------------------------------------------------------------
 
--- | One briefing, then the owner in binding position once per round.
+-- | One briefing, then the owner in binding position once per round, one
+-- decision per round.
 --
--- Two inputs. @decisions@ is the agenda, one decision per line — the rework §7.2
--- row 45 asks for, and the reason to reach for @--input-file decisions=…@;
--- @context@ is whatever the decisions are about: a design document, a paste of
--- the situation, a directory description.
+-- Two inputs. @decisions@ is the agenda, one decision or topic per line — the
+-- rework §7.2 row 45 asks for, and the reason to reach for
+-- @--input-file decisions=…@; @context@ is whatever the decisions are about: a
+-- design document, a paste of the situation, a directory description.
 --
--- The shape, top to bottom: prepare the full background for every decision on the
--- agenda; then walk it, one round at a time, with the running walkthrough as the
--- loop's carrier and the owner's answer as its verdict. Three endings, three
--- provenance lines, __one__ 'qandaRecordFn'.
+-- The shape, top to bottom: find the open decisions and prepare the full
+-- background for each; if there are none, record that and stop without asking
+-- the owner anything; otherwise walk them, one round and one decision at a
+-- time, with the running walkthrough as the loop's carrier and the owner's
+-- answer as its verdict. Four endings, four provenance lines, __one__
+-- 'qandaRecordFn'.
 --
 -- __The loop is written out rather than through
 -- 'Workflows.Escalation.escalating'__, and for one reason: that function's judge
@@ -477,45 +536,54 @@ qandaProgram =
 
               {context}|]
 
-          walked <- revisingOn background (atMost 2) \candidate -> W.do
-            -- The owner, in binding position. His answer IS the verdict, and the
-            -- language reads its three tags three ways.
-            said <- ask owner [wf|
-                {walk}
+          -- The skill's "if so", read for nothing: a briefing that found no
+          -- open decision ends the run before the owner is asked anything.
+          nothing <- tested noOpenDecisions background
 
-                The agenda, in full:
-
-                {agenda}
-
-                {candidate}|]
-
-            amend
-              ( ask (reasoning (model "qanda-fold")) [wf|
-                  {folding}
-
-                  The agenda, in full:
-
-                  {agenda}
-
-                  The walkthrough as it stands:
-
-                  {candidate}
-
-                  What the owner said:
-
-                  {said}|]
-              )
-
-          case walked of
-            SettledOn record -> W.do
-              call_ qandaRecordFn (arg decidedNote :> arg record :> noArgs)
+          if nothing
+            then W.do
+              call_ qandaRecordFn (arg noneNote :> arg background :> noArgs)
               stop
-            UnsettledOn record -> W.do
-              call_ qandaRecordFn (arg openNote :> arg record :> noArgs)
-              stop
-            AbandonedOn record -> W.do
-              call_ qandaRecordFn (arg withdrawnNote :> arg record :> noArgs)
-              stop
+            else W.do
+              walked <- revisingOn background (atMost 2) \candidate -> W.do
+                -- The owner, in binding position. His answer IS the verdict, and the
+                -- language reads its three tags three ways.
+                said <- ask owner [wf|
+                    {walk}
+
+                    The agenda, in full:
+
+                    {agenda}
+
+                    {candidate}|]
+
+                amend
+                  ( ask (reasoning (model "qanda-fold")) [wf|
+                      {folding}
+
+                      The agenda, in full:
+
+                      {agenda}
+
+                      The walkthrough as it stands:
+
+                      {candidate}
+
+                      What the owner said:
+
+                      {said}|]
+                  )
+
+              case walked of
+                SettledOn record -> W.do
+                  call_ qandaRecordFn (arg decidedNote :> arg record :> noArgs)
+                  stop
+                UnsettledOn record -> W.do
+                  call_ qandaRecordFn (arg openNote :> arg record :> noArgs)
+                  stop
+                AbandonedOn record -> W.do
+                  call_ qandaRecordFn (arg withdrawnNote :> arg record :> noArgs)
+                  stop
   where
     briefing = briefingBrief
     walk = walkBrief
@@ -528,35 +596,36 @@ qandaProgram =
 -- | The one line @wf list@ prints beside this row.
 qandaDoc :: Text
 qandaDoc =
-  "qanda.md: an agenda from --input-file, the full background before the first question, and the owner's answer as the loop's verdict"
+  "decide skill: every open decision, one at a time, with its background, options and trade-offs, and the owner's answer as the loop's verdict"
 
 -- | The page @wf help qanda@ prints under the computed header
 -- ('Agentic.Cli.rowHelp').
 --
 -- __The @decisions@ bullet carries the one reading an operator cannot guess__:
--- an empty agenda is /one placeholder decision/ and never the empty list,
--- because a walkthrough of nothing is a question put to the owner about
--- nothing — and, structurally, because a panel with no members is an error on a
--- CAF. That is house rule WR-1 as it shows at this row, and it is the reason
--- the header's numbers are the numbers of a real program.
+-- an empty agenda is /one placeholder line/ meaning \"every open decision the
+-- context shows\" and never the empty list — the skill's own default, and house
+-- rule WR-1 as it shows at this row. It is the reason the header's numbers are
+-- the numbers of a real program.
 --
 -- __It states no price.__ The header above it carries the numbers off the same
 -- 'Agentic.Plan.Facts' @wf list@ publishes.
 qandaHelp :: Text
 qandaHelp =
   [wft|
-  `commands/qanda.md` as a program: an agenda of decisions, the *full*
-  background produced before the first question is put, and then the owner's
-  answer as the loop's verdict. The corpus file is three lines with no named
-  input; this row is those three lines with an agenda, a bound, and an ending
-  for a person who walks away.
+  `skills/decide/SKILL.md` as a program, under the row's old name: every open
+  decision — or those on the topics you name — walked through **one at a
+  time**, each with its full background, its options and the trade-offs
+  between them, all prepared before the first question is put. The owner's
+  answer is the loop's verdict, a run that finds nothing to decide asks him
+  nothing, and there is an ending for a person who walks away.
 
   **Inputs.**
 
-  * `decisions` — the agenda, one decision per line, and `--input-file
-    decisions=doc/agenda.md` is the natural spelling. An empty one is **one
-    placeholder decision** and never the empty list, because an empty agenda
-    would ask the owner to walk through nothing.
+  * `decisions` — the agenda, one line per decision or per topic, and
+    `--input-file decisions=doc/agenda.md` is the natural spelling. A topic
+    line limits the walkthrough to the open decisions on that topic, as the
+    skill's own argument does. An empty agenda is **every open decision the
+    context shows**, which the briefing names before any is put.
   * `context` — the background the decisions are made against: the design, the
     constraints, what has already been settled. It is an input and therefore
     data, so the run does not open by asking a tool to go and read it.
@@ -583,9 +652,14 @@ qandaHelp =
   * The background is produced **before** the first question, which is the whole
     of what this row adds: a walkthrough that researches as it goes asks the
     owner to wait, and asks the third question with more context than the first.
-  * There is an ending for a person who walks away, and it is not a failure. The
-    loop is bounded, so an unanswered agenda ends with what was settled and what
-    was not.
+  * One decision per round, and the rounds are bounded at three answers. A
+    longer agenda ends with what was settled and what was not, and the next run
+    is given that record; you may settle more than one decision in an answer.
+  * There is an ending for a person who walks away, and it is not a failure: an
+    empty answer ends the run with nothing presented as agreed.
+  * The skill's fallback for a harness with no Q&A interface — every question
+    in the final message — is not built. With nobody to ask, use the skill
+    itself.
   * A rehearsal exercises the loop and not the judgment. A canned yes is not a
     decision, which is why the pane is a requirement here rather than advice.
   |]

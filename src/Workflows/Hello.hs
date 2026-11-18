@@ -3,25 +3,32 @@
 -- Description : The smoke row — the smallest program that touches the whole
 --               foundation.
 --
--- This is not one of the owner's commands and does not pretend to be. It exists
+-- This is not one of the owner's skills and does not pretend to be. It exists
 -- so that the wiring is __proved__ rather than argued: one registered row that
 -- plans, prices and runs @--scripted@ to exit 0 through the new binary, using
--- one member of every foundation module.
+-- the foundation modules every larger row is built on.
 --
 -- What it touches, and therefore what a green @wf run hello --scripted@ is
 -- evidence about:
 --
---   * "Workflows.Parties" — a pinned party with a fail-over ladder behind it, so
---     @--require-pinned@ has something to accept;
---   * "Workflows.Rubrics.Ladder" — the derived \"see also\" paragraph;
+--   * "Workflows.Parties" — two pinned parties, one on
+--     'Workflows.Parties.reasoning' and one on 'Workflows.Parties.broad', each
+--     with a fail-over ladder behind it, so @--require-pinned@ has something to
+--     accept;
 --   * "Workflows.Panels" — a two-lens roster of this module's own ('helloRoster'),
 --     a security lens and a performance lens with short briefs written for this
 --     row and transcribed from nothing;
 --   * "Workflows.Panels" — @documentPanel@, so the sibling table is derived and
 --     the answers come back fenced;
---   * "Workflows.Rubrics.Discipline" — the standing read-only rule;
 --   * "Workflows.Report" — @reportFn@, called, which means @defining@'s table is
---     exercised too.
+--     exercised too, and whose brief splices "Workflows.Rubrics.Finding"'s
+--     severity scale;
+--   * "Workflows.Prelude" — the one import every row module takes, through
+--     which all of the above arrive.
+--
+-- It does __not__ touch "Workflows.Rubrics.Ladder" or
+-- "Workflows.Rubrics.Discipline": no rubric of either is spliced into any
+-- prompt this row asks.
 --
 -- __Level pipeline, one path, one price.__ No branch and no loop, deliberately:
 -- a smoke row whose cost is a range is a smoke row whose gate output has to be

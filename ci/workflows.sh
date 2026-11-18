@@ -97,7 +97,12 @@ inputsFor() {
     stack | stack-rebase)
       ins=(--input-arg trunk= --input-arg tip= --input-arg agents=)
       ;;
-    teams) ins=(--input-arg problem= --input-arg context=) ;;
+    # `angles=` IS roster-shaping, and WR-1 is what makes the empty one safe:
+    # `selectAngles ""` is the whole menu of ten, never a team of none. The
+    # other five are the briefing and the reason, defines and nothing more.
+    teams)
+      ins=(--input-arg problem= --input-arg context= --input-arg known= --input-arg sources= --input-arg angles= --input-arg why=)
+      ;;
     # Wave 3, the daily drivers. None of these takes a roster-shaping input any
     # more: the partner reviewer's roster is `heavy-review`'s fixed five, and
     # the cleanup reads none.
@@ -107,11 +112,18 @@ inputsFor() {
       ins=(--input-arg commit= --input-arg observations=)
       ;;
     # Across the prose dial the rows take DIFFERENT inputs, which is what a rung
-    # may do: the scope of a project-wide proofread, one passage, or a file plus
-    # its reference tables. A row's inputs are its own, and `wf plan` prints them.
+    # may do: the scope of a project-wide proofread, one passage, a file plus
+    # its reference tables and the Markdown-copy request, or a brief plus the
+    # voice guide. A row's inputs are its own, and `wf plan` prints them.
+    # `markdown=` empty is the skill's default -- no copy -- and `voice=` empty
+    # is the compact rubric the program carries; both are decided in Haskell
+    # and neither shapes a roster.
     prose-proofread) ins=(--input-arg scope=) ;;
     prose-smooth) ins=(--input-arg text=) ;;
-    prose-transcript) ins=(--input-arg transcript= --input-arg vocabulary=) ;;
+    prose-transcript)
+      ins=(--input-arg transcript= --input-arg vocabulary= --input-arg markdown=)
+      ;;
+    prose-johnw) ins=(--input-arg brief= --input-arg voice=) ;;
     # `dead-code` has an input-dependent price, as do `review-heavy` at
     # `agents=`, `productize` at `paths=` and the Persian translation's
     # short-source roster.
@@ -144,9 +156,9 @@ inputsFor() {
     # `--scripted` run never reaches a command at all. Same rule as `comments`.
     expense) ins=(--input-arg receipts= --input-arg trip= --input-arg script=) ;;
     # `decisions=` is the roster-shaping input in this half, and WR-1 is what
-    # makes the empty one safe: `decisionsOf ""` is ONE placeholder decision,
-    # never the empty list -- an empty agenda would ask the owner to walk through
-    # nothing.
+    # makes the empty one safe: `decisionsOf ""` is ONE placeholder line --
+    # "every open decision the context shows", the decide skill's own default --
+    # never the empty list, which would ask the owner to walk through nothing.
     qanda) ins=(--input-arg decisions= --input-arg context=) ;;
     # Wave 5, the long ones.
     # `denote`'s four inputs shape no roster: `prover=` empty is Lean 4 and
@@ -238,7 +250,7 @@ pin() {
 # into a document, one report call: no branch and no loop, so its price is exact
 # and the ceiling is the price.
 #
-# SIXTEEN of the forty-five rows price exactly — minFold equals maxFold,
+# SIXTEEN of the forty-six rows price exactly — minFold equals maxFold,
 # `wf cost` answers with a number and not a range — and they are `hello`,
 # `hello-world`, `fess`, `confer`, `confer-bare`, `debate`, `second-opinion`,
 # `teams`, `account-halt`, `account-sitrep`, `account-report`,
@@ -316,10 +328,14 @@ pin second-opinion      pipeline      1       2
 # nothing in it loops, and the one branch it carries chooses which provenance
 # the artefact opens with rather than how much is asked.
 #
-# `teams` at 13 is `doc/design.md` §7.2 row 63's own number — ten angles, the
-# devil's advocate as a second tier, the review of all the work, and the
-# artefact — and it is the arithmetic that settled that cell's "eleven roster
-# rows" against its price. An eleventh angle moves it to 14.
+# The skill makes the ten angles a MENU, and `angles=` is the choice, read in
+# Haskell before the program exists. The price is the chosen angles plus three
+# -- the devil's advocate as a second tier, the review of all the work, and the
+# artefact -- so the pinned 13 is the whole menu, 10 + 3, which is the empty
+# input this gate runs, and `wf cost teams --input-arg angles='architecture
+# testing'` prints 5. A name off the menu builds the refusal instead: one `cat`
+# echoing the menu, level batch, one path, 1. An eleventh angle on the menu
+# moves the pinned figure to 14.
 pin teams               branch        2      13
 
 # ---------------------------------------------------------------------------
@@ -372,14 +388,27 @@ pin account-report      pipeline      1      11
 pin partner-reviewer    branch        2       9
 pin partner-cleanup     branch        4      12
 
-# The prose dial (`Workflows.Prose.Polish`). Three settings, and the number to look
+# The prose dial (`Workflows.Prose.Polish`). Four settings, and the number to look
 # at is `prose-smooth`'s 15 paths: that is `Workflows.Escalation`'s own arithmetic
 # — a three-way `revisingOn` replicates its tail 2n+1 times in the plan, and at
 # `atMost 2` with three report arms that is fifteen. It is the price of an ending
-# for "the reviewer would not judge it", and `smooth.md` has no such ending.
+# for "the reviewer would not judge it", and the smooth skill has no such ending.
+#
+# `prose-johnw` is the same loop with one more arm: under `SettledOn` a free
+# decider over the settled draft (`Workflows.Deciders.johnwSlop`) splits "approved
+# and clean" from "approved, but a banned line opening survived", so the tail has
+# four report arms and 5 x 4 = 20 paths. The decider asks nobody, so the ceiling
+# is `prose-smooth`'s to the digit: the draft, then at most three reviews and two
+# revisions, then the report -- 1 + 3 + 2 + 1 = 7. The floor, 3, is a first
+# draft the critic approves.
+#
+# `prose-transcript`'s Markdown copy is tier 1: `markdown=` names where the copy
+# goes, which changes the rewrite's define and the re-read's argv (`cat` of one
+# file, or `tail -n +1` of the file and its copy) and no question or path.
 pin prose-proofread     branch        3       4
 pin prose-smooth        branch       15       7
 pin prose-transcript    branch        3       5
+pin prose-johnw         branch       20       7
 
 # ---------------------------------------------------------------------------
 # Wave 4, first half — the audits and the specialists (`doc/design.md` §8)
@@ -415,9 +444,9 @@ pin comments            branch       17      13
 
 # Productization (`Workflows.Productize`). 31 is the widest ceiling in the table and
 # it is meant to be: twenty-one deliverables, one tool seat, two acting turns, a
-# gate with two repair trips and a report. `productize.md` is a bullet list with no
-# number anywhere in it, and this row is that list PRICED -- which is §7.2 row 42's
-# whole claim.
+# gate with two repair trips and a report. The productize skill is a bullet list
+# with no number anywhere in it, and this row is that list PRICED -- which is
+# §7.2 row 42's whole claim.
 pin productize          branch        6      31
 
 # The NixOS host (`Workflows.Nix`). THREE IDENTICAL TRIPLES, and that is the row
@@ -460,7 +489,7 @@ pin service-remove      branch        6      19
 #
 # Both carry a three-way loop, and that is where their paths come from:
 # `Workflows.Escalation`'s arithmetic replicates the tail 2n+1 times in the plan,
-# so at `atMost 2` with three endings the counts are 15 and 17 rather than 3.
+# so at `atMost 2` with three endings the loops alone are 15 paths rather than 3.
 # The number to read is the CEILING, which is small on both.
 
 # The expense report (`Workflows.ExpenseReport`). Seventeen paths, which is the
@@ -471,11 +500,16 @@ pin service-remove      branch        6      19
 # that build are both behind his answer.
 pin expense             branch       17      10
 
-# The decision walkthrough (`Workflows.Qanda`). Fifteen paths, a ceiling of 8, and
-# a minFold of 4 -- the round where he approves the first walkthrough. `qanda.md`
-# is three lines with no named input at all; this row is those three lines with an
-# agenda, a bound, and an ending for a person who walks away.
-pin qanda               branch       15       8
+# The decision walkthrough (`Workflows.Qanda`), the decide skill as a program.
+# Sixteen paths: the skill's "Do you have decisions that you need from me? If
+# so, ..." is a free decider over the briefing (`noOpenDecisions`), whose
+# nothing-to-decide arm asks the owner nothing -- one path, and the minFold of 3:
+# the briefing, then the record's support audit and its act. The other arm is
+# the three-way loop, 5 x 3 = 15. The ceiling is unmoved at 8: the briefing, at
+# most three answers and two folds (one decision put per round), then the audit
+# and the act -- 1 + 5 + 2. The skill has no named input and no bound; this row
+# is its ask with an agenda, a bound, and an ending for a person who walks away.
+pin qanda               branch       16       8
 
 # ---------------------------------------------------------------------------
 # Wave 5 — the long ones (`doc/design.md` §8)

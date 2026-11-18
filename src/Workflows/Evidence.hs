@@ -102,6 +102,7 @@ module Workflows.Evidence
 
     -- * The file an operator names
     fileContents,
+    filesHeaded,
     lsPath,
     mdFilesIn,
     filePresent,
@@ -858,6 +859,21 @@ httpHealth url = tool "http-health" `running` ("curl", ["-fsS", "-m", "10", url]
 -- string.
 fileContents :: Text -> Party 'IsTool
 fileContents path = tool "file" `running` ("cat", [path])
+
+-- | @tail -n +1 PATH…@ — several files the operator named, whole, each under a
+-- @==> PATH \<==@ header @tail@ itself writes.
+--
+-- /Source:/ @skills\/fix-transcript\/SKILL.md@'s Markdown copy, which is a
+-- second file holding the same cleaned text: the fidelity check reads the
+-- source and the copy together, and needs to know which bytes are which. @cat@
+-- would join them with no boundary; @tail@ given more than one file prints the
+-- whole of each (@-n +1@ is \"from line one\") under a header naming it, so the
+-- boundary is world-authored rather than a label a model wrote.
+--
+-- Read-only, and it fails the way 'fileContents' fails: a missing file is a
+-- nonzero exit, which abandons a @text@ ask rather than reporting on nothing.
+filesHeaded :: [Text] -> Party 'IsTool
+filesHeaded paths = tool "files" `running` ("tail", ["-n", "+1"] <> paths)
 
 -- | @ls -1 PATH@ — one name per line, which is the shape a decider can test.
 --

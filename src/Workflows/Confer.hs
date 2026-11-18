@@ -9,10 +9,11 @@
 -- @agent-cat\/doc\/research\/pal-subsumption\/confer-design.md@; the four
 -- decisions this module executes — where it lives, which rows it registers, what
 -- it owes "Workflows.Panels", and how the write is spelled — are
--- @doc\/design.md@ §8.1. The one corpus file that lands here is
+-- @doc\/design.md@ §8.1. The one corpus file that landed here was
 -- @commands\/gravity.md@, harvested into
--- "Workflows.Rubrics.Stances"' 'challengeRubric' and 'skepticStance' and left
--- in place as Markdown for interactive use.
+-- "Workflows.Rubrics.Stances"' 'challengeRubric' and 'skepticStance'. The
+-- corpus has since deleted it (b8979411), so that rubric is this repository's
+-- own text now; there is no Markdown left beside it.
 --
 -- __PAL MCP stays configured.__ This is an alternative offered, not a
 -- replacement mandated. What it buys is the option: the same shape, plus a price
@@ -230,7 +231,8 @@ secondParty = lateral (model "second")
 -- and @asksOver@ was typed at @'Agentic.Workflow.KnownIx'@, which only a binding
 -- satisfies. Its haddock said the function would be deleted the day
 -- @confer-design.md@ §1.7's __R1__ landed. R1 landed in wave 2, when @teams@ and
--- @effort@ became the third and fourth callers wanting a define for a subject:
+-- the @effort@ rows (since retired) became the third and fourth callers wanting
+-- a define for a subject:
 --
 -- > asksOver :: (Says a s) => Roster -> Text -> a -> [Ask s]
 --

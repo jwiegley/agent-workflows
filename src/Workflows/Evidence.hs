@@ -3,21 +3,30 @@
 -- Description : The receipts the world authors — every "if available, run X",
 --               as a command.
 --
--- __Provenance.__ The @## Tool integration@ block of
--- @~\/src\/nix\/config\/ai\/agents\/{bash,cpp,haskell,nix,python,rust,typescript}-reviewer.md@;
--- @commands\/sec-audit.md@'s three literal @grep -rn -E@ sweeps;
--- @skills\/restack\/SKILL.md@'s @git@ and @gt@ argv; @skills\/parallel\/SKILL.md@'s
--- history sentinel; @skills\/wiggum\/resources\/git.md@'s ancestry proof
--- ('gitIsAncestor').
+-- __Provenance.__ The skills under @~\/src\/nix\/config\/ai\/skills@ that name a
+-- command — @restack@'s @git@ and @gt@ argv, @resolve@, @fix@, @fix-ci@,
+-- @bugbot@, @halt@, @sitrep@, @bankruptcy@, @refocus@, @journal@,
+-- @productize@, @fix-transcript@, @nixos@, @install-service@,
+-- @comment-audit@, @eliminate-dead-code@, @autoresearch@, @system-analysis@'s
+-- macOS reference, and @wiggum\/resources\/git.md@'s ancestry proof
+-- ('gitIsAncestor') — each cited on its binding.
+--
+-- __Some bindings were transcribed from corpus files that have since been
+-- retired__, and their argv are now this repository's own: the linters, from
+-- the @## Tool integration@ blocks of the
+-- @agents\/{bash,cpp,haskell,nix,python,rust,typescript}-reviewer.md@ files
+-- (deleted in nix @983877a2@, 2026-11-13); the security sweeps, from
+-- @commands\/sec-audit.md@ (deleted in nix @b8979411@, 2026-10-29); and a few
+-- single bindings whose haddocks say so. A haddock marked /Source (retired):/
+-- names where its text was read, not a file that exists today.
 --
 -- == Why this module is the largest honesty gain in the tree
 --
--- \"If available, run @ruff check \<file\> --output-format=json@\" is a sentence
--- addressed to a model. The model may run it, may claim to have run it, or may
--- produce output that looks like it ran it — and the corpus's own
--- @skills\/fess\/SKILL.md@ names both failure modes it invites (/fallback
--- smuggling/ and the /verification gap/) without noticing that its own reviewer
--- family is where they live.
+-- \"If available, run @ruff check \<file\> --output-format=json@\" was a
+-- sentence addressed to a model in the corpus's reviewer agents. The model may
+-- run it, may claim to have run it, or may produce output that looks like it
+-- ran it — and the corpus's own @skills\/fess\/SKILL.md@ names both failure
+-- modes it invites (/fallback smuggling/ and the /verification gap/).
 --
 -- Under @'Agentic.Workflow.running'@ the argv is __program-authored__:
 -- "Agentic.Shell" runs it with @proc@, never @sh -c@, so the unquoted
@@ -32,8 +41,8 @@
 -- one. At @verdict@: exit 0 __approves__, nonzero __objects with the command's
 -- own first failing line__, and a command that is missing or outran its clock
 -- is a __gap__ — a transport refusal, not an answer. In the owner's own terms:
--- the gate did not say no; it did not run. Nine commands in the corpus invoke
--- real argv and not one of them can tell those apart.
+-- the gate did not say no; it did not run. Prose that asks a model to run a
+-- command cannot tell those apart.
 --
 -- == The one rule this module exists to keep
 --
@@ -88,7 +97,7 @@ module Workflows.Evidence
     ghPrCreate,
     ghIssueView,
 
-    -- * The linters the reviewer files ask for
+    -- * The linters the retired reviewer agents asked for
     hlint,
     shellcheck,
     ruff,
@@ -316,16 +325,19 @@ gitDiff revs = tool "git-diff" `running` ("git", "diff" : revs)
 -- | @git diff --name-only REV...@ — the file list every language dispatch is a
 -- pure function of.
 --
--- /Source:/ @commands\/deep-review.md@ Step 1, which asks for exactly this and
--- then asks a model to classify the result. Here the classification is
--- 'Workflows.Deciders.touches', which costs nothing.
+-- /Source (retired):/ @commands\/deep-review.md@ Step 1 (deleted in nix
+-- @b8979411@), which asked for exactly this and then asked a model to classify
+-- the result. Its caller today is @review-heavy@, which hands the list to every
+-- pass as the @files@ receipt.
 gitDiffNames :: [Text] -> Party 'IsTool
 gitDiffNames revs = tool "git-diff-names" `running` ("git", ["diff", "--name-only"] <> revs)
 
 -- | @git diff --check@ — whitespace errors and conflict markers, as an exit
 -- code.
 --
--- /Source:/ @commands\/cleanup.md@'s obligations.
+-- /Source (retired):/ @commands\/cleanup.md@'s obligations (deleted in nix
+-- @b8979411@). Its callers today are the two @wiggum@ rows' currency step,
+-- which test it as a postcondition of bringing the branch current.
 gitDiffCheck :: Party 'IsTool
 gitDiffCheck = tool "git-diff-check" `running` ("git", ["diff", "--check"])
 
@@ -557,10 +569,11 @@ gitRebaseOnto base =
 -- | @git log --reverse --date=format:%Y --format=%ad@ — one four-digit year per
 -- commit, oldest first.
 --
--- /Source:/ @commands\/productize.md@ deliverable 2, which asks for a
--- @LICENSE.md@ whose copyright line reads
--- @Copyright (c) \<earliest\>-\<latest\>, John Wiegley@ where \"the year range
--- matches the earliest to latest Git commit years\".
+-- /Source:/ @skills\/productize\/SKILL.md@'s first deliverable (it was
+-- @commands\/productize.md@ deliverable 2 until nix @9d654160@), which asks
+-- for a @LICENSE.md@ whose copyright line reads
+-- @Copyright (c) \<earliest\>-\<latest\>, John Wiegley@ where the \"year
+-- range\" matches the earliest to latest Git commit years.
 --
 -- __Why this is a receipt and not a sentence.__ The corpus states the rule and
 -- leaves both numbers to whoever is writing the file, which is a model reading a
@@ -828,33 +841,35 @@ ghIssueView n =
 
 -- $linters
 --
--- One per @## Tool integration@ block in the reviewer family, argv for argv.
--- The @\<file\>@ of the corpus becomes a real argument list, which is the
--- difference between a wish and a receipt.
+-- One per @## Tool integration@ block in the corpus's reviewer agents, argv for
+-- argv, transcribed before nix @983877a2@ deleted those agents; the argv are
+-- now this repository's own. The @\<file\>@ of the corpus becomes a real
+-- argument list, which is the difference between a wish and a receipt.
 --
--- @catalog.nix@ grants @run-commands@ to all eleven reviewers and four of them
--- never run one. Here a reviewer with no tool is a reviewer with no entry in
--- this list, which is a visible absence rather than an unused grant.
+-- Their one caller today is @dead-code@'s analyzer table
+-- ('Workflows.EliminateDeadCode.analyzerTable'), whose current source is
+-- @skills\/eliminate-dead-code\/references\/phases.md@ §1.3 and whose haddock
+-- says which of these that section names.
 
--- | /Source:/ @agents\/haskell-reviewer.md@ — @hlint \<file\> --json@.
+-- | /Source (retired):/ @agents\/haskell-reviewer.md@ — @hlint \<file\> --json@.
 hlint :: [Text] -> Party 'IsTool
 hlint fs = tool "hlint" `running` ("hlint", fs <> ["--json"])
 
--- | /Source:/ @agents\/bash-reviewer.md@ — @shellcheck -f json \<file\>@.
+-- | /Source (retired):/ @agents\/bash-reviewer.md@ — @shellcheck -f json \<file\>@.
 shellcheck :: [Text] -> Party 'IsTool
 shellcheck fs = tool "shellcheck" `running` ("shellcheck", ["-f", "json"] <> fs)
 
--- | /Source:/ @agents\/python-reviewer.md@ —
+-- | /Source (retired):/ @agents\/python-reviewer.md@ —
 -- @ruff check \<file\> --output-format=json@.
 ruff :: [Text] -> Party 'IsTool
 ruff fs = tool "ruff" `running` ("ruff", ["check"] <> fs <> ["--output-format=json"])
 
--- | /Source:/ @agents\/python-reviewer.md@ —
+-- | /Source (retired):/ @agents\/python-reviewer.md@ —
 -- @mypy \<file\> --no-error-summary@.
 mypy :: [Text] -> Party 'IsTool
 mypy fs = tool "mypy" `running` ("mypy", fs <> ["--no-error-summary"])
 
--- | /Source:/ @agents\/rust-reviewer.md@, whose flags are carried verbatim.
+-- | /Source (retired):/ @agents\/rust-reviewer.md@, whose flags are carried verbatim.
 clippy :: Party 'IsTool
 clippy =
   tool "clippy"
@@ -872,14 +887,14 @@ clippy =
                 ]
               )
 
--- | /Source:/ @agents\/rust-reviewer.md@ — @cargo audit@.
+-- | /Source (retired):/ @agents\/rust-reviewer.md@ — @cargo audit@.
 cargoAudit :: Party 'IsTool
 cargoAudit = tool "cargo-audit" `running` ("cargo", ["audit"])
 
--- | /Source:/ @agents\/cpp-reviewer.md@, whose check list is carried verbatim.
+-- | /Source (retired):/ @agents\/cpp-reviewer.md@, whose check list is carried verbatim.
 --
--- The corpus writes the check list inside single quotes because it is written
--- for a shell. There is no shell here, so the quotes are gone and the value is
+-- The reviewer file wrote the check list inside single quotes because it was
+-- written for a shell. There is no shell here, so the quotes are gone and the value is
 -- one argument — which is what the quotes were for.
 clangTidy :: [Text] -> Party 'IsTool
 clangTidy fs =
@@ -888,25 +903,25 @@ clangTidy fs =
                 "--checks=bugprone-*,cppcoreguidelines-*,modernize-*,cert-*,performance-*" : fs
               )
 
--- | /Source:/ @agents\/cpp-reviewer.md@ —
+-- | /Source (retired):/ @agents\/cpp-reviewer.md@ —
 -- @cppcheck --enable=all --inconclusive \<file\>@.
 cppcheck :: [Text] -> Party 'IsTool
 cppcheck fs = tool "cppcheck" `running` ("cppcheck", ["--enable=all", "--inconclusive"] <> fs)
 
--- | /Source:/ @agents\/nix-reviewer.md@ — @statix check \<file\>@.
+-- | /Source (retired):/ @agents\/nix-reviewer.md@ — @statix check \<file\>@.
 statix :: [Text] -> Party 'IsTool
 statix fs = tool "statix" `running` ("statix", "check" : fs)
 
--- | /Source:/ @agents\/nix-reviewer.md@ — @deadnix \<file\>@.
+-- | /Source (retired):/ @agents\/nix-reviewer.md@ — @deadnix \<file\>@.
 deadnix :: [Text] -> Party 'IsTool
 deadnix fs = tool "deadnix" `running` ("deadnix", fs)
 
--- | /Source:/ @agents\/typescript-reviewer.md@ —
+-- | /Source (retired):/ @agents\/typescript-reviewer.md@ —
 -- @tsc --noEmit --pretty \<file-or-project\>@.
 tsc :: [Text] -> Party 'IsTool
 tsc fs = tool "tsc" `running` ("tsc", ["--noEmit", "--pretty"] <> fs)
 
--- | /Source:/ @agents\/typescript-reviewer.md@ —
+-- | /Source (retired):/ @agents\/typescript-reviewer.md@ —
 -- @eslint \<file\> --format json@.
 eslint :: [Text] -> Party 'IsTool
 eslint fs = tool "eslint" `running` ("eslint", fs <> ["--format", "json"])
@@ -917,10 +932,11 @@ eslint fs = tool "eslint" `running` ("eslint", fs <> ["--format", "json"])
 
 -- $sweeps
 --
--- /Source:/ @commands\/sec-audit.md@ steps 1–3, whose three regexes are carried
--- byte for byte. Three quarters of that command's evidence becomes
--- world-authored on the one command where a fabricated \"no secrets found\"
--- costs the most.
+-- /Source (retired):/ @commands\/sec-audit.md@ steps 1–3, whose three regexes
+-- were carried byte for byte before nix @b8979411@ deleted that command with no
+-- successor; the regexes are now this repository's own. They made three
+-- quarters of that command's evidence world-authored, on the one command where
+-- a fabricated \"no secrets found\" cost the most. No row calls them today.
 --
 -- __A note the author of a program using these owes the reader.__ @grep@ exits
 -- @1@ for \"no match\", which is an answer and not a failure, and
@@ -1134,9 +1150,9 @@ httpHealth url = tool "http-health" `running` ("curl", ["-fsS", "-m", "10", url]
 -- One argv whose /argument/ is a program input rather than a literal, which is
 -- the one shape in this module that deserves a sentence of its own.
 --
--- @commands\/process-checklist.md@ and @commands\/meeting-notes.md@ both open
--- with @$ARGUMENTS@ naming a __file__, and in the corpus that file is opened by
--- whatever agent read the command. Here it is opened by @proc@, in the run's own
+-- The retired @commands\/process-checklist.md@ and @commands\/meeting-notes.md@
+-- both opened with @$ARGUMENTS@ naming a __file__, and in the corpus that file
+-- was opened by whatever agent read the command. Here it is opened by @proc@, in the run's own
 -- working directory, and what comes back is bytes. The path is an input and
 -- therefore the operator's; the /command/ is the program's, and neither of these
 -- writes anything.
@@ -1147,9 +1163,12 @@ httpHealth url = tool "http-health" `running` ("curl", ["-fsS", "-m", "10", url]
 
 -- | @cat PATH@ — a file the operator named, as bytes.
 --
--- /Source:/ @commands\/process-checklist.md@ (\"a Markdown checklist of tasks
--- in: $ARGUMENTS\") and @commands\/meeting-notes.md@ (\"the notes can be found
--- in the file $ARGUMENTS\").
+-- /Source (retired):/ @commands\/process-checklist.md@ (\"a Markdown checklist
+-- of tasks in: $ARGUMENTS\"; deleted in nix @b8979411@) and
+-- @commands\/meeting-notes.md@ (\"the notes can be found in the file
+-- $ARGUMENTS\"; a skill from nix @9d654160@ until @983877a2@ deleted it). The
+-- binding outlived both; its callers today are @comments@, the @account@ rows
+-- and the prose dial.
 --
 -- Safe to ask at @text@, and the failure is the useful one: @cat@ exits @0@ with
 -- the contents and nonzero only when the file is missing or unreadable, and
@@ -1176,16 +1195,18 @@ filesHeaded paths = tool "files" `running` ("tail", ["-n", "+1"] <> paths)
 
 -- | @ls -1 PATH@ — one name per line, which is the shape a decider can test.
 --
--- /Source:/ @commands\/initialize.md@'s \"if there's already a @CLAUDE.md@,
--- suggest improvements to it\" and @skills\/wiggum\/resources\/partner-review.md@'s
--- consumer role, \"repeat until the observations directory has no regular, non-hidden @*.md@ files\".
--- Both are questions about a directory, and in the corpus both are answered by
--- whichever agent read the command.
+-- /Source (retired):/ @commands\/initialize.md@'s \"if there's already a
+-- @CLAUDE.md@, suggest improvements to it\" (deleted in nix @b8979411@), a
+-- question about a directory that the corpus left to whichever agent read the
+-- command. The observations drain, which @doc\/design.md@ §7.2 row 37 settled
+-- with an @ls@, reads 'mdFilesIn' instead (see there for why). This binding's
+-- caller today is @dead-code@, whose analyzer receipts open
+-- with a listing of the tree's top level
+-- ('Workflows.EliminateDeadCode.analyzers').
 --
--- @-1@ is load-bearing: @ls@ columnates when its output is a terminal and this
--- receipt is read by @'Agentic.Workflow.decide'@ at
--- @'Agentic.Workflow.ContainsLine'@, which is exact line equality. One name per
--- line is what makes the test a test.
+-- @-1@ keeps the receipt one name per line whatever @ls@ is writing to, which
+-- is the shape @'Agentic.Workflow.decide'@ at @'Agentic.Workflow.ContainsLine'@
+-- (exact line equality) can test.
 --
 -- Safe to ask at @text@ for @'fileContents'@'s reason and with the same useful
 -- failure: @ls@ exits @0@ on a directory that is there, including an empty one,
@@ -1213,8 +1234,8 @@ lsPath path = tool "ls" `running` ("ls", ["-1", path])
 -- @'Workflows.Git.Commit.treeNeedle'@'s is. See
 -- 'Workflows.Deciders.observationsPending'.
 --
--- The four filters are also what makes the receipt honest about the corpus's own
--- @## Atomic Write Requirement@: a half-written observation lives at
+-- The four filters are also what makes the receipt honest about the same file's
+-- @**Atomic write requirement.**@: a half-written observation lives at
 -- @.\<stamp\>.md.tmp.\<pid\>@, which @-not -name '.*'@ excludes, so a drain loop
 -- cannot pick up a file the reviewing half is still writing.
 mdFilesIn :: Text -> Party 'IsTool
@@ -1443,9 +1464,9 @@ gitDiffSaved file ps = tool "git-diff-saved" `running` ("git", ["diff", "--outpu
 
 -- | @nix flake check@ — the owner's own green gate.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@'s environment discipline and
--- @commands\/lefthook.md@'s pre-commit set, both of which name it as the thing
--- that decides.
+-- /Source:/ @skills\/productize\/SKILL.md@ (\"Ensure that @nix flake check@
+-- builds and runs all of the checks specified in this list\"), which names it as
+-- the one command every other check is gathered under.
 nixFlakeCheck :: Party 'IsTool
 nixFlakeCheck = tool "green" `running` ("nix", ["flake", "check"])
 

@@ -4,40 +4,42 @@
 --
 -- @wf@ is @'Agentic.Cli.cliMain' registry@ and nothing else.
 --
--- == Why this is a second registry and not seven more rows in the first
+-- == Why this is a second registry and not more rows in the first
 --
--- agent-cat's @haskell\/ci\/examples.sh@ pins @level@, @size@, @askNodes@, @costSummary@ and
+-- agent-cat's @cli\/ci\/examples.sh@ pins @level@, @size@, @askNodes@, @costSummary@ and
 -- both bills __by equality__ for every registered program, and its own header
 -- says why: \"A new program cannot be registered without being priced.\" That is
--- exactly right for seven fixtures whose numbers are evidence about the
+-- exactly right for fixtures whose numbers are evidence about the
 -- language, and exactly wrong for a toolbox: a lens added to a roster moves
 -- @askNodes@, @costMax@ and every path count in every program that panels it,
 -- and that is a Tuesday, not a regression. Fused into one registry, a red
--- @ci\/examples.sh@ would stop meaning \"the language regressed\" and start
+-- @cli\/ci\/examples.sh@ would stop meaning \"the language regressed\" and start
 -- meaning \"a prompt was reworded\" — and the moment that happens twice the pins
 -- are loosened, which costs the /examples/ their gate and not just the
 -- workflows.
 --
 -- So: two registries, two gates, two pin disciplines, and __one CLI__
 -- ("Agentic.Cli"), because what would actually drift if duplicated is the
--- thousand lines of verb parsing, input flags, engine selection and exit codes
--- that know nothing about which programs are registered.
+-- verb parsing, input flags, engine selection and exit codes that know nothing
+-- about which programs are registered.
 --
 -- == The naming rule
 --
--- A row's name is __the owner's own word__ where one exists — @review@,
--- @green@, @commit@, @fess@ — and one name per /shape/, never one per
--- /invocation/: where a program absorbs several of his commands, the command's
--- name survives as an input value and not as a second row.
+-- A row's name is __the owner's own word__ where one exists — @commit@,
+-- @fess@, @teams@, @wiggum@ — and one name per /shape/, never one per
+-- /invocation/: where one program serves several of his invocations, the
+-- difference survives as an input value and not as a second row.
 --
 -- == What this tree must never do
 --
---   * Never import from @test\/corpus@ or @tier1@. The toolbox is not
---     conformance and must not be able to make a corpus gate red.
---   * Never write outside the directory the run was given. Every argv in the
---     tree is in "Workflows.Evidence", which is one module and reviewable as a
---     unit, and none of them points at @~\/src\/nix\/config\/ai@ — the corpus is
---     read-only, absolutely.
+--   * Never import from agent-cat's @bisim\/corpus@ or
+--     @cli\/verification\/tier1@. The toolbox is not conformance and must not be
+--     able to make a corpus gate red.
+--   * Never write outside the directory the run was given. Nearly every argv in
+--     the tree is in "Workflows.Evidence", which is one module and reviewable as
+--     a unit ("Workflows.NodeRed" and "Workflows.ExpenseReport" keep their own
+--     host-specific argv beside their programs), and none of them points at
+--     @~\/src\/nix\/config\/ai@ — the corpus is read-only, absolutely.
 {-# LANGUAGE OverloadedStrings #-}
 
 module Workflows.Registry (registry) where
@@ -249,8 +251,8 @@ registry =
           -- its shape: a longer campaign is several runs, each priced here.
           ("autoresearch", row (Needs autoresearchProgram) autoresearchDoc autoresearchHelp autoresearchScript),
           -- A machine's read-only baseline (`skills/system-analysis/SKILL.md`,
-          -- steps 1-2). Like `query`, it contains no `act` at all -- here not
-          -- even a report: the result is typed text -- so "obtain authorization
+          -- steps 1-2). It contains no `act` at all -- not even a report: the
+          -- result is typed text -- so "obtain authorization
           -- before remediation" is a step this row cannot reach.
           ("system-baseline", row (Needs systemBaselineProgram) systemBaselineDoc systemBaselineHelp systemBaselineScript),
           -- A production evidence workflow rather than a language fixture. It sits
@@ -258,8 +260,8 @@ registry =
           -- without adding a semantic or transport primitive to agent-cat itself.
           ("taskmaster", row (Needs taskmasterProgram) taskmasterDoc taskmasterHelp taskmasterScript),
           ("refocus", row (Needs refocusProgram) refocusDoc refocusHelp refocusScript),
-          -- The top of the loop, and the last row in the table (`doc/design.md`
-          -- §7.4 row 1: "`wiggum`, BUILT LAST: it calls almost everything").
+          -- The top of the loop, and the last row of `doc/design.md` §8's roadmap
+          -- (§7.4 row 1: "`wiggum`, BUILT LAST: it calls almost everything").
           -- Five of its eight declared callees belong to other rows -- `commitFn`
           -- from the commit family, `resolveFn` from the git family,
           -- `cleanupRoundFn` from the partnership, `fessReportFn` from the audit,
@@ -305,8 +307,8 @@ registry =
     -- The confer family. Four rows and not five: the confer-shaped gate
     -- @confer-design.md@ §5.4 sketches is unbuilt, and when it is built it
     -- wants a verdict rather than a document, so it belongs with the gates —
-    -- @doc/design.md@ §8.1. The rows sit last because they are the newest wave
-    -- and `wf list` is read top to bottom in landing order.
+    -- @doc/design.md@ §8.1. The rows sit after the git family because they were
+    -- wave 2, and `wf list` is read top to bottom in roughly landing order.
     conferRow r =
       ( conferRungName r,
         row (Needs (conferProgram r)) (conferDoc r) (conferHelp r) (conferScript r)

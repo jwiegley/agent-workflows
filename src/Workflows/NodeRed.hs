@@ -89,7 +89,7 @@
 --      and the direction must be read rather than inferred. The fetched tab is
 --      bound __once__ and spliced into all six lenses by
 --      @'Workflows.Panels.withEvidence'@, so no two of them can be reasoning about
---      different wires — @commands\/heavy-review.md@'s frozen-snapshot argument
+--      different wires — @skills\/heavy-review\/SKILL.md@'s frozen-snapshot argument
 --      arriving at a flow file.
 --
 --   6. __The put is the one node with write authority, and it is an @act@ —

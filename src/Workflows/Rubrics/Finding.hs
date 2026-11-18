@@ -1,9 +1,9 @@
 -- |
 -- Module      : Workflows.Rubrics.Finding
--- Description : The finding schema, once. Eleven copies end here.
+-- Description : The finding schema, once. Eleven copies ended here.
 --
 -- __Provenance.__ @~\/src\/nix\/config\/ai\/agents\/*-reviewer.md@, the
--- @## Output format@ section. Eleven agent files carry this block; nine are
+-- @## Output format@ section. Eleven agent files carried this block; nine were
 -- byte-identical, and the differences in the rest are recorded below as
 -- /variants of one value/ rather than as eleven independent texts.
 --
@@ -20,11 +20,11 @@
 -- they are where each line was read.
 --
 -- The corpus had already drifted once here, and that is the whole argument for
--- this module: @commands\/deep-review.md@ consumes these findings and prints a
--- category vocabulary of its own with __two entries no agent file carries__ —
+-- this module: @commands\/deep-review.md@ consumed these findings and printed a
+-- category vocabulary of its own with __two entries no agent file carried__ —
 -- @Simplification@ and @Dead Code@ — so a reviewer emitting the agent
--- vocabulary and a coordinator collating the deep-review one disagree about
--- what a category /is/, and nothing in Markdown can notice. Here the vocabulary
+-- vocabulary and a coordinator collating the deep-review one disagreed about
+-- what a category /is/, and nothing in Markdown could notice. Here the vocabulary
 -- is a Haskell list, the schema is derived from it, and adding a category
 -- reaches every brief by being added.
 --
@@ -64,17 +64,18 @@ import Workflows.Prose (tshow)
 
 -- | @Severity levels: CRITICAL, HIGH, MEDIUM, LOW.@
 --
--- /Source:/ every @agents\/*-reviewer.md@, the closing line of @## Output
--- format@. Ordered worst-first, which is the order a report is sorted in.
+-- /Source (retired):/ every @agents\/*-reviewer.md@, the closing line of
+-- @## Output format@. Ordered worst-first, which is the order a report is
+-- sorted in, and the scale @skills\/heavy-review\/SKILL.md@ still ranks by.
 severities :: [Text]
 severities = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
 
 -- | The @**Category**@ vocabulary, reconciled.
 --
--- /Source:/ the eight that the eleven @agents\/*-reviewer.md@ files agree on,
--- plus the two @commands\/deep-review.md@'s collator prints and no producer
--- emits. Ten rows, in one list, rather than eight in eleven briefs and ten in
--- one collator.
+-- /Source (retired):/ the eight that the eleven @agents\/*-reviewer.md@ files
+-- agreed on, plus the two @commands\/deep-review.md@'s collator printed and no
+-- producer emitted. Ten rows, in one list, rather than eight in eleven briefs
+-- and ten in one collator.
 categories :: [Text]
 categories =
   [ "Bug",
@@ -91,19 +92,19 @@ categories =
 
 -- | The schema every reviewing question ends with.
 --
--- /Source:/ @agents\/haskell-reviewer.md@ and ten siblings, verbatim but for
--- the category line, which is derived from 'categories' so that the eleven
--- cannot drift.
+-- /Source (retired):/ @agents\/haskell-reviewer.md@ and ten siblings, verbatim
+-- but for the category line, which is derived from 'categories' so that the
+-- copies could not drift.
 findingSchema :: Text
 findingSchema = findingSchemaWith []
 
--- | 'findingSchema' with extra lines appended to the block — the three
--- variants the corpus actually carries, supplied by the caller rather than
--- forked into a second copy of the schema.
+-- | 'findingSchema' with extra lines appended to the block — the variants the
+-- corpus carried, supplied by the caller rather than forked into a second copy
+-- of the schema.
 --
--- /Sources of the variants:/ @agents\/cpp-reviewer.md@ and
--- @agents\/typescript-reviewer.md@ add a soundness line;
--- @agents\/security-reviewer.md@ and @agents\/perf-reviewer.md@ are quoted in
+-- /Sources of the variants (retired):/ @agents\/cpp-reviewer.md@ and
+-- @agents\/typescript-reviewer.md@ added a soundness line;
+-- @agents\/security-reviewer.md@ and @agents\/perf-reviewer.md@ were quoted in
 -- the review commands with a confidence floor. Each is one argument here, not
 -- one file there.
 findingSchemaWith :: [Text] -> Text
@@ -131,16 +132,17 @@ findingSchemaWith extras =
 
 -- | The extra line @cpp-reviewer@ and @typescript-reviewer@ carry.
 --
--- /Source:/ the two files' @## Output format@ sections, which are the eleven's
--- only textual divergence that says something.
+-- /Source (retired):/ the two files' @## Output format@ sections, which were
+-- the eleven's only textual divergence that said something.
 soundnessLine :: Text
 soundnessLine =
   "- **Soundness**: <what makes this certain, or what would settle it>"
 
 -- | The confidence floor a cross-cutting pass is held to.
 --
--- /Source:/ the review commands quote a floor for the security and performance
--- passes; the number is the caller's and the sentence is one.
+-- /Source (retired):/ the review commands quoted a floor for the security and
+-- performance passes; the number is the caller's and the sentence is one. No
+-- row calls this today.
 confidenceFloor :: Int -> Text
 confidenceFloor n =
   [wft|

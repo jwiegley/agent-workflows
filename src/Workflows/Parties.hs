@@ -2,9 +2,13 @@
 -- Module      : Workflows.Parties
 -- Description : Who answers — the pins, and the fail-over ladder.
 --
--- __Provenance.__ @~\/src\/nix\/config\/ai\/skills\/forge\/SKILL.md@'s partner
--- table and @commands\/heavy.md@'s confer clause, which are where the owner's
--- model names were written down.
+-- __Provenance.__ The owner's model names were first read from the partner
+-- table of @skills\/forge\/SKILL.md@ and the confer clause of
+-- @commands\/heavy.md@ (a skill from nix @9d654160@); both are retired, deleted
+-- in nix @983877a2@ (2026-11-13). The same six names — @fable@, @opus@,
+-- @gpt-5.5-pro@, @gemini-3.1-pro-preview@, @worker@ and @partner@ — are
+-- today among the routing profiles of @~\/src\/nix\/config\/ai\/models.nix@'s
+-- @personal@ persona, which is where they are defined now.
 --
 -- An agent file is an __addressee__, not a program: a Markdown file describing
 -- how a specialist thinks is a /rubric/ plus a /party/, and a party is a name
@@ -15,10 +19,10 @@
 --
 -- __A pin is on the question.__ @'Agentic.Workflow.servedBy'@ says which model
 -- serves a named addressee, and @--require-pinned@ refuses a program that left
--- one out — before a plan is printed or an adapter started. The corpus has
--- three hand-rolled versions of that check (a Python model-dispatch verifier, a
--- @listmodels@ preflight, and an \"opus at max effort\" instruction); all three
--- are this module plus one flag.
+-- one out — before a plan is printed or an adapter started. The corpus had
+-- three hand-rolled versions of that check when this module was written (a
+-- Python model-dispatch verifier, a @listmodels@ preflight, and an \"opus at
+-- max effort\" instruction); all three are this module plus one flag.
 --
 -- __The deliberate /absence/ of a pin is the absence of the words.__ Isaac's I5,
 -- and the corpus asks for it by name where several lenses must stay comparable:
@@ -84,19 +88,23 @@ import Data.Text (Text)
 -- addressee, and the addressee is the role. Naming them once is what keeps a
 -- model rename from being a sweep through every brief in the tree.
 
--- | /Source:/ @skills\/forge\/SKILL.md@'s executor row.
+-- | /Source (retired):/ @skills\/forge\/SKILL.md@'s executor row; now a
+-- @models.nix@ profile.
 fable :: Text
 fable = "fable"
 
--- | /Source:/ @skills\/forge\/SKILL.md@'s executor row.
+-- | /Source (retired):/ @skills\/forge\/SKILL.md@'s executor row; now a
+-- @models.nix@ profile.
 opus :: Text
 opus = "opus"
 
--- | /Source:/ @skills\/forge\/SKILL.md@'s Partner 1, and @commands\/heavy.md@.
+-- | /Source (retired):/ @skills\/forge\/SKILL.md@'s Partner 1, and
+-- @commands\/heavy.md@; now a @models.nix@ profile.
 gpt5Pro :: Text
 gpt5Pro = "gpt-5.5-pro"
 
--- | /Source:/ @skills\/forge\/SKILL.md@'s Partner 2, and @commands\/heavy.md@.
+-- | /Source (retired):/ @skills\/forge\/SKILL.md@'s Partner 2, and
+-- @commands\/heavy.md@; now a @models.nix@ profile.
 gemini :: Text
 gemini = "gemini-3.1-pro-preview"
 

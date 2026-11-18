@@ -1,5 +1,5 @@
 {
-  description = "agent-workflows — John's commands, agents and skills as priced agent-cat programs";
+  description = "agent-workflows — John's AI skills and this repository's own rows as priced agent-cat programs";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";

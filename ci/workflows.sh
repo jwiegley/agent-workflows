@@ -5,13 +5,13 @@
 #
 #     ./ci/workflows.sh          # from the repository root, inside the devShell
 #
-# `Workflows.Registry.registry` is the owner's toolbox: his commands, agents and
-# skills as agent-cat programs. It is held to a DIFFERENT discipline from
-# agent-cat's `ci/examples.sh`, and the difference is the whole reason there are
-# two registries.
+# `Workflows.Registry.registry` is the owner's toolbox: his current AI skills,
+# and this repository's own rows, as agent-cat programs. It is held to a
+# DIFFERENT discipline from agent-cat's `cli/ci/examples.sh`, and the difference
+# is the whole reason there are two registries.
 #
-#   ci/examples.sh pins level, size, askNodes, costSummary and both bills by
-#   EQUALITY. Those seven programs are evidence about the language, and a moved
+#   cli/ci/examples.sh pins level, size, askNodes, costSummary and both bills by
+#   EQUALITY. Those programs are evidence about the language, and a moved
 #   number is a fact worth stopping for.
 #
 #   This gate pins what a toolbox can honestly hold still. A lens added to a
@@ -379,7 +379,7 @@ pin teams               branch        2      13
 # Wave 3 — the daily drivers (`doc/design.md` §8)
 # ---------------------------------------------------------------------------
 #
-# Nine rows, four programs, and §8's claim about them is testable from this
+# Ten rows, four programs, and §8's claim about them is testable from this
 # table: "these mostly `call_` waves 1–2". Three of them do, and the numbers say
 # where — `issue` at 15 is the second largest precisely because it calls
 # `commitFn` and a bot sweep; `account-halt` at 16 is the largest of all because
@@ -464,7 +464,7 @@ pin prose-johnw         branch       20       7
 # are the rows that TRANSPLANT A SUBSTANTIAL RUBRIC rather than compose waves 1-3.
 # Only two of the eight call anything (`productize`'s two acting turns and
 # `service-install`'s nine obligations are calls of this wave's own functions), and
-# the ceilings are correspondingly the widest in the table — 31 and 24 — because
+# the ceilings are correspondingly the widest in this half — 31 and 24 — because
 # what a specialist costs is the size of the thing it is specialising in.
 
 # The dead-code pass (`Workflows.EliminateDeadCode`). Eleven paths, and every one of them is
@@ -480,7 +480,7 @@ pin prose-johnw         branch       20       7
 pin dead-code           branch       11      18
 
 # The comment audit (`Workflows.CommentAudit`). Seventeen paths is the largest count in
-# the whole table, and it is the false-positive guard's arithmetic:
+# this half of the table, and it is the false-positive guard's arithmetic:
 # `Workflows.Escalation`'s three-way loop replicates its tail 2n+1 times in the
 # plan, and at `atMost 2` with three endings under two completion gates that is
 # seventeen. It is the price of an ending for "the guard would not judge these
@@ -488,7 +488,7 @@ pin dead-code           branch       11      18
 # a checklist, and a checklist has no outcome.
 pin comments            branch       17      13
 
-# Productization (`Workflows.Productize`). 31 is the widest ceiling in the table and
+# Productization (`Workflows.Productize`). 31 is the widest ceiling in this half and
 # it is meant to be: twenty-one deliverables, one tool seat, two acting turns, a
 # gate with two repair trips and a report. The productize skill is a bullet list
 # with no number anywhere in it, and this row is that list PRICED -- which is
@@ -567,8 +567,11 @@ pin qanda               branch       16       8
 # Wave 5 — the long ones (`doc/design.md` §8)
 # ---------------------------------------------------------------------------
 #
-# Five rows, four programs, and what they share is that each transplants a whole
-# PROCEDURE rather than a rubric. Their paths are dominated by two things: the
+# Nine rows, eight programs. §8 put `denote`, the three translation directions
+# and `nodered` in this wave, and what those share is that each transplants a
+# whole PROCEDURE rather than a rubric; `taskmaster`, `resolve`, `autoresearch`
+# and `system-baseline` are in no wave of §8 and are filed here, ahead of the
+# wave's last rows. Their paths are dominated by two things: the
 # free deciders that give a procedure its endings, and `Workflows.Escalation`'s
 # 2n+1 replication wherever a phase has a reviewer that may decline.
 
@@ -596,8 +599,8 @@ pin translate           branch       15      23
 pin translate-en        branch      129    3205
 pin translate-es        pipeline      1       2
 
-# Flows on the owner's own host (`Workflows.NodeRed`). Four paths, and the
-# NARROWEST range in this half of the table: 15 to 17. That is what a program
+# Flows on the owner's own host (`Workflows.NodeRed`). Four paths, and a
+# NARROW range: 15 to 17. That is what a program
 # looks like when almost nothing in it is a judgment -- four receipts, six seats
 # over one fetched tab, one edit, one staging act, one validator, one put and one
 # refetch -- and the two consultations of spread are the put and the confirming
@@ -617,7 +620,7 @@ pin nodered             branch        4      17
 pin taskmaster           branch       46      22
 
 # The standalone resolution (`Workflows.Git.Resolve`), `skills/resolve` as a
-# row: the same `resolveFn` both rungs above call, for an operation the
+# row: the same `resolveFn` both `stack` rungs call, for an operation the
 # operator started and that stopped on a conflict. Five paths, and the 1 is the
 # number to read first: `git ls-files --unmerged` empty, read by a free decider,
 # ends the run having asked no model. The other four paths all cost 8 — the
@@ -667,6 +670,9 @@ pin system-baseline     branch        6      13
 # ---------------------------------------------------------------------------
 # Wave 5's last row — the top of the loop (`doc/design.md` §8)
 # ---------------------------------------------------------------------------
+#
+# Three rows: `refocus`, which both loops call before each work round, and the
+# two loops themselves.
 #
 # Refocus is one UTC receipt and one goal/scope assessment, returned as text.
 pin refocus             pipeline      1       2
@@ -1079,7 +1085,7 @@ helpCheck() {
   # And no page claims a rank in the table's price order. "the cheapest ending"
   # is a claim about THIS row's own paths and is fine — the header's two bounds
   # are exactly that claim's evidence. "the cheapest command in the toolbox" is
-  # a claim about forty-one other rows, nothing in the header can check it,
+  # a claim about every other row, nothing in the header can check it,
   # and re-pricing any one of them falsifies it silently. That is a hand-copied
   # price with the digits left out, so it is banned where the digits are.
   grep -qiE '(cheapest|costliest|priciest|dearest|most expensive)[^.]*(in the (toolbox|table)|of the (forty-one|forty-two|forty-five|forty-six|seventy-two|seventy-three|seventy-four|rows)|of any (row|workflow)|registered row)' "$body" \

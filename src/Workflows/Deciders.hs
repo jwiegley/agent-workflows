@@ -2,21 +2,22 @@
 -- Module      : Workflows.Deciders
 -- Description : The free tests — every classification the corpus pays a model for.
 --
--- __Provenance.__ @~\/src\/nix\/config\/ai\/commands\/deep-review.md@ Step 2 (the
--- extension table); @skills\/parallel\/SKILL.md@ (@PARENT_HISTORY_ABSENT@);
--- @skills\/wiggum\/SKILL.md@ (the done sentinel); @skills\/fix-ci\/SKILL.md@
--- (the check status); @skills\/restack\/SKILL.md@ (the base probe);
--- @agents\/elisp-reviewer.md@ (@lexical-binding@ on the first line);
--- @agents\/coq-reviewer.md@ (@Admitted@); @agents\/rust-reviewer.md@
--- (@// SAFETY:@).
+-- __Provenance.__ @~\/src\/nix\/config\/ai\/skills\/parallel\/SKILL.md@
+-- (@PARENT_HISTORY_ABSENT@); @skills\/wiggum\/SKILL.md@ (the done sentinel);
+-- @skills\/fix-ci\/SKILL.md@ (the check status); @skills\/restack\/SKILL.md@
+-- (the base probe); @skills\/resolve\/SKILL.md@, @skills\/halt\/SKILL.md@,
+-- @skills\/fix\/SKILL.md@, @skills\/comment-audit\/SKILL.md@ and the others
+-- each define names.
 --
--- __Most of those paths are retired, and stay as the place each needle was
--- read.__ @commands\/deep-review.md@ was deleted from the corpus in nix
--- @b8979411@ (2026-10-29) with no successor; @commands\/fix-ci.md@ is
--- @skills\/fix-ci\/SKILL.md@ since @9d654160@ (2026-11-01); the eleven
--- @agents\/*-reviewer.md@ files were deleted in @983877a2@ (2026-11-13) with no
--- successor; @skills\/parallel@ was @skills\/parallelize@. The per-define
--- haddocks below name the same files, and the same reading applies to them.
+-- __Four sources were retired, and the needles read from them are now this
+-- repository's own.__ @commands\/deep-review.md@ Step 2 (the extension table
+-- behind 'touches') was deleted from the corpus in nix @b8979411@
+-- (2026-10-29) with no successor; @agents\/elisp-reviewer.md@ (@lexical-binding@
+-- on the first line), @agents\/coq-reviewer.md@ (@Admitted@) and
+-- @agents\/rust-reviewer.md@ (@// SAFETY:@) were deleted with the rest of the
+-- reviewer agents in @983877a2@ (2026-11-13), also with no successor. A
+-- haddock below marked /Source (retired):/ names where its needle was read,
+-- not a file that exists today.
 --
 -- Each of those is a __pure test on text already in hand__, and in the corpus
 -- each costs a model call — or worse, is a thing a model is asked to report
@@ -114,9 +115,9 @@ pathsOf = filter (not . T.null) . map T.strip . T.lines
 
 -- | Does any of these paths end in this suffix?
 --
--- /Source:/ @commands\/deep-review.md@ Step 2's extension table, which in the
--- corpus is a thing a coordinator model is told to compute and here is a
--- three-line function. Its callers hand it a glob column —
+-- /Source (retired):/ @commands\/deep-review.md@ Step 2's extension table,
+-- which in the corpus was a thing a coordinator model was told to compute and
+-- here is a three-line function. Its callers hand it a glob column —
 -- 'Workflows.EliminateDeadCode.analyzerTable''s, @productize@'s preferences
 -- table — and it says whether the file list reaches that row.
 touches :: [Text] -> Text -> Bool
@@ -236,8 +237,8 @@ judgeIsElsewhere routes engine judgePin workPins =
 -- > ok <- uncurry decide saysDone status
 --
 -- and nothing spells a needle twice. The pair is the unit because a decider
--- without its needles is half a test, and the corpus's own drift is exactly
--- there: three files carry the history sentinel and two of them spell it
+-- without its needles is half a test, and the corpus's own drift was exactly
+-- there: three files carried the history sentinel and two of them spelled it
 -- differently.
 
 -- | @DONE@ as the last non-empty line — the receipt shape every act in this
@@ -247,8 +248,11 @@ saysDone = (LastNonEmptyLineIs, ["DONE"])
 
 -- | @WORK COMPLETE@ against @WORK REMAINS@.
 --
--- /Source:/ @skills\/wiggum\/SKILL.md@'s continuation loop, and @incite@'s
--- @tripEnding@, which is the same sentinel one repository over. The @BLOCKED@
+-- /Source:/ @skills\/wiggum\/SKILL.md@'s continuation loop, which states the
+-- two outcomes as its Definition of Done holding or the loop going round again
+-- — the words themselves are this repository's ("Workflows.Escalation"'s
+-- vocabulary) — and @incite@'s @tripEnding@, which is the same sentinel one
+-- repository over. The @BLOCKED@
 -- ending is not tested here: it is a __third__ answer and belongs to
 -- 'Workflows.Escalation', not to a two-way flag.
 saysComplete :: (Decider, [Text])
@@ -306,7 +310,7 @@ noConflictMarkers = (AnyLineStartsWith, ["<<<<<<<", "=======", ">>>>>>>"])
 
 -- | An @Admitted@ survived.
 --
--- /Source:/ @agents\/coq-reviewer.md@ priority 1: \"an @Admitted@ in non-draft
+-- /Source (retired):/ @agents\/coq-reviewer.md@ priority 1: \"an @Admitted@ in non-draft
 -- code is a critical finding.\" A critical finding that a grep decides is a
 -- critical finding nobody has to be trusted about.
 hasAdmitted :: (Decider, [Text])
@@ -314,9 +318,9 @@ hasAdmitted = (AnyLineStartsWith, ["Admitted."])
 
 -- | Every @unsafe@ block carries its @// SAFETY:@ comment.
 --
--- /Source:/ @agents\/rust-reviewer.md@ priority 1. This one is a __partial__
+-- /Source (retired):/ @agents\/rust-reviewer.md@ priority 1. This one is a __partial__
 -- test and the haddock says so: it detects the presence of the comment
--- convention, not its correctness, and the file's own demand is that the
+-- convention, not its correctness, and the file's own demand was that the
 -- invariant actually holds — which is a judgment and therefore tier 3. The
 -- decider is worth having anyway, because the cheap half of the question should
 -- not cost a model call before the expensive half is asked.
@@ -325,7 +329,7 @@ everyUnsafeHasSafety = (AnyLineStartsWith, ["// SAFETY:"])
 
 -- | The Emacs Lisp cookie.
 --
--- /Source:/ @agents\/elisp-reviewer.md@ priority 1, which is stated as a test on
+-- /Source (retired):/ @agents\/elisp-reviewer.md@ priority 1, which was stated as a test on
 -- the __first line__ of the file. 'ContainsLine' is exact line equality, so a
 -- file whose cookie is on line three fails it — which is the rule as written.
 lexicalBindingFirstLine :: (Decider, [Text])
@@ -333,7 +337,8 @@ lexicalBindingFirstLine = (ContainsLine, [";;; -*- lexical-binding: t; -*-"])
 
 -- | The head is still where the review started.
 --
--- /Source:/ the retired @review-github-pr@ command and @skills\/bugbot\/SKILL.md@'s
+-- /Source:/ the retired @review-github-pr@ command (deleted in nix @b8979411@)
+-- and @skills\/bugbot\/SKILL.md@'s
 -- \"pushed head\", which pin a head and then hope. The needle is the oid the caller bound
 -- earlier in the run, so this is the one decider whose needles are computed —
 -- from a __receipt__, never from an answer.

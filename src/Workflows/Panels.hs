@@ -3,15 +3,15 @@
 -- Description : The roster, and the one fan-out.
 --
 -- __Provenance.__ The corpus fans out constantly and never the same way twice:
--- eleven reviewers in the retired @commands\/deep-review.md@ (deleted in nix
--- @b8979411@, no successor), eleven sin stances in @skills\/fess\/SKILL.md@
--- (then @agents\/fess-auditor.md@), the roles of @skills\/teams\/SKILL.md@
--- (twelve in the @commands\/teams.md@ it was),
--- ten sections in the retired @commands\/meeting-notes.md@, eight in
--- @skills\/sitrep\/SKILL.md@, the passes of @skills\/heavy-review\/SKILL.md@
--- (seven when this was written, five since nix @983877a2@), three advocates in
--- @skills\/eliminate-dead-code@. The commands named here became skills or were
--- deleted by @9d654160@ (2026-11-01). All of it is one type and three
+-- the eleven sin stances of @skills\/fess\/SKILL.md@ (until nix @9d654160@,
+-- @agents\/fess-auditor.md@), the angles of @skills\/teams\/SKILL.md@, the
+-- eight sections of @skills\/sitrep\/SKILL.md@, the five passes of
+-- @skills\/heavy-review\/SKILL.md@, the three advocates of
+-- @skills\/eliminate-dead-code@. When this module was written it also held
+-- fan-outs the corpus has since retired: eleven reviewers in
+-- @commands\/deep-review.md@ (deleted in nix @b8979411@, 2026-10-29, no
+-- successor) and ten sections in @commands\/meeting-notes.md@ (a skill from
+-- @9d654160@ until @983877a2@ deleted it). All of it is one type and three
 -- constructors.
 --
 -- == The derived roster, which is the point
@@ -20,20 +20,20 @@
 -- the very list the panel is built from, so a lens added to the table arrives in
 -- every other member's brief __by being added__. That is what 'memberNote' does
 -- here, and it is why \"do not repeat the others' work\" is a sentence with a
--- referent rather than a hope. Fourteen files in the corpus tell a reviewer not
--- to duplicate a sibling and none of them can say which siblings there are.
+-- referent rather than a hope. The corpus's reviewer files told a reviewer not
+-- to duplicate a sibling, and none of them could say which siblings there were.
 --
 -- == Where @skills\/parallel@ dissolves
 --
--- @skills\/parallel\/SKILL.md@ (formerly @skills\/parallelize@) has more
--- inbound references than any other skill in the corpus, and what every caller wants from it is \"run these N
--- things independently\". A 'Agentic.Workflow.panel' /is/ independent by
+-- @skills\/parallel\/SKILL.md@ (formerly @skills\/parallelize@) is the skill
+-- the corpus's fan-outs point at, and what every caller wants from it is \"run
+-- these N things independently\". A 'Agentic.Workflow.panel' /is/ independent by
 -- construction — each member is one question, no member sees another's answer,
--- and no @ask@ writes anything — so the skill's ten-bullet list of shared state
--- a subagent must not touch is a hand-written type system for an untyped
+-- and no @ask@ writes anything — so the skill's table of shared state a
+-- subagent must not touch is a hand-written type system for an untyped
 -- harness, with no referent here. What survives is its arity discipline, and
 -- @'Agentic.Plan.costSummary'@ __computes__ that where the skill guesses at
--- three to five.
+-- roughly three to five.
 --
 -- What does /not/ dissolve is its independence attestation, which is a claim
 -- about the runner and not about the fan-out: see
@@ -174,8 +174,9 @@ memberNote r l
 -- __What it bought.__ A fan-out whose subject is a program /input/ — a define
 -- supplied at run time, which no handle can be — stopped having to copy this
 -- body. @'Workflows.Confer.conferOver'@ carried that copy as a written-down debt
--- from the day it landed; @teams@ and @effort@ would have been the third and
--- fourth. The copies are gone and this is the one fan-out.
+-- from the day it landed; @teams@ and the since-retired @effort@ rows would
+-- have been the third and fourth. The copies are gone and this is the one
+-- fan-out.
 asksOver :: (Says a s) => Roster -> Text -> a -> [Ask s]
 asksOver r closing subject =
   [ ask (lensParty l) [wf|
@@ -201,7 +202,7 @@ verdictPanel r subject = panel (asksOver r verdictSpec subject)
 -- own 'lensName', concatenated in member order.
 --
 -- The same fan-out, the same one question per member, the same trace, and a
--- different fold — which is what the corpus's collating commands want and what
+-- different fold — which is what the corpus's collating skills want and what
 -- a verdict cannot give them: the reader of the document can tell which member
 -- said what.
 documentPanel :: (KnownIx h s) => Roster -> V h 'CodeText -> Rhs s 'CodeText

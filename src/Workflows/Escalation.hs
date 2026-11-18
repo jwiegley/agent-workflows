@@ -4,17 +4,18 @@
 --
 -- __Provenance.__ @~\/src\/nix\/config\/ai\/skills\/wiggum\/SKILL.md@ (the
 -- autonomous-continuation loop and its stop-and-escalate condition);
--- @skills\/retest\/SKILL.md@ (\"report PASS/SKIPPED/QUARANTINED/DIVERGE/
--- NO-COVERAGE as distinct states, never collapse them into 'N/N PASS'\");
 -- @skills\/abstraction-review@, @skills\/comment-audit@,
--- @skills\/eliminate-dead-code@, @skills\/alexey-review@, @skills\/forge@ and
--- @skills\/fix-all@, each of which carries a finite verdict set written as
--- prose.
+-- @skills\/eliminate-dead-code@ and @skills\/alexey-review@, each of which
+-- carries a finite verdict set written as prose.
 --
--- Nine skills in the corpus name a closed set of outcomes in English. @retest@'s
--- line is the clearest: it is a request for a sum type, and it is made to a
--- Markdown file that has no way to grant it. Here the set is
--- @'Agentic.Workflow.Ending'@ and the compiler makes every arm be written.
+-- Skills across the corpus name a closed set of outcomes in English. The
+-- clearest such line was the retired @skills\/retest\/SKILL.md@'s (\"report
+-- PASS/SKIPPED/QUARANTINED/DIVERGE/NO-COVERAGE as distinct states, never
+-- collapse them\"), deleted in nix @983877a2@ (2026-11-13) together with
+-- @skills\/forge@ and @skills\/fix-all@, which also named such sets: it was a
+-- request for a sum type, made to a Markdown file that had no way to grant it.
+-- Here the set is @'Agentic.Workflow.Ending'@ and the compiler makes every arm
+-- be written.
 --
 -- == What the third ending buys
 --
@@ -142,7 +143,7 @@ endingSpec =
 -- escalation and an abort.
 --
 -- The @case@ is total, so the third arm is a thing the author writes. That is
--- the point: nine corpus skills name a third outcome and every one of them
+-- the point: the skills above name a third outcome, and every one of them
 -- reaches it through prose that a tired reader collapses into the second.
 escalating ::
   (KnownIx h s) =>
@@ -189,8 +190,10 @@ escalating judge judgeBrief worker workerBrief subject bound =
 -- Three provenance lines, one per arm, spliced into whatever the arm reports
 -- through. They exist so that the three arms of a @case@ can call __one__
 -- report function with a different note rather than growing three report
--- functions that drift — which is @agents\/fess-auditor.md@'s \"run the audit
--- but report that its independence was not verified\", generalised.
+-- functions that drift — which is @skills\/fess\/SKILL.md@'s \"run the audit
+-- but report that its independence was not verified\" (the clause
+-- @agents\/fess-auditor.md@ carried until nix @9d654160@ moved it there),
+-- generalised.
 
 -- | The @SettledOn@ note.
 completeNote :: Text

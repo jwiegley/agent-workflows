@@ -81,7 +81,8 @@
 --      different one, given the diagnosis /and/ the receipts. Its answer is a
 --      verdict, so @'Agentic.Workflow.caseVerdict'@ has three arms the compiler
 --      makes the author write, and each carries its own provenance line. That is
---      @account-narrative@'s sourcing gate, carried to a machine.
+--      a sourcing gate — a party that did not write the claims checks each one
+--      against the receipts — carried to a machine.
 --
 -- == What stays with the skill
 --
@@ -112,9 +113,10 @@
 --     'candidatePersists' decides over that for nothing. An answer without the
 --     sentinel takes the shorter arm, which reads less and claims less.
 --   * __The audit brief is this module's own__, not a generic half factored out
---     of @Workflows.Account.sourcingBrief@: that brief carries the it-voice
---     register check, which is about prose and not about a machine, and this
---     commission does not edit other rows' modules.
+--     of the prose sourcing brief this row was modelled on: that brief carried
+--     an it-voice register check, which is about prose and not about a
+--     machine, and the commission did not edit other rows' modules. That brief
+--     has since been retired with its row, so this one now stands alone.
 --   * __The report is the typed result__, as the note proposed: a writer
 --     question in each arm puts the provenance first and answers. No file is
 --     written.
@@ -348,8 +350,9 @@ diagnosisBrief =
 -- /Source:/ that clause, @references\/macos.md@'s interpretation sentences (the
 -- first sample, the POWER column, the top-N selection, the thermal note), and
 -- the safety boundary's list of changes, which is what an objection to a
--- remediation step names. The arrangement is @account-narrative@'s
--- (@Workflows.Account.sourcingBrief@): quote the sentence in every objection.
+-- remediation step names. The arrangement: a party that did not write the
+-- diagnosis checks it against the receipts, approves nothing it cannot trace,
+-- and quotes the sentence in every objection.
 baselineSourcingBrief :: Text
 baselineSourcingBrief =
   [wft|
@@ -380,9 +383,9 @@ baselineSourcingBrief =
 
 -- | What the report is assembled through.
 --
--- /Source:/ the @## Report contract@'s \"Return a concise report\", and
--- @account-narrative@'s writer rule that an objection is not a licence to
--- rewrite the text it is about.
+-- /Source:/ the @## Report contract@'s \"Return a concise report\", and the
+-- writer rule that an objection is not a licence to rewrite the text it is
+-- about.
 baselineReportBrief :: Text
 baselineReportBrief =
   [wft|

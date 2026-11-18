@@ -21,7 +21,7 @@
 -- @doc\/design.md@ §8.1 rules where confer's pieces live: the program and the
 -- roster are "Workflows.Confer", and the prose is here, because stances are
 -- rubrics and rubrics live in @Rubrics\/@. The pattern is
--- "Workflows.Rubrics.Fess", which is ten stances in exactly this shape, and the
+-- "Workflows.Rubrics.Fess", which is eleven stances in exactly this shape, and the
 -- point of the split is that a stance can be reworded without the program being
 -- reread.
 --
@@ -151,7 +151,7 @@ forStance =
 -- | The @against@ seat.
 --
 -- /Source:/ @confer-design.md@ §1.1, which is deliberately
--- @agent-cat\/haskell\/example\/Example\/Isaac.hs:238@'s voice: \"a risk that
+-- @agent-cat\/workflow\/extra\/Isaac.hs@'s voice: \"a risk that
 -- you did not trace to a concrete mechanism is not a risk -- it is anxiety\" is
 -- the best sentence in that file, and a confer roster is where it belongs a
 -- second time. The deleted @commands\/gravity.md@'s \"pull it back to

@@ -72,8 +72,9 @@ import Data.Text (Text)
 -- own latitude (carried by @Workflows.Partner@'s assignment, which therefore
 -- does not splice this define).
 --
--- Spliced today by @issue@ ("Workflows.Issue") and @green-ci@
--- ("Workflows.Fix.Green"); both read true with this text.
+-- Spliced today by @issue@ ("Workflows.Issue"), @green-ci@
+-- ("Workflows.Fix.Green") and the two @wiggum@ rows' work brief
+-- ('Workflows.Wiggum.workBrief'); all of them read true with this text.
 fixAllRule :: Text
 fixAllRule =
   [wft|
@@ -88,7 +89,7 @@ fixAllRule =
 
 -- | The testing standard, including the four named reward hacks.
 --
--- /Source:/ @skills\/fix-all\/SKILL.md@, @# Testing standards@, verbatim — a
+-- /Source (retired):/ @skills\/fix-all\/SKILL.md@, @# Testing standards@, verbatim — a
 -- __frozen copy__: that skill was deleted from the corpus in nix @983877a2@
 -- (2026-11-13). Its current, narrower statement is
 -- @skills\/wiggum\/resources\/reviews.md@ rung 2 (\"Everything you change or add
@@ -120,7 +121,7 @@ testingStandard =
 
 -- | The upstream rule.
 --
--- /Source:/ @skills\/fix-all\/SKILL.md@, @# Upstream fixes are non-negotiable@,
+-- /Source (retired):/ @skills\/fix-all\/SKILL.md@, @# Upstream fixes are non-negotiable@,
 -- verbatim — a __frozen copy__ of a skill deleted in nix @983877a2@. Its
 -- current statement is the clause of @resources\/reviews.md@ rung 2 that
 -- 'fixAllRule' already carries: \"at its upstream cause rather than with a
@@ -166,7 +167,7 @@ upstreamRule =
 -- /runner/, not about the fan-out: a 'Agentic.Workflow.panel' member is an
 -- independent question by construction here, but a live engine may still be a
 -- session that inherited a transcript. The claim is worth stating because the
--- corpus's own reviewers make it constantly and nothing checks it.
+-- corpus's review skills rest on it and a prompt alone cannot check it.
 --
 -- __It detects planted context and nothing else, and the prompt now says so.__
 -- The only thing an answerer can be asked about is the line the runner planted,

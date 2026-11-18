@@ -3,19 +3,19 @@
 -- Description : Check, fix, recheck — written once.
 --
 -- __Provenance.__ The single most repeated shape in
--- @~\/src\/nix\/config\/ai@ as it stood when this module was written: the
--- monitor loop of @commands\/fix-ci.md@ (now @skills\/fix-ci\/SKILL.md@),
--- @commands\/restack.md@ step 5 (now @skills\/restack\/SKILL.md@),
--- @commands\/recommit.md@'s per-commit CI, @commands\/process-checklist.md@'s
--- fixpoint, @commands\/cleanup.md@'s four obligations,
--- @commands\/lefthook.md@'s pre-commit set, @skills\/retest\/SKILL.md@'s
--- phases, @commands\/productize.md@'s deliverables (now
--- @skills\/productize\/SKILL.md@), and @skills\/wiggum\/SKILL.md@'s
--- continuation loop. Nine spellings of one function, called with a different
--- command each time. The corpus's @commands\/@ directory is empty since nix
--- @9d654160@ (2026-11-01) and @skills\/retest@ was deleted in @983877a2@; the
--- paths above without a \"now\" are retired sources with no successor file,
--- kept because they are where the shape was read.
+-- @~\/src\/nix\/config\/ai@ as it stood when this module was written, and
+-- still carried today by @skills\/fix-ci\/SKILL.md@'s monitor loop,
+-- @skills\/restack\/SKILL.md@'s verify-before-moving-on step,
+-- @skills\/productize\/SKILL.md@'s deliverables and
+-- @skills\/wiggum\/SKILL.md@'s continuation loop. When this module was
+-- written the corpus spelled the same function nine times, called with a
+-- different command each time; five of those spellings were in files it has
+-- since retired with no successor — @commands\/recommit.md@'s per-commit CI,
+-- @commands\/process-checklist.md@'s fixpoint, @commands\/cleanup.md@'s four
+-- obligations and @commands\/lefthook.md@'s pre-commit set (all deleted in nix
+-- @b8979411@, 2026-10-29), and @skills\/retest\/SKILL.md@'s phases (deleted in
+-- @983877a2@, 2026-11-13). The corpus's @commands\/@ directory has been empty
+-- since nix @9d654160@ (2026-11-01).
 --
 -- == The review clause is the exit code
 --
@@ -31,8 +31,8 @@
 --
 -- A command that is missing or outran its clock is neither: it is a
 -- @GapTransportRefusal@, and the run says so in the owner's own terms — the gate
--- did not say no, it did not run. No command in the corpus can make that
--- distinction, and every one of the nine wants it.
+-- did not say no, it did not run. A loop written as prose cannot make that
+-- distinction, and every one of the nine wanted it.
 --
 -- == Two grammar facts encoded here so no workflow rediscovers them
 --
@@ -62,7 +62,7 @@
 --
 -- == There is no @mustPass@ combinator, and that is deliberate
 --
--- The corpus's three sentinel gates want \"stop unless this passed\". That is
+-- The corpus's sentinel gates want \"stop unless this passed\". That is
 -- Haskell's own @when@:
 --
 -- > when ok $ W.do
@@ -156,7 +156,7 @@ passes = confirm
 -- __Both endings carry the candidate.__ @Unsettled@ hands back the artefact the
 -- last amendment produced and the final check objected to — so an exhausted gate
 -- can yield its work rather than throwing it away, which is what every one of
--- the nine corpus loops does by hand and none of them says.
+-- the nine corpus loops did by hand and none of them said.
 --
 -- __The bound is visible before the run.__ @'Agentic.Plan.costSummary'@ prices
 -- the unrolled loop, so @cost@ answers \"between one and @n+1@ checks\" as two
@@ -192,8 +192,10 @@ gate check repair fixer subject bound =
 
 -- | What a fixer is told, by default.
 --
--- /Source:/ the shared instruction of the retired @commands\/fix-ci.md@ and
--- @commands\/cleanup.md@ and of the deleted @skills\/fix-all\/SKILL.md@, whose
+-- /Source:/ the repair step the retired @commands\/fix-ci.md@ (deleted in nix
+-- @dca92d9f@; its text is now @skills\/fix-ci\/SKILL.md@'s opening paragraph)
+-- and @commands\/cleanup.md@ (deleted in @b8979411@) asked for, held to the
+-- rule of the deleted @skills\/fix-all\/SKILL.md@ (@983877a2@), whose
 -- current statement is @skills\/wiggum\/resources\/reviews.md@ rung 2 (\"Never
 -- weaken, skip, or delete tests, and never hardcode outputs to satisfy a
 -- check\"), reduced to the part that is about /this trip/. The standing

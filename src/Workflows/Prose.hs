@@ -39,8 +39,8 @@
 -- __What made that safe was an oracle rather than care.__ A prompt reaches a
 -- run's trace through @Agentic.Exec.oneLine@, which collapses every run of
 -- whitespace to a single space — so a re-wrap that moves no /word/ cannot move a
--- printed byte, and all 72 rows' @plan@, @cost@ and @--scripted@ output are
--- byte-for-byte what they were before the sweep. Two things do read line
+-- printed byte, and the @plan@, @cost@ and @--scripted@ output of all 72 rows
+-- the table held then were byte-for-byte what they were before the sweep. Two things do read line
 -- structure, and both are left alone with the reason written beside them: an
 -- answer decoded as a verdict, where @Agentic.Text.decodeVerdict@ makes one
 -- objection __per line__, and "Workflows.Deciders"' needles, which no wrapped
@@ -67,7 +67,7 @@
 -- "Workflows.Prelude", and only the programs use it.
 --
 -- __And one fragment that is not a prompt's at all__ ('paneNote'). It is a
--- sentence eight authoring modules splice into a help page, and it is here for
+-- sentence several authoring modules splice into a help page, and it is here for
 -- the reason the four above are: it would otherwise be written once per module,
 -- and the copies would drift. A help page is the only thing in this tree that
 -- is prose about the /command line/ rather than prose sent to a model, so it is
@@ -121,16 +121,16 @@ tshow = T.pack . show
 
 -- | Where the pane id in a worked command line comes from.
 --
--- Fourteen rows' worked lines spell @--session \"$PANE\"@ (or @$PANE_R@ and
--- @$PANE_W@, where the row wants two), and a page that names a shell variable
+-- Every row whose worked line spells @--session \"$PANE\"@ (or @$PANE_R@ and
+-- @$PANE_W@, where the row wants two) needs this, and a page that names a shell variable
 -- without saying what to put in it has handed its reader a line they cannot
 -- run. __A help page has to stand alone__ — it is what @wf help \<row\>@ prints
 -- into a terminal, with nothing else on the screen — so the answer belongs on
 -- the page rather than in a document the page could point at.
 --
 -- Written once because it is a fact about @agent-deck@ and not about any row:
--- fourteen copies would be fourteen chances for one of them to name a command
--- that has been renamed. Spliced into each such page's @**Transport.**@
+-- a copy per page would be a chance per page to name a command that has been
+-- renamed. Spliced into each such page's @**Transport.**@
 -- paragraph, which is the paragraph the reader is already in when they meet the
 -- pane, __on a line of its own__ — a hole splices verbatim, so a fragment long
 -- enough to be a sentence has to be its own line or it makes one that runs past

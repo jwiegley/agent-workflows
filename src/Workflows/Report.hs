@@ -2,24 +2,25 @@
 -- Module      : Workflows.Report
 -- Description : The output contract, as functions every rung calls.
 --
--- __Provenance.__ @~\/src\/nix\/config\/ai\/commands\/deep-review.md@ Step 5
--- (deduplicate, filter, sort, group, and the report skeleton);
--- @commands\/markdown.md@ (the GitHub suggestion form, which is the whole of
--- that file); @commands\/quick-review.md@'s @## Output@ block. All four
--- commands named in this header are retired sources: deleted from the corpus in
--- nix @b8979411@ (2026-10-29) with no successor file, and kept here because
--- they are where these report shapes were read. The consolidation the current
--- corpus asks for is @skills\/heavy-review\/SKILL.md@'s, which reaches its rows
--- through "Workflows.Review.Heavy".
+-- __Provenance.__ Transcribed from @~\/src\/nix\/config\/ai\/commands\/deep-review.md@
+-- Step 5 (deduplicate, filter, sort, group, and the report skeleton),
+-- @commands\/markdown.md@ (the GitHub suggestion form, which was the whole of
+-- that file) and @commands\/quick-review.md@'s @## Output@ block. All of them
+-- were deleted from the corpus in nix @b8979411@ (2026-10-29) with no
+-- successor file; the briefs below are now this repository's own text, and
+-- the commands are named because they are where these report shapes were
+-- read. The consolidation the current corpus asks for is
+-- @skills\/heavy-review\/SKILL.md@'s, which reaches its row through
+-- "Workflows.Review.Heavy".
 --
 -- == Why these are 'Agentic.Workflow.Fn's and not defines
 --
 -- A define is spliced; a function is __called__, and a call is what makes two
--- programs provably share a tail. @commands\/sec-audit.md@ carried
+-- programs provably share a tail. The retired @commands\/sec-audit.md@ carried
 -- @deep-review@'s report format __by prose reference__ — \"use the same
 -- format\" — which is a promise no reader can check and no gate can hold. Here
--- it is @call_ reportFn@, and the two rungs cannot drift in their output format
--- because there is one.
+-- it is @call_ reportFn@, and the rows that call it cannot drift in their
+-- output format because there is one.
 --
 -- __A call costs what writing the callee's statements at the call site costs.__
 -- @rhsAsks@ prices it at the callee's own @bodyAsks@ with the arguments ignored
@@ -80,15 +81,16 @@ import Prelude
 
 -- | The consolidated finding report.
 --
--- /Source:/ @commands\/deep-review.md@ Step 5, whose four operations and whose
--- report skeleton are carried verbatim. Two things are derived rather than
+-- /Source (retired):/ @commands\/deep-review.md@ Step 5, whose four operations
+-- and whose report skeleton were carried verbatim. Two things are derived rather than
 -- transcribed — the severity headings and the category vocabulary — so that
 -- adding a severity or a category reaches this brief by being added
 -- ("Workflows.Rubrics.Finding").
 --
 -- The closing guidelines are @deep-review@'s @## Important guidelines@, which
--- are the part of that file that is about /judgment/ rather than about
--- orchestration, and are the part worth keeping.
+-- were the part of that file that was about /judgment/ rather than about
+-- orchestration, and the part worth keeping. Its callers today are
+-- @review-heavy@, @green-ci@ and @hello@, through 'reportFn'.
 reportBrief :: DT.Text
 reportBrief =
   [wft|
@@ -141,9 +143,10 @@ reportBrief =
 
 -- | The same findings, as GitHub suggestion blocks.
 --
--- /Source:/ @commands\/markdown.md@, which is one sentence long and is the
--- entire specification. It asks for something concrete and mechanical, so it
--- becomes a function rather than a command: any rung can end in it.
+-- /Source (retired):/ @commands\/markdown.md@, which was one sentence long and
+-- the entire specification. It asked for something concrete and mechanical, so
+-- it became a function rather than a command: any row can end in it. No row
+-- calls 'suggestionsFn' today.
 suggestionsBrief :: DT.Text
 suggestionsBrief =
   [wft|

@@ -327,13 +327,15 @@ result-*
 > words so that neither is diagnosed twice.
 
 > **[Amendment, 2026-11-17 — the pin is now a revision in the URL.]**
-> `flake.nix` names agent-cat as `github:jwiegley/agent-cat/<rev>` (ab4a08a5,
-> the tip of agent-cat's branch `handoff/translate-en-20261023`), so
+> `flake.nix` names agent-cat as `github:jwiegley/agent-cat/<rev>` (364bf1a5,
+> a commit of agent-cat `main`, which has merged the branch
+> `handoff/translate-en-20261023`), so
 > `nix flake update agent-cat` alone re-locks the same commit. Moving the pin
 > means editing the revision in `flake.nix` and then updating the lock.
 > `cabal.project` names `../agent-cat`, the repository root, not
 > `../agent-cat/haskell`, and that working tree must be on the pinned line:
-> agent-cat `main` lacks `amendWith`, which `Workflows.TranslateEn` uses. The
+> an agent-cat revision older than that merge lacks `amendWith`, which
+> `Workflows.TranslateEn` uses. The
 > README's "Building it" section is the current procedure.
 
 ---

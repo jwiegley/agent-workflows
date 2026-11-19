@@ -9,7 +9,7 @@
     # source makes `nix build` reproducible; `cabal.project` keeps local
     # iteration fast.
     agent-cat = {
-      url = "github:jwiegley/agent-cat/ab4a08a506649f5d43c23d8b57182719b3c678c7";
+      url = "github:jwiegley/agent-cat/364bf1a5b2a7e0765e8650c5b0c31a462654ad64";
       flake = false;
     };
   };

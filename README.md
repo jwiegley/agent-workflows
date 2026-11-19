@@ -27,7 +27,7 @@ exists now is `wf list` and [What replaces what](#what-replaces-what) below.
 
 Service mode connects the Emacs client of this repository to an agent-cat
 workflow manager. The
-[agent-cat getting-started guide](https://github.com/jwiegley/agent-cat/blob/ab4a08a506649f5d43c23d8b57182719b3c678c7/doc/getting-started.md),
+[agent-cat getting-started guide](https://github.com/jwiegley/agent-cat/blob/364bf1a5b2a7e0765e8650c5b0c31a462654ad64/doc/getting-started.md),
 linked here at the revision `flake.nix` pins and `doc/getting-started.md` in an
 agent-cat checkout of that revision, creates the manager with
 `agentic-run --manager init`, starts it and writes its client profile.
@@ -418,12 +418,12 @@ runner must provide the
 shared `frontend` preparation service and read-only `frontend-io` queries.
 An older runner is refused rather than falling back to an unreviewed launch.
 agent-cat `main` provides both, so the `agentic-run` of agent-cat `main` serves
-local mode. The agent-cat revision that `flake.nix` pins (ab4a08a5, on
-agent-cat's branch `handoff/translate-en-20261023`) also provides both, so the
-`wf` of the Nix package of this repository serves local mode, and so does a `wf`
-that Cabal builds through `cabal.project` while `../agent-cat` is on that pinned
-line. A `../agent-cat` on agent-cat `main` does not build this repository at
-all: `main` lacks `amendWith`, which `Workflows.TranslateEn` uses (see
+local mode. The agent-cat revision that `flake.nix` pins (364bf1a5, on
+agent-cat `main`) is such a runner, so the `wf` of the Nix package of this
+repository serves local mode, and so does a `wf` that Cabal builds through
+`cabal.project` while `../agent-cat` is at that revision or a descendant of it.
+An agent-cat revision that lacks `amendWith` does not build this repository at
+all, because `Workflows.TranslateEn` uses it (see
 [Building it](#building-it)).
 
 ```elisp
@@ -1968,10 +1968,11 @@ nix build .#default    # the same pinned build, named. `nix build` above is this
 ```
 
 > **The pin is a revision in the flake URL.** `flake.nix` names agent-cat as
-> `github:jwiegley/agent-cat/ab4a08a5…`, the tip of agent-cat's branch
-> `handoff/translate-en-20261023`, and `flake.lock` records that same commit.
-> agent-cat `main` is not a substitute: it lacks `amendWith`, which
-> `Workflows.TranslateEn` uses, so this repository does not build against it.
+> `github:jwiegley/agent-cat/364bf1a5…`, a commit of agent-cat `main`, and
+> `flake.lock` records that same commit. agent-cat `main` has carried
+> `amendWith`, which `Workflows.TranslateEn` uses, since it merged the branch
+> `handoff/translate-en-20261023`. An agent-cat revision older than that merge
+> does not build this repository.
 > Because the revision is in the URL, `nix flake update agent-cat` re-locks the
 > same commit and moves nothing. Moving the pin is two steps, after the new
 > agent-cat revision is pushed:
@@ -2009,7 +2010,7 @@ nix build .#default    # the same pinned build, named. `nix build` above is this
 > only statement this repository makes about what it builds against.
 > `cabal.project` is a development convenience: it points at `../agent-cat`'s
 > *working tree*, which may be ahead of the pin, behind it, or dirty, and which
-> must be on the pinned line (`handoff/translate-en-20261023`, or a descendant
+> must be on the pinned line (agent-cat `main` at 364bf1a5, or a descendant
 > that keeps `amendWith`) for `cabal build` to succeed at all.
 >
 > When the two disagree — `cabal build` green and `nix build` red — the meaning

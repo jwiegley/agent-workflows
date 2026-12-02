@@ -3,17 +3,17 @@
     "agent-cat": {
       "flake": false,
       "locked": {
-        "lastModified": 1796200368,
-        "narHash": "sha256-i96AERleiymT9rZI1c2NuCpOkXBHyYOX7/hxcjE3rlo=",
+        "lastModified": 1796245117,
+        "narHash": "sha256-Hv9NdZkRseqPyPb1Cy1T607PkeKPVvVEIo7oXdHxUP8=",
         "owner": "jwiegley",
         "repo": "agent-cat",
-        "rev": "8349c0781d99b0e323cbd96f18e71d4cd9685019",
+        "rev": "b2391421a5c890fca34d49351a30293ed65b6e82",
         "type": "github"
       },
       "original": {
         "owner": "jwiegley",
         "repo": "agent-cat",
-        "rev": "8349c0781d99b0e323cbd96f18e71d4cd9685019",
+        "rev": "b2391421a5c890fca34d49351a30293ed65b6e82",
         "type": "github"
       }
     },

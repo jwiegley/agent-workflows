@@ -50,6 +50,20 @@ extra-source-files:
   assets/translate-en/*.json
   assets/translate-en/*.md
   tools/wf-translate-stage
+  tools/wf-council-aggregate
+  tools/wf-council-batch
+  tools/council_receipts.py
+  tools/scoped_council.py
+  test/fixtures/council-acp.py
+  test/fixtures/council-seat-case.json
+  test/fixtures/council-synthesis-case.json
+  test/scoped_council_test.py
+  test/scoped_council_native_test.py
+  test/council_pi_native_test.py
+  test/council_pi_batch_test.py
+  test/council_bounded_batch_test.py
+  test/bounded_council_wire_test.mjs
+  ci/council.sh
   tools/sync-translate-en.py
   test/translate_en_stage_test.py
   ci/translate-en.sh
@@ -100,6 +114,7 @@ library
     Workflows.Fess
     Workflows.CommentAudit
     Workflows.Confer
+    Workflows.ScopedCouncil
     Workflows.EliminateDeadCode
     Workflows.DenotationalDesign
     Workflows.WiggumDuet

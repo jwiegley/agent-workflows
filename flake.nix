@@ -9,7 +9,7 @@
     # source makes `nix build` reproducible; `cabal.project` keeps local
     # iteration fast.
     agent-cat = {
-      url = "github:jwiegley/agent-cat/0ba2246768ca994c3a109cb97ea1e65ba7dee92f";
+      url = "github:jwiegley/agent-cat/1986f177bc703097c77221c23df0b7bc019fd0fc";
       flake = false;
     };
   };
@@ -96,6 +96,18 @@
         translationStage = pkgs.writeShellScriptBin "wf-translate-stage" ''
           exec ${pkgs.python3}/bin/python3 ${src}/tools/wf-translate-stage "$@"
         '';
+        consultRuntime = pkgs.runCommand "wf-consult-runtime" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+          root="$out/libexec/wf-consult"
+          mkdir -p "$out/bin" "$root/tools" "$root/test/fixtures"
+          cp ${./tools/wf-council-batch} "$root/tools/wf-council-batch"
+          cp ${./tools/wf-council-aggregate} "$root/tools/wf-council-aggregate"
+          cp ${./tools/council_receipts.py} "$root/tools/council_receipts.py"
+          cp ${./tools/scoped_council.py} "$root/tools/scoped_council.py"
+          cp ${./test/fixtures/council-acp.py} "$root/test/fixtures/council-acp.py"
+          chmod +x "$root"/tools/wf-council-* "$root/test/fixtures/council-acp.py"
+          patchShebangs --build "$root"
+          ln -s "$root/tools/wf-council-batch" "$out/bin/wf-council-batch"
+        '';
       in
       {
         packages.default = pkgs.symlinkJoin {
@@ -104,6 +116,7 @@
             workflowExe
             taskmasterStage
             translationStage
+            consultRuntime
           ];
           nativeBuildInputs = [ pkgs.makeWrapper ];
           postBuild = ''

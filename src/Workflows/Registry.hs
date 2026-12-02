@@ -57,6 +57,7 @@ import Workflows.Account
 import Workflows.Autoresearch (autoresearchDoc, autoresearchHelp, autoresearchProgram, autoresearchScript)
 import Workflows.Fess (fessAudit, fessDoc, fessHelp, fessScript)
 import Workflows.CommentAudit (commentsDoc, commentsHelp, commentsProgram, commentsScript)
+import qualified Workflows.ScopedCouncil as Council
 import Workflows.Confer
   ( ConferRung (Bare, Confer, Debate, Second),
     conferDoc,
@@ -193,6 +194,9 @@ registry =
           conferRow Bare,
           conferRow Debate,
           conferRow Second,
+          ("scoped-council", row (Needs Council.scopedCouncil) "one scoped council with a result for every seat" (Council.councilHelp "scoped-council") Council.councilScript),
+          ("council-seat", row (Needs Council.councilSeat) "one independent structured opinion" (Council.councilHelp "council-seat") Council.seatScript),
+          ("council-synthesis", row (Needs Council.councilSynthesis) "one structured decision over verified opinions" (Council.councilHelp "council-synthesis") Council.synthesisScript),
           ("teams", row (Needs teamsProgram) teamsDoc teamsHelp teamsScript),
           (issueName, row (Needs issueProgram) issueDoc issueHelp issueScript),
           accountRow Halt,

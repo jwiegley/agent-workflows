@@ -85,7 +85,7 @@ helpBody() {
 }
 
 # Every registered row, in listing order, into one file per row.
-registered=$(sed -n 's/^  \([^ ][^ ]*\)  .*/\1/p' "$work/list")
+registered=$(sed -n 's/^  \([^ ][^ ]*\) .*/\1/p' "$work/list")
 [ -n "$registered" ] || { echo "cookbook-gen: could not read the registry" >&2; exit 1; }
 
 for n in $registered; do

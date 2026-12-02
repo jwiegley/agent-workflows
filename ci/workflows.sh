@@ -91,6 +91,9 @@ inputsFor() {
     # source and the inputs are the subject — so WR-1 has nothing to say here
     # and `""` is simply an empty decision over an empty context. That is the
     # invocation priced above, and it is the one this gate runs.
+    scoped-council) ins=(--input-arg request=) ;;
+    council-seat) ins=(--input-arg question=) ;;
+    council-synthesis) ins=(--input-arg question= --input-arg opinions=) ;;
     confer | confer-bare | debate | second-opinion)
       ins=(--input-arg decision= --input-arg context=)
       ;;
@@ -365,6 +368,9 @@ pin confer              pipeline      1       5
 pin confer-bare         pipeline      1       4
 pin debate              pipeline      1       4
 pin second-opinion      pipeline      1       2
+pin council-seat        batch         1       1
+pin council-synthesis   batch         1       1
+pin scoped-council      batch         1       1
 
 # The most literal panel in the corpus (`Workflows.Teams`). It prices EXACTLY:
 # nothing in it loops, and the one branch it carries chooses which provenance
@@ -779,7 +785,7 @@ wf=$(cabal list-bin exe:wf 2>/dev/null | tail -1)
 # ---------------------------------------------------------------------------
 
 "$wf" list > "$work/list" 2>&1
-registered=$(sed -n 's/^  \([^ ][^ ]*\)  .*/\1/p' "$work/list")
+registered=$(sed -n 's/^  \([^ ][^ ]*\) .*/\1/p' "$work/list")
 [ -n "$registered" ] || {
   echo "ci/workflows: could not read the registry: $(cat "$work/list")" >&2
   exit 1

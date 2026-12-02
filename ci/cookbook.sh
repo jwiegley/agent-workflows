@@ -58,7 +58,7 @@ wf=$(cabal list-bin exe:wf 2>/dev/null | tail -1)
 # ---------------------------------------------------------------------------
 
 "$wf" list > "$work/list" 2>&1
-registered=$(sed -n 's/^  \([^ ][^ ]*\)  .*/\1/p' "$work/list")
+registered=$(sed -n 's/^  \([^ ][^ ]*\) .*/\1/p' "$work/list")
 [ -n "$registered" ] \
   || { echo "ci/cookbook: could not read the registry: $(cat "$work/list")" >&2; exit 1; }
 

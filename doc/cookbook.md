@@ -1,6 +1,6 @@
 # Running the workflows
 
-*Forty-six rows, grouped by family: what each one is, what it costs, what its
+*Forty-nine rows, grouped by family: what each one is, what it costs, what its
 inputs mean, one command line you can type, and the rehearsal that costs
 nothing. `README.md` has the general grammar; this page is the per-row
 specifics.*
@@ -50,7 +50,7 @@ Three practical notes that save a first run:
 
 The prices below read `level · minFold to maxFold over N paths`. `minFold` is
 the cheapest ending — often a refusal — and `maxFold` is the worst case the run
-cannot exceed. Sixteen of the forty-six price *exactly*, min equal to max, and
+cannot exceed. Nineteen of the forty-nine price *exactly*, min equal to max, and
 those are written as a single number.
 
 ## `review-heavy`
@@ -935,6 +935,83 @@ wf run second-opinion --scripted --input-arg decision= --input-arg context=
   spend and a trace after it.
 
 <!-- wf:end second-opinion -->
+
+## Scoped council
+
+Use the [fixture launch and retrieval procedure](scoped-council.md) for a complete panel.
+A scripted row rehearses one stage and makes no provider call.
+
+### `council-seat`
+
+<!-- wf:begin council-seat -->
+
+`batch · 1 over 1 path`
+
+**Inputs.** `question` is the independent question.
+
+**Transport.** The reviewed batch through Pi is described in doc/scoped-council.md. For a direct fixture run: Create a fresh `council-scratch` directory. Set `WF_COUNCIL_EXPECT_MODEL` to `fixture/one` and `WF_COUNCIL_CASE` to the absolute path of `test/fixtures/council-seat-case.json`.
+
+```sh
+wf run council-seat --engine acp --adapter "$PWD/test/fixtures/council-acp.py" --scratch council-scratch --timeout 10000 --model fixture/one --input-arg question=fixture-question
+```
+
+**Rehearsal.** The fixed table contacts nobody.
+
+```sh
+wf run council-seat --scripted --input-arg question=
+```
+
+**Caveats.** Direct stages are not a complete council. Scripted results are examples, not votes. The batch requires explicit fixture or bounded mode; bounded provider stages require separate operator approval.
+
+<!-- wf:end council-seat -->
+
+### `council-synthesis`
+
+<!-- wf:begin council-synthesis -->
+
+`batch · 1 over 1 path`
+
+**Inputs.** `question` is the question. `opinions` is verified labelled JSON.
+
+**Transport.** The reviewed batch through Pi is described in doc/scoped-council.md. For a direct fixture run: Create a fresh `council-scratch` directory. Set `WF_COUNCIL_EXPECT_MODEL` to `fixture/one` and `WF_COUNCIL_CASE` to the absolute path of `test/fixtures/council-synthesis-case.json`.
+
+```sh
+wf run council-synthesis --engine acp --adapter "$PWD/test/fixtures/council-acp.py" --scratch council-scratch --timeout 10000 --model fixture/one --input-arg question=fixture-question --input-arg opinions=[]
+```
+
+**Rehearsal.** The fixed table contacts nobody.
+
+```sh
+wf run council-synthesis --scripted --input-arg question= --input-arg opinions=
+```
+
+**Caveats.** Direct stages are not a complete council. Scripted results are examples, not votes. The batch requires explicit fixture or bounded mode; bounded provider stages require separate operator approval.
+
+<!-- wf:end council-synthesis -->
+
+### `scoped-council`
+
+<!-- wf:begin scoped-council -->
+
+`batch · 1 over 1 path`
+
+**Inputs.** `request` contains the approved scope, question, seats and synthesizer.
+
+**Transport.** The reviewed batch through Pi is described in doc/scoped-council.md. For a direct fixture run: After a reviewed fixture batch, set `WF_COUNCIL_BATCH_DIR` to its absolute path, prepend `tools/` to `PATH`, write the approved request to `request.json`, and create a fresh `council-scratch` directory.
+
+```sh
+wf run scoped-council --engine acp --adapter "$PWD/test/fixtures/council-acp.py" --scratch council-scratch --timeout 10000 --input-file request=request.json
+```
+
+**Rehearsal.** The fixed table contacts nobody.
+
+```sh
+wf run scoped-council --scripted --input-arg request=
+```
+
+**Caveats.** Direct stages are not a complete council. Scripted results are examples, not votes. The batch requires explicit fixture or bounded mode; bounded provider stages require separate operator approval.
+
+<!-- wf:end scoped-council -->
 
 ## `teams`
 

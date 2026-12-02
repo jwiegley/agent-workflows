@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Review or execute an explicitly configured batch of native wf runs. JSON enters on stdin.
+
+The aggregate tool cannot reach this entry point. There is no default target
+and the fixture target cannot reach a provider. All paths come from the host.
+"""
+
+import hashlib
+import os
+import re
+from pathlib import Path
+import subprocess
+import sys
+from uuid import UUID
+
+from council_receipts import CorruptBatch, canonical, digest, slot_name
+from scoped_council import (Invalid, SeatFailure, coordinate, load_json, require,
+                            provider, validate_answer, validate_request, verified_value)
+
+TOOLS = Path(__file__).resolve().parent
+FIXTURE = TOOLS.parent / "test" / "fixtures" / "council-acp.py"
+LIMIT = 131072
+PI_PACKAGE = Path('/nix/store/48d9p4g4f2im3v7gpbxppgxdmynxwr2c-pi-1.7.0/lib/node_modules/@earendil-works/pi-coding-agent')
+CLAUDE_PROVIDER = Path('/nix/store/39vn27k3xisj62xn57f8vqzy2qmfc5lr-pi-claude-code-0.1.0/share/pi-packages/pi-claude-code/src/provider.ts')
+APIS = {
+    'openai-codex': ('openai-codex-responses', 'https://chatgpt.com/backend-api/codex/responses'),
+    'google': ('google-generative-ai', 'https://generativelanguage.googleapis.com/v1beta/models/<model>:streamGenerateContent'),
+    'openrouter': ('openai-completions', 'https://openrouter.ai/api/v1/chat/completions'),
+    'claude-code': ('claude-code-stream-json', 'process://claude-code -> https://api.anthropic.com/v1/messages'),
+}
+ENV_NAME = re.compile(r'^[A-Z][A-Z0-9_]{0,127}$')
+RESERVED_ENV = {'PATH', 'HOME', 'NODE_OPTIONS', 'PI_PACKAGE_DIR', 'PI_CODING_AGENT_DIR', 'CLAUDE_CONFIG_DIR'}
+
+
+def source(path):
+    with path.open("rb") as inp:
+        data = inp.read(LIMIT + 1)
+    require(len(data) <= LIMIT, "oversized data file")
+    return load_json(data.decode("utf-8"))
+
+
+def host_path(name):
+    path = Path(os.environ[name])
+    require(path.is_absolute(), "absolute host path required")
+    return path.resolve(strict=True)
+
+
+def fingerprint(path):
+    h = hashlib.sha256()
+    with path.open("rb") as inp:
+        for block in iter(lambda: inp.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def prepare(req):
+    mode = os.environ.get("WF_COUNCIL_MODE")
+    require(mode in ("fixture", "bounded"), "explicit council mode required")
+    runner = host_path("WF_COUNCIL_RUNNER")
+    require(runner.is_file() and os.access(runner, os.X_OK), "native wf runner required")
+    policy = source(host_path("WF_COUNCIL_ROSTER"))
+    exclusions = os.environ.get("WF_COUNCIL_EXCLUSIONS", "[]")
+    require(len(exclusions.encode("utf-8")) <= 8192, "oversized exclusions")
+    excluded = load_json(exclusions)
+    validate_request(req, policy, excluded)
+    if mode == 'bounded':
+        return bounded_review(req, excluded, runner, policy), policy, None
+    cases = source(host_path("WF_COUNCIL_FIXTURE_TABLE"))
+    require(set(cases) == {"version", "seats", "synthesis"} and cases["version"] == 1 and
+            all(isinstance(cases[key], dict) for key in ("seats", "synthesis")), "invalid fixture table")
+    review = {"version": 1, "mode": "fixture", "request": req, "excluded": excluded, "policySha256": digest(policy),
+              "runner": str(runner), "runnerSha256": fingerprint(runner), "adapter": str(FIXTURE),
+              "adapterSha256": fingerprint(FIXTURE), "casesSha256": digest(cases),
+              "quorum": 2, "maxSeatRuns": len(req["seats"]), "maxSynthesisRuns": 1,
+              "generationLimitPerStage": 1, "providerCalls": 0, "alternateRoutes": [],
+              "consultationTimeoutMs": 10000, "aggregateModelCalls": 0, "batchSha256": fingerprint(Path(__file__).resolve())}
+    return review, policy, cases
+
+
+def bounded_route(model):
+    name = provider(model)
+    base, separator, account = name.rpartition('-')
+    route = APIS.get(base) if separator and account in ('p', 'j') else None
+    return {'modelId': model, 'api': route[0] if route else None,
+            'endpoint': route[1].replace('<model>', model.split('/', 1)[1]) if route else None}
+
+
+def bounded_review(req, excluded, runner, policy):
+    node, package, adapter = (host_path(name) for name in
+                              ('WF_COUNCIL_PI_NODE', 'WF_COUNCIL_PI_PACKAGE', 'WF_COUNCIL_PI_ADAPTER'))
+    home, agent = (host_path(name) for name in ('WF_COUNCIL_PI_HOME', 'WF_COUNCIL_PI_AGENT_DIR'))
+    require(package == PI_PACKAGE and node.is_file() and os.access(node, os.X_OK), 'pinned Pi and executable required')
+    require(home.is_dir() and agent.is_dir() and adapter.is_file(), 'invalid Pi host paths')
+    modules = [adapter, adapter.parent / 'council-acp.mjs', adapter.parent / 'council-model.mjs']
+    require(all(path.is_file() for path in modules), 'bounded Pi adapter incomplete')
+    models = (agent / 'models.json').resolve(strict=True)
+    require(models.is_file(), 'Pi model configuration missing')
+    routes = [bounded_route(model) for model in req['seats']]
+    synth = bounded_route(req['synthesizer'])
+    requested_providers = {provider(model) for model in [*req['seats'], req['synthesizer']]}
+    names = load_json(os.environ.get('WF_COUNCIL_CREDENTIAL_ENV', '{}'))
+    require(type(names) is dict and set(names).issubset(requested_providers), 'invalid credential environment map')
+    for group in names.values():
+        require(type(group) is list and len(group) <= 16 and len(set(group)) == len(group), 'invalid credential environment names')
+        for name in group:
+            require(type(name) is str and ENV_NAME.fullmatch(name) and name not in RESERVED_ENV and
+                    not name.startswith(('PI_', 'NODE_', 'AGENT_CAT_', 'WF_COUNCIL_', 'COUNCIL_TEST_')) and
+                    name in os.environ, 'credential environment name unavailable or reserved')
+    claude = any(route['api'] == 'claude-code-stream-json' for route in [*routes, synth])
+    command = host_path('WF_COUNCIL_CLAUDE_COMMAND') if claude else None
+    require(not command or (command.is_file() and os.access(command, os.X_OK)), 'Claude executable required')
+    files = {'runner': fingerprint(runner), 'node': fingerprint(node), 'models': fingerprint(models),
+             'adapter': fingerprint(adapter), 'acp': fingerprint(modules[1]), 'model': fingerprint(modules[2]),
+             'aggregateAdapter': fingerprint(FIXTURE)}
+    if claude:
+        require(CLAUDE_PROVIDER.is_file(), 'pinned Claude provider missing')
+        files.update(claudeProvider=fingerprint(CLAUDE_PROVIDER), claudeCommand=fingerprint(command))
+    return {'version': 1, 'mode': 'bounded', 'request': req, 'excluded': excluded, 'policySha256': digest(policy),
+            'runner': str(runner), 'node': str(node), 'piPackage': str(package), 'adapter': str(adapter),
+            'home': str(home), 'agentDir': str(agent), 'modelsPath': str(models), 'fileSha256': files,
+            'pathSha256': hashlib.sha256(os.environ.get('PATH', '').encode()).hexdigest(),
+            'credentialEnvNames': names, 'claudeCommand': str(command) if command else None,
+            'claudeMayRefreshCredential': claude, 'claudeAuthMayContactNetwork': claude,
+            'claudeCliNetworkSandboxed': False, 'seatRoutes': routes, 'synthesisRoute': synth,
+            'quorum': 2, 'maxSeatRuns': len(req['seats']), 'maxSynthesisRuns': 1,
+            'generationLimitPerStage': 1, 'providerCalls': len(req['seats']) + 1, 'alternateRoutes': [],
+            'maxOutputTokens': 15000, 'temperature': 0.2, 'retries': 0, 'consultationTimeoutMs': 120000,
+            'batchTimeoutMs': (len(req['seats']) + 1) * 140000 + 30000, 'aggregateModelCalls': 0,
+            'batchSha256': fingerprint(Path(__file__).resolve())}
+
+def save(path, data):
+    with path.open("xb") as out:
+        out.write(data)
+
+
+def native(runner, directory, run_id, row, inputs, model=None, case=None, batch=None, review=None):
+    scratch = directory / "scratch"
+    scratch.mkdir()
+    home = directory / "empty-home"
+    home.mkdir()
+    runtime = directory / "runtime"
+    env = {"PATH": str(TOOLS) + os.pathsep + os.environ["PATH"], "HOME": str(home),
+           "LANG": "en_US.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", "AGENT_CAT_RUN_STORE": str(runtime)}
+    bounded = model is not None and review is not None and review['mode'] == 'bounded'
+    timeout_ms, timeout_seconds = (120000, 140) if bounded else (10000, 35)
+    adapter = review['node'] if bounded else str(FIXTURE)
+    argv = [runner, "machine", run_id, row, "--protocol-version", "2", "--engine", "acp",
+            "--adapter", adapter, "--scratch", str(scratch), "--timeout", str(timeout_ms)]
+    if model is not None:
+        if bounded:
+            route = bounded_route(model)
+            if route['api'] is None:
+                raise SeatFailure('unavailable')
+            account = provider(model)
+            env.update(HOME=review['home'], PI_CODING_AGENT_DIR=review['agentDir'], PI_PACKAGE_DIR=review['piPackage'],
+                       PI_OFFLINE='1', AGENT_CAT_COUNCIL_EXPECTED=canonical({
+                           'provider': account, 'id': model[len(account) + 1:], 'api': route['api']}).decode())
+            env['AGENT_CAT_COUNCIL_SECRET_ENV_NAMES'] = canonical(review['credentialEnvNames'].get(account, [])).decode()
+            for name in review['credentialEnvNames'].get(account, []):
+                env[name] = os.environ[name]
+            if route['api'] == 'claude-code-stream-json':
+                env.update(PI_CLAUDE_CODE_COMMAND=review['claudeCommand'],
+                           AGENT_CAT_COUNCIL_CLAUDE_PROVIDER=str(CLAUDE_PROVIDER))
+            argv.extend(['--adapter-arg', review['adapter']])
+        else:
+            case_path = directory / "case.json"
+            save(case_path, canonical(case))
+            env.update(WF_COUNCIL_CASE=str(case_path), WF_COUNCIL_EXPECT_MODEL=model)
+        argv.extend(["--model", model])
+    if batch is not None:
+        env["WF_COUNCIL_BATCH_DIR"] = str(batch)
+    for key, value in inputs.items():
+        path = directory / (key + ".txt")
+        # Ordinary wf file inputs strip one terminal LF; preserve the input bytes.
+        save(path, value.encode("utf-8") + b"\n")
+        argv.extend(["--input-file", key + "=" + str(path)])
+    # Private fixture trace. Do not return a diagnostic or a result preview as a vote.
+    events = directory / "machine.ndjson"
+    try:
+        with events.open("xb") as out:
+            process = subprocess.run(argv, cwd=scratch, env=env, stdin=subprocess.DEVNULL, stdout=out,
+                                     stderr=subprocess.DEVNULL, timeout=timeout_seconds, check=False)
+    except subprocess.TimeoutExpired as err:
+        raise SeatFailure("timeout") from err
+    if process.returncode:
+        raise SeatFailure("failed")
+    ref = None
+    try:
+        with events.open("rb") as inp:
+            for line in inp:
+                require(len(line) <= 2 * 1024 * 1024, "oversized event")
+                envelope = load_json(line)
+                require(envelope["protocolVersion"] == 2 and envelope["runId"] == run_id and ref is None,
+                        "wrong or post-terminal event")
+                if envelope["event"]["type"] == "run.completed":
+                    ref = envelope["event"]["result"]
+        require(isinstance(ref, dict), "missing completion reference")
+        result = verified_value(runtime, run_id, ref)
+        return {k: ref[k] for k in ("artifactVersion", "path", "bytes", "sha256", "code")}, result
+    except (ValueError, TypeError, KeyError, OSError) as err:
+        raise SeatFailure("unverified") from err
+
+
+def execute(review):
+    req = review["request"]
+    current, policy, cases = prepare(req)
+    require(canonical(current) == canonical(review), "approval differs from current review")
+    root = Path(os.environ["WF_COUNCIL_BATCH_DIR"])
+    require(root.is_absolute() and root.parent == root.parent.resolve(strict=True) and
+            str(UUID(root.name)) == root.name, "fresh absolute batch directory required")
+    root.mkdir(mode=0o700, exist_ok=False)
+    (root / "stages").mkdir()
+    save(root / "policy.json", canonical(policy))
+    save(root / "review.json", canonical(review))
+    runner = review["runner"]
+
+    def consult(row, model, inputs):
+        slot = slot_name(req, row, model)
+        directory = root / "stages" / slot
+        directory.mkdir()
+        rid = root.name + "-" + slot
+        record = {"version": 1, "row": row, "modelId": model, "runId": rid,
+                  "inputsSha256": digest(inputs), "reference": None}
+        entry = None if cases is None else cases["seats" if row == "council-seat" else "synthesis"].get(model)
+        try:
+            if cases is not None and entry is None:
+                raise SeatFailure("unavailable")
+            ref, value = native(runner, directory, rid, row, inputs, model, entry, review=review)
+            validate_answer(value, row == "council-synthesis")
+        except SeatFailure as err:
+            record["status"] = err.kind
+        except Invalid:
+            record["status"] = "invalid"
+        else:
+            record.update(status="answered", reference=ref)
+        save(directory / "receipt.json", canonical(record))
+        if record["status"] != "answered":
+            raise SeatFailure(record["status"])
+        return value
+
+    expected = coordinate(req, policy, consult, review["excluded"])
+    ref, value = native(runner, root, root.name, "scoped-council", {"request": canonical(req).decode()}, batch=root)
+    require(value == expected, "final artifact differs from verified stages")
+    return {"version": 1, "runId": root.name, "reference": ref}
+
+
+def main():
+    os.umask(0o077)
+    data = sys.stdin.buffer.read(LIMIT + 1)
+    require(len(data) <= LIMIT, "oversized input")
+    value = load_json(data.decode("utf-8"))
+    if sys.argv[1:] == ["review"]:
+        result = prepare(value)[0]
+    elif sys.argv[1:] == ["execute"]:
+        result = execute(value)
+    else:
+        raise Invalid("expected review or execute")
+    sys.stdout.buffer.write(canonical(result) + b"\n")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, TypeError, KeyError, OSError, SeatFailure, CorruptBatch):
+        sys.exit("Batch refused or could not be verified. No decision released.")
